@@ -431,3 +431,15 @@ def test_prosba_o_pokazanie_procedury_idzie_do_cytatu():
         assert guard.route(t).kind == "procedure", t
     for t in ["Pokaż stan magazynu", "Pokaż plan", "Pokaż partie wstrzymane"]:
         assert guard.route(t) is None, t
+
+
+def test_dopowiedzenie_terminu_zachowuje_ilosc_z_poprzedniego_polecenia():
+    """T24: „Termin: dziś do 18:00” po pytaniu o termin nie gubi 80 porcji i grupy z poprzedniej tury."""
+    args = {"recipient_id": "R-SZP", "product_group": "sucha", "qty": 80, "unit": "porcje", "due": "2026-12-05T18:00:00"}
+    earlier = "Szpital zgłasza dodatkowe zapotrzebowanie na 80 porcji z grupy żywności suchej."
+    now = "Termin dostawy dla szpitala: dziś do 18:00."
+    alone, _ = guard.ground_args("record_request", args, now)
+    assert "qty" not in alone                                     # bez kontekstu: ilości nie podał operator
+    out, changed = guard.ground_args("record_request", args, now, context=earlier)
+    assert out["qty"] == 80 and out["unit"] == "porcje" and str(out["product_group"]).endswith("sucha")
+    assert out["note"] == now and "qty" not in changed
