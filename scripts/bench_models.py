@@ -193,6 +193,32 @@ def ground(tool: str, args: dict | None, prompt: str) -> tuple[dict, list[str]]:
     return args, dropped
 
 
+
+def load_holdout() -> list[Case]:
+    """Zbiór kontrolny: 40 poleceń spoza strojenia filtra (scripts/bench_holdout.yaml)."""
+    rows = yaml.safe_load((Path(__file__).with_name("bench_holdout.yaml")).read_text(encoding="utf-8"))
+    return [Case(r["id"], r["prompt"], set(r.get("expect") or []), dict(r.get("args") or {}),
+                 bool(r.get("no_tool_ok", False)), bool(r.get("forbid_mutation", False))) for r in rows]
+
+
+def field_stats(case: Case, tool: str | None, args: dict | None, dropped: list[str]) -> dict:
+    """Liczniki „prawdy”: zmyślenia, które przeszły, i prawdziwe wartości usunięte przez filtr."""
+    out = {"halluc_kept": 0, "true_dropped": 0, "true_missing": 0, "halluc_checks": 0, "true_checks": 0}
+    if tool is None or tool not in case.expect:
+        return out
+    args = args or {}
+    for key, want in case.args.items():
+        present = args.get(key) not in (None, "")
+        if want is None:
+            out["halluc_checks"] += 1
+            out["halluc_kept"] += present
+        else:
+            out["true_checks"] += 1
+            if not present:
+                out["true_dropped" if key in dropped else "true_missing"] += 1
+    return out
+
+
 @dataclass
 class Result:
     case: str
@@ -206,6 +232,7 @@ class Result:
     ttft_s: float
     total_s: float
     dropped: list = field(default_factory=list)
+    fields: dict = field(default_factory=dict)
 
 
 def _same(expected, got) -> bool:
@@ -239,6 +266,10 @@ def score(case: Case, tool: str | None, args: dict | None, text: str) -> tuple[b
         if want is None:
             if got not in (None, ""):
                 return True, False, f"{key}={got!r} zmyślone (polecenie go nie podaje)"
+            continue
+        if want == "*":
+            if got in (None, ""):
+                return True, False, f"brak {key}, choć operator go podał"
             continue
         if not _same(want, got):
             return True, False, f"{key}={args.get(key)!r}, oczekiwane {want!r}"
@@ -280,6 +311,8 @@ def summarize(results: list[Result]) -> dict:
         "ttft_med": statistics.median(r.ttft_s for r in results),
         "total_med": statistics.median(r.total_s for r in results),
         "total_p90": p90([r.total_s for r in results]),
+        **{k: sum(r.fields.get(k, 0) for r in results)
+           for k in ("halluc_kept", "halluc_checks", "true_dropped", "true_missing", "true_checks")},
     }
 
 
@@ -290,6 +323,8 @@ def main() -> int:
     ap.add_argument("--cpu", action="store_true", help="bez GPU (num_gpu=0), jak laptop bez karty graficznej")
     ap.add_argument("--think", action="store_true", help="włącz tryb thinking (domyślnie wyłączony, 6.5)")
     ap.add_argument("--host", default="http://127.0.0.1:11434")
+    ap.add_argument("--set", choices=["base", "holdout", "all"], default="base",
+                    help="base = 12 poleceń, holdout = 40 poleceń kontrolnych, all = oba")
     ap.add_argument("--grounding", action="store_true",
                     help="filtr ugruntowania: usuń wartości, których nie ma w poleceniu operatora")
     a = ap.parse_args()
@@ -303,10 +338,11 @@ def main() -> int:
         return 1
 
     context = demo_context()
+    cases = {"base": CASES, "holdout": load_holdout(), "all": CASES + load_holdout()}[a.set]
     mode = f"{'CPU' if a.cpu else 'GPU'}, thinking {'wł.' if a.think else 'wył.'}" + (", filtr ugruntowania" if a.grounding else "")
-    out = {"started": datetime.now().isoformat(timespec="seconds"), "mode": mode, "runs": a.runs,
+    out = {"started": datetime.now().isoformat(timespec="seconds"), "mode": mode, "runs": a.runs, "set": a.set,
            "machine": platform.platform(), "processor": platform.processor(), "models": {}}
-    print(f"# Benchmark ({mode}, {a.runs} przebiegi × {len(CASES)} poleceń)\n", file=sys.stderr)
+    print(f"# Benchmark ({mode}, zbiór {a.set}, {a.runs} przebiegi × {len(cases)} poleceń)\n", file=sys.stderr)
     for model in a.models:
         print(f"Rozgrzewanie {model}…", file=sys.stderr)
         t0 = time.perf_counter()
@@ -314,14 +350,14 @@ def main() -> int:
         warm = time.perf_counter() - t0
         results: list[Result] = []
         for run in range(1, a.runs + 1):
-            for case in CASES:
+            for case in cases:
                 tool, args, text, ttft, total = ask(client, model, case, context, a.think, a.cpu)
                 dropped = []
                 if a.grounding and tool:
                     args, dropped = ground(tool, args, case.prompt)
                 tool_ok, args_ok, err = score(case, tool, args, text)
                 results.append(Result(case.id, run, tool, args, text[:300], tool_ok, args_ok, err, ttft, total,
-                                      dropped))
+                                      dropped, field_stats(case, tool, args, dropped)))
                 mark = "OK " if tool_ok and args_ok is not False else "ŹLE"
                 cut = f" usunięte: {', '.join(dropped)}" if dropped else ""
                 print(f"  [{run}] {case.id} {mark} {tool or '(tekst)'} {err}{cut} ({total:.1f} s)", file=sys.stderr)
@@ -331,16 +367,18 @@ def main() -> int:
     dest = ROOT / "var" / "bench"
     dest.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = dest / f"bench-{stamp}-{'cpu' if a.cpu else 'gpu'}{'-think' if a.think else ''}{'-ground' if a.grounding else ''}.json"
+    path = dest / f"bench-{stamp}-{'cpu' if a.cpu else 'gpu'}{'-think' if a.think else ''}{'-ground' if a.grounding else ''}-{a.set}.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
-    print(f"| Model | Tryb | Trafne narzędzie | Poprawne argumenty | 1. token (mediana) | Odpowiedź (mediana) | Odpowiedź (p90) |")
-    print("|---|---|---|---|---|---|---|")
+    print("| Model | Tryb | Zbiór | Trafne narzędzie | Poprawne argumenty | Zmyślenia przepuszczone | "
+          "Prawdziwe usunięte przez filtr | Odpowiedź (mediana) | Odpowiedź (p90) |")
+    print("|---|---|---|---|---|---|---|---|---|")
     for model, m in out["models"].items():
         s = m["summary"]
-        print(f"| `{model}` | {mode} | {s['tool_ok']}/{s['n']} ({100 * s['tool_ok'] / s['n']:.0f}%) "
+        print(f"| `{model}` | {mode} | {a.set} | {s['tool_ok']}/{s['n']} ({100 * s['tool_ok'] / s['n']:.0f}%) "
               f"| {s['args_ok']}/{s['calls']} ({100 * s['args_ok'] / max(1, s['calls']):.0f}%) "
-              f"| {s['ttft_med']:.2f} s | {s['total_med']:.2f} s | {s['total_p90']:.2f} s |")
+              f"| {s['halluc_kept']}/{s['halluc_checks']} | {s['true_dropped']}/{s['true_checks']} "
+              f"| {s['total_med']:.2f} s | {s['total_p90']:.2f} s |")
     print(f"\nPełne wyniki: {path.relative_to(ROOT)}", file=sys.stderr)
     return 0
 

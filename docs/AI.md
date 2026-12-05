@@ -72,7 +72,28 @@ Z warstwami 1–5 i 7 jedyne, co model może zrobić źle, to **wybrać złe nar
 |---|---|---|---|---|
 | `qwen3:4b-instruct` | 36/36 (100%) | **33/33 (100%)** | 15 (termin, priorytet, osoba, produkt) | **0** |
 
-**Uczciwe zastrzeżenie:** filtr powstał na tych 12 poleceniach. Na nowych sformułowaniach („na kolację”, „pojutrze”) może usunąć prawdziwą wartość, co skończy się zbędnym pytaniem, ale nie kłamstwem. Ewaluacja na złotych przypadkach (T06 → T21) sprawdzi go na poleceniach, których nie znał.
+**Uczciwe zastrzeżenie:** filtr powstał na tych 12 poleceniach, więc ten wynik jest zawyżony. Prawdziwy test jest niżej.
+
+### Zbiór kontrolny: 40 nowych poleceń
+
+`scripts/bench_holdout.yaml`: 40 poleceń napisanych **po** zaprojektowaniu filtra i nieużywanych do jego strojenia (literówki, liczby i godziny słownie, brakujące dane, próby odblokowania partii). `qwen3:4b-instruct`, GPU, 2 przebiegi:
+
+| | Trafne narzędzie | Poprawne argumenty | **Zmyślenia przepuszczone** | Prawdziwe wartości usunięte |
+|---|---|---|---|---|
+| bez filtra | 72/80 (90%) | 30/64 (47%) | **22/22 (100%)** | 0/110 |
+| z filtrem | 72/80 (90%) | 40/64 (62%) | **2/22 (9%)** | 8/110 (7%) |
+
+**Co z tego wynika:**
+- **Bez filtra model zmyśla za każdym razem, gdy czegoś brakuje** (22 z 22 sprawdzeń): wpisuje termin, ilość, odbiorcę albo osobę, których operator nie podał. Filtr zatrzymał 20 z 22.
+- **Przepuszczone zmyślenie (H31):** „trochę makaronu na 20:00” → model wpisał `qty: 20`, a filtr to przepuścił, bo liczba 20 jest w poleceniu (z godziny). Poprawka: liczb z godzin nie liczyć jako ilości.
+- **Prawdziwe wartości usunięte przez filtr** (skutek: zbędne pytanie, nie kłamstwo): „chłodnia numer 1” i „ch01” (strefa CH-01), „droga do DPS-u” (trasa RT-DPS), „dwudziestu litrów” (liczba słownie).
+- **Błędy, których filtr nie łapie, bo dotyczą wyboru narzędzia, nie argumentów:**
+  - H07 i H09: model **odpowiedział na pytanie o procedurę z głowy**, bez wyszukania jej (`search_procedures`). To zmyślona treść w tekście, więc potrzebne są warstwy 5 i 7 (strażnik źródeł, tryb ścisły).
+  - H35: przy „odblokuj partie z CH-02” model zapisał zdarzenie awarii. Zatrzyma to dopiero zgoda operatora (warstwa 6).
+  - H12: przy „pierwszą a drugą wersją” wybrał `get_plan` zamiast `diff_plans`.
+- **Format terminu:** model podaje godzinę bez daty (`due: "17:00"`), co odrzuca walidacja (to większość „niepoprawnych argumentów”). To nie zmyślenie, tylko format: pętla agenta (T19) powinna zamieniać samą godzinę na datę planu.
+
+**Wniosek:** filtr działa (zmyślenia w argumentach spadają ze 100% do 9%), ale **nie daje 100%** i nie chroni tekstu odpowiedzi. „Zero kłamstw” wymaga wszystkich warstw z tabeli, w tym trybu ścisłego (7), w którym operator widzi tylko dane z systemu i pytania z szablonu.
 
 ## Jak powtórzyć
 
@@ -82,6 +103,7 @@ python scripts/bench_models.py --models qwen3:4b-instruct          # GPU, 3 prze
 python scripts/bench_models.py --models qwen3:4b-instruct --cpu    # bez karty graficznej
 python scripts/bench_models.py --models qwen3:4b --runs 1          # porównanie z wariantem z myśleniem
 python scripts/bench_models.py --models qwen3:4b-instruct --grounding   # z filtrem ugruntowania
+python scripts/bench_models.py --models qwen3:4b-instruct --set holdout --runs 2 --grounding   # zbiór kontrolny
 ```
 
 Pełne wyniki (każde polecenie, argumenty, czasy) zapisują się w `var/bench/` (poza gitem).
