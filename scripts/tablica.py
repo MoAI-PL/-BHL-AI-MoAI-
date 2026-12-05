@@ -36,7 +36,7 @@ LABELS = {
 
 
 def gh(*args, stdin=None):
-    r = subprocess.run(["gh", *args], capture_output=True, text=True, input=stdin)
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", input=stdin)
     if r.returncode:
         sys.exit(f"Błąd gh {' '.join(args[:2])}: {r.stderr.strip()}")
     return r.stdout
@@ -376,6 +376,9 @@ def cmd_utworz():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     a = sys.argv[1:]
     cmds = {"biore": cmd_biore, "przeglad": cmd_przeglad, "zwolnij": cmd_zwolnij}
     if not a:
