@@ -113,13 +113,44 @@ def test_bez_klucza_nic_nie_zapisuje(db):
     assert not res.saved and res.missing_fields == ["idempotency_key"]
 
 
-def test_zapisane_zdarzenie_widzi_plan(db):
-    """Awaria zapisana przez T18 jest czytana przez silnik planu (T14/T15) jak zdarzenie z importu."""
-    from foodops.domain.models import Event
-    api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
-    [row] = rows(db, "SELECT * FROM events")
-    event = Event.model_validate(row)
-    assert event.ts <= NOW and event.kind == EventKind.ZONE_FAILURE
+def test_awaria_zapisana_przez_t18_zmienia_plan(db):
+    """Kryterium odbioru 3: plan → awaria CH-02 → przeliczenie: partie z CH-02 znikają z wydań."""
+    ch02 = {r["lot_id"] for r in rows(db, "SELECT l.lot_id FROM lots l JOIN locations c "
+                                          "ON c.location_id = l.location_id WHERE c.zone_id = 'CH-02'")}
+    assert ch02
+    before = api.compute_plan()
+    assert not {h.lot_id for h in before.holds} & ch02
+    api.record_event(EventKind.ZONE_FAILURE, "ch-02", "operator", "k1")
+    after = api.compute_plan()
+    assert ch02 <= {h.lot_id for h in after.holds}
+    assert not {p.lot_id for p in after.picks} & ch02
+
+
+def test_zamknieta_trasa_i_pojazd_zmieniaja_plan(db):
+    api.record_event(EventKind.ROUTE_CLOSED, "rt-szp", "dyspozytor", "k1")  # mała litera => ID z wykazu
+    plan = api.compute_plan()
+    szp = {r["request_id"] for r in rows(db, "SELECT request_id FROM requests WHERE recipient_id = 'R-SZP'")}
+    assert szp and all(s.reason_code == "BRAK_TRASY" for s in plan.shortages if s.request_id in szp)
+    assert not {p.request_id for p in plan.picks} & szp
+    api.record_event(EventKind.VEHICLE_UNAVAILABLE, "V1", "dyspozytor", "k2")
+    assert all(t.vehicle_id != "V1" for t in api.compute_plan().trips)
+
+
+def test_nowe_zgloszenie_trafia_do_planu(db):
+    res = request(recipient_id="R-DPS", qty=2, idempotency_key="k-plan")
+    plan = api.compute_plan()
+    assert sum(p.qty for p in plan.picks if p.request_id == res.record_id) +         sum(s.missing_qty for s in plan.shortages if s.request_id == res.record_id) == 2
+
+
+def test_ulamek_sztuki_odrzucony_porcji_nie(db):
+    res = request(qty=2.5, idempotency_key="k-ulamek")
+    assert not res.saved and "całkowitą" in res.message
+    assert request(qty=3.0, idempotency_key="k-calosc").saved
+    res = request(product_id=None, product_group=ProductGroup.SUCHA, qty=2.5, unit=Unit.PORCJE,
+                  idempotency_key="k-porcje-ulamek")
+    assert res.saved
+    plan = api.compute_plan()
+    assert not [s for s in plan.shortages if s.request_id == res.record_id and s.missing_qty < 1]
 
 
 # ------------------------------------------------------------ zgłoszenia
@@ -325,3 +356,60 @@ def test_ilosc_jako_tekst(db):
     res = request(qty="2,5", unit=Unit.L, product_id="P-MLE-2", idempotency_key="k-ilosc")
     assert res.saved
     assert rows(db, "SELECT qty FROM requests WHERE request_id = ?", (res.record_id,)) == [{"qty": 2.5}]
+
+
+# ------------------------------------------------------------ razem z pętlą agenta (T19)
+
+class Scripted:
+    """Atrapa modelu: kolejne odpowiedzi; odpowiedź-funkcja dostaje historię rozmowy."""
+    model = "atrapa"
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+
+    def chat(self, messages, tools):
+        reply = self.replies.pop(0)
+        return reply(messages) if callable(reply) else reply
+
+
+def call(name, **args):
+    from foodops.llm.client import LLMReply, ToolCallRequest
+    return LLMReply(tool_calls=[ToolCallRequest(name, args)])
+
+
+def say(text):
+    from foodops.llm.client import LLMReply
+    return LLMReply(content=text)
+
+
+def test_agent_dwa_razy_to_samo_polecenie_jeden_zapis(db):
+    from foodops.agent import loop
+    prompt = "Awaria chłodni CH-02, zgłasza kierownik zmiany."
+    for _ in range(2):
+        llm = Scripted(call("record_event", kind="zone_failure", target_id="CH-02", by="kierownik zmiany"),
+                       say("Zapisano awarię."))
+        loop.run(prompt, llm=llm)
+    assert len(rows(db, "SELECT * FROM events")) == 1
+
+
+def test_agent_brak_terminu_pyta_o_termin(db):
+    from foodops.agent import loop
+    llm = Scripted(call("record_request", recipient_id="R-SZP", product_id="P-JOG-400", qty=40, unit="op."),
+                   say("Zapisano."))
+    before = rows(db, "SELECT * FROM requests")
+    res = loop.run("Szpital prosi o 40 op. jogurtu.", llm=llm)
+    assert res.stop_reason == "missing_fields" and "termin dostawy" in res.text
+    assert rows(db, "SELECT * FROM requests") == before
+
+
+def test_agent_poprawia_nieznanego_odbiorce(db):
+    """Odmowa z listą znanych odbiorców pozwala modelowi poprawić ID bez pytania operatora."""
+    from foodops.agent import loop
+    args = dict(product_id="P-JOG-400", qty=40, unit="op.", due="2026-12-05T18:00")
+    llm = Scripted(call("record_request", recipient_id="szpital", **args),
+                   lambda messages: call("record_request", recipient_id="R-SZP", **args)
+                   if "R-SZP (Szpital" in messages[-1]["content"] else say("nie wiem"),
+                   say("Zapisano zgłoszenie."))
+    res = loop.run("Szpital prosi o 40 op. jogurtu na 18:00, 5 grudnia.", llm=llm)
+    assert res.stop_reason == "end_turn" and len(res.saved) == 1
+    assert rows(db, "SELECT recipient_id FROM requests WHERE request_id = 'Z-012'") == [{"recipient_id": "R-SZP"}]

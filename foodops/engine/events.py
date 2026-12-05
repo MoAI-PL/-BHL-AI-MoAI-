@@ -40,6 +40,11 @@ _TARGETS = {
 }
 
 
+# Jednostki liczone w całości: plan wydaje tylko całe sztuki i opakowania. Porcje mogą być ułamkowe,
+# bo plan i tak zaokrągla je w górę do całych jednostek produktu (PRC-WY-001 §3.3).
+_WHOLE = {Unit.SZT, Unit.OP}
+
+
 def _blank(value) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
@@ -263,6 +268,10 @@ def record_request(
         if not _blank(qty) and (isinstance(qty, bool) or not isinstance(qty, (int, float))
                                 or not isfinite(qty) or qty <= 0):
             raise ValueError("ilość musi być liczbą większą od zera")
+        if unit in _WHOLE and not _blank(qty) and not float(qty).is_integer():
+            # Plan wydaje całe sztuki/opakowania (PRC-WY-001 §3.3): z 2,5 op. zrobiłby fałszywy brak 0,5 op.
+            raise ValueError(f"ilość w jednostce {unit.value} musi być liczbą całkowitą (podano {qty}); "
+                             f"dopytaj odbiorcę, nie zaokrąglaj")
         if priority is not None and (isinstance(priority, bool) or not isinstance(priority, int) or priority < 1):
             raise ValueError("priorytet musi być liczbą całkowitą od 1 (1 = najwyższy)")
         if product is not None and group is not None:
