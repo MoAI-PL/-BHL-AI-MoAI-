@@ -165,7 +165,8 @@ def cmd_biore(tid):
         gh("issue", "edit", n, "-R", REPO, "--remove-assignee", "@me")
         sys.exit(f"STOP: @{', @'.join(others)} zajął(-ęła) {tid} w tej samej chwili. Weź inne zadanie.")
     gh("issue", "comment", n, "-R", REPO, "--body", f"🔨 Biorę – @{login}")
-    slug = re.sub(r"[^a-z0-9]+", "-", TASK_RE.sub("", i["title"]).lower()).strip("-")[:30]
+    name = TASK_RE.sub("", i["title"]).lower().translate(str.maketrans("ąćęłńóśźż", "acelnoszz"))
+    slug = re.sub(r"[^a-z0-9]+", "-", name).strip("-")[:30].strip("-")
     print(f"OK: {tid} (#{n}) jest Twoje. Gałąź: git switch -c {tid.lower()}-{slug}")
 
 
