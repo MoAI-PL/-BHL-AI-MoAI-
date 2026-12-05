@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
+import threading
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -89,11 +90,30 @@ def _prefix(word: str) -> str:
     return word
 
 
+# Odwołanie do procedury w zapytaniu, np. „PRC-CH-001 v1.2 §3.1” (tak cytuje agent i Hold.procedure_ref).
+_PROC_ID = re.compile(r"\bPRC-[A-Z]{2}-\d{3}\b", re.IGNORECASE)
+_SECTION_REF = re.compile(r"§\s*(\d+(?:\.\d+)?)")
+_VERSION_REF = re.compile(r"\bv\.?\s?\d+(?:\.\d+)*\b", re.IGNORECASE)
+
+
+def parse_query(query: str) -> tuple[str, Optional[str], Optional[str]]:
+    """Rozdziela zapytanie na (tekst do wyszukania, ID procedury, numer sekcji).
+
+    „PRC-CH-001 v1.2 §3” → ("", "PRC-CH-001", "3"). Wersję pomijamy: indeks zawiera tylko
+    aktualne wersje plików.
+    """
+    pid = _PROC_ID.search(query)
+    sec = _SECTION_REF.search(query)
+    text = _VERSION_REF.sub(" ", _SECTION_REF.sub(" ", _PROC_ID.sub(" ", query)))
+    return text, (pid.group(0).upper() if pid else None), (sec.group(1) if sec else None)
+
+
 def query_terms(query: str) -> list[str]:
     """Słowa zapytania jako początki słów, bez słów pomocniczych i powtórzeń."""
     seen: list[str] = []
     for word in _WORD.findall(normalize(query)):
-        if word in _STOPWORDS or (len(word) < 3 and not word.isdigit()):
+        # Krótkie słowa i pojedyncze cyfry tylko zaśmiecają wyniki („3” pasuje do „30 minut”).
+        if word in _STOPWORDS or len(word) < 3 and not (word.isdigit() and len(word) == 2):
             continue
         p = _prefix(word)
         if p not in seen:
@@ -110,7 +130,9 @@ def _front_matter(lines: list[str], path: Path) -> tuple[dict, int]:
     for i in range(1, len(lines)):
         if lines[i].strip() == "---":
             try:
-                meta = yaml.safe_load("\n".join(lines[1:i])) or {}
+                # BaseLoader: wszystkie wartości jako tekst, więc „version: 1.10” zostaje „1.10”
+                # (safe_load zrobiłby z tego liczbę 1.1). BaseLoader niczego nie wykonuje.
+                meta = yaml.load("\n".join(lines[1:i]), Loader=yaml.BaseLoader) or {}
             except yaml.YAMLError as e:
                 raise ProcedureFormatError(f"{path.name}: błędny nagłówek YAML ({e})") from e
             if not isinstance(meta, dict):
@@ -122,7 +144,9 @@ def _front_matter(lines: list[str], path: Path) -> tuple[dict, int]:
 def parse_procedure(path: Path) -> list[Section]:
     """Dzieli plik procedury na sekcje. Plik bez `id` w nagłówku (np. ZRODLA.md) → []."""
     path = path.resolve()
-    lines = path.read_text(encoding="utf-8").splitlines()
+    # utf-8-sig: plik zapisany z BOM (część edytorów na Windowsie) czyta się tak samo.
+    # split("\n") zamiast splitlines(): numer linii ma się zgadzać z edytorem, który dzieli tylko po \n.
+    lines = path.read_text(encoding="utf-8-sig").split("\n")
     meta, start = _front_matter(lines, path)
     if not meta.get("id"):
         return []
@@ -149,8 +173,12 @@ def parse_procedure(path: Path) -> list[Section]:
             text=body, path=str(path), line=current["idx"] + 1,
         ))
 
+    in_code = False
     for idx in range(start, len(lines)):
-        m = _HEADING.match(lines[idx])
+        if lines[idx].lstrip().startswith(("```", "~~~")):
+            in_code = not in_code  # „## 2.” w bloku kodu to przykład, nie sekcja
+            continue
+        m = None if in_code else _HEADING.match(lines[idx])
         if not m:
             continue
         close(idx)
@@ -175,6 +203,10 @@ class ProcedureIndex:
                 self.sections.extend(parse_procedure(path))
             except ProcedureFormatError as e:
                 log.warning("Pomijam procedurę: %s", e)
+        if not self.sections:
+            log.warning("Brak procedur do przeszukania w katalogu %s", self.directory)
+        # Jedno połączenie w pamięci dzielone między wątkami (np. serwer ACP), więc pod blokadą.
+        self._lock = threading.Lock()
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
         # Tekst normalizujemy sami (normalize), więc tokenizer nie musi znać polskich znaków.
         self.db.execute(
@@ -218,18 +250,36 @@ class ProcedureIndex:
         return (-len(in_title | in_section), -len(in_title), -in_heading, -len(in_section), bm25, rowid)
 
     def search(self, query: str, procedure_id: Optional[str] = None, limit: int = DEFAULT_LIMIT) -> list[ProcedureHit]:
-        terms = query_terms(query)
-        if not terms or limit < 1:
+        if not isinstance(query, str) or limit < 1:
+            return []
+        text, query_pid, section = parse_query(query)
+        pid = (procedure_id or query_pid or "").strip().upper() or None
+        terms = query_terms(text)
+
+        if section or (pid and not terms):
+            # Odwołanie wprost („PRC-CH-001 §3”, samo „PRC-CH-001”): sekcje w kolejności z pliku.
+            # „§3” obejmuje też §3.1, §3.2…, bo sam nagłówek „## 3.” bez treści nie jest w indeksie.
+            rowids = [
+                i for i, s in enumerate(self.sections)
+                if (pid is None or s.procedure_id == pid)
+                and (section is None or s.section == f"§{section}" or s.section.startswith(f"§{section}."))
+            ]
+            if terms:
+                rowids.sort(key=lambda i: self._rank_key(i, 0.0, terms))
+            return [self._hit(self.sections[i]) for i in rowids[:limit]]
+
+        if not terms:
             return []
         # Każde słowo w cudzysłowie z gwiazdką: znaki specjalne FTS5 z zapytania nic nie psują.
         match = " OR ".join(f'"{t}"*' for t in terms)
         # bm25: tytuł sekcji waży 3×, treść 1×, tytuł procedury 0,5× (pasuje do każdej jej sekcji).
         sql = "SELECT rowid, bm25(sections, 0.0, 0.5, 3.0, 1.0) FROM sections WHERE sections MATCH ?"
         params: list = [match]
-        if procedure_id:
+        if pid:
             sql += " AND procedure_id = ?"
-            params.append(procedure_id.strip().upper())
-        rows = self.db.execute(sql, params).fetchall()
+            params.append(pid)
+        with self._lock:
+            rows = self.db.execute(sql, params).fetchall()
         rows.sort(key=lambda r: self._rank_key(r[0], r[1], terms))
         return [self._hit(self.sections[r[0]]) for r in rows[:limit]]
 
@@ -243,21 +293,27 @@ class ProcedureIndex:
 
 
 _cache: dict[Path, tuple[tuple, ProcedureIndex]] = {}
+_cache_lock = threading.Lock()
 
 
 def _signature(directory: Path) -> tuple:
-    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in sorted(directory.glob("*.md")))
+    sig = []
+    for p in sorted(directory.glob("*.md")):
+        st = p.stat()
+        sig.append((p.name, st.st_mtime_ns, st.st_size))
+    return tuple(sig)
 
 
 def get_index(directory: Optional[Path] = None) -> ProcedureIndex:
     """Indeks dla katalogu; przebudowany, gdy któryś plik się zmienił."""
     directory = Path(directory or PROCEDURES_DIR).resolve()
-    sig = _signature(directory)
-    cached = _cache.get(directory)
-    if cached is None or cached[0] != sig:
-        cached = (sig, ProcedureIndex(directory))
-        _cache[directory] = cached
-    return cached[1]
+    with _cache_lock:
+        sig = _signature(directory)
+        cached = _cache.get(directory)
+        if cached is None or cached[0] != sig:
+            cached = (sig, ProcedureIndex(directory))
+            _cache[directory] = cached
+        return cached[1]
 
 
 def search_procedures(

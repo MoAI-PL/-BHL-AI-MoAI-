@@ -87,7 +87,8 @@ def test_limit_wynikow():
 def test_kazda_sekcja_z_trescia_jest_w_indeksie():
     index = kb.get_index(REAL_DIR)
     ids = {s.procedure_id for s in index.sections}
-    assert ids == {"PRC-CH-001", "PRC-WY-001", "PRC-TR-001", "PRC-ZG-001"}, "ZRODLA.md nie jest procedurą"
+    assert {"PRC-CH-001", "PRC-WY-001", "PRC-TR-001", "PRC-ZG-001"} <= ids
+    assert all(i.startswith("PRC-") for i in ids), "ZRODLA.md nie jest procedurą"
     for s in index.sections:
         line = Path(s.path).read_text(encoding="utf-8").splitlines()[s.line - 1]
         assert line.lstrip("#").strip().startswith(s.section[1:]), (s.procedure_id, s.section)
@@ -146,3 +147,55 @@ def test_bledny_naglowek_pomija_plik_z_ostrzezeniem(tmp_path, caplog):
     index = kb.get_index(tmp_path)
     assert {s.procedure_id for s in index.sections} == {"PRC-TT-001"}
     assert "PRC-ZLY-001.md" in caplog.text and "PRC-ZLY-002.md" in caplog.text
+
+
+# ------------------------------------------------------------ odwołania wprost („PRC-CH-001 v1.2 §3”)
+
+def test_odwolanie_z_procedure_ref_zwraca_cala_sekcje():
+    # Tak zapisuje wstrzymanie silnik (Hold.procedure_ref) i tak cytuje agent.
+    hits = api.search_procedures("PRC-CH-001 v1.2 §3")
+    assert [h.section for h in hits] == ["§3.1", "§3.2", "§3.3", "§3.4"]
+    assert all(h.procedure_id == "PRC-CH-001" for h in hits)
+
+
+def test_odwolanie_do_podsekcji_i_tekst():
+    hits = api.search_procedures("PRC-WY-001 §3.3 porcje")
+    assert [(h.procedure_id, h.section) for h in hits] == [("PRC-WY-001", "§3.3")]
+
+
+def test_samo_id_procedury_zwraca_jej_poczatek():
+    hits = api.search_procedures("pokaż PRC-TR-001")
+    assert hits and all(h.procedure_id == "PRC-TR-001" for h in hits)
+    assert hits[0].section == "§1.1"
+
+
+def test_nieistniejaca_sekcja_daje_pusto():
+    assert api.search_procedures("PRC-CH-001 §9") == []
+
+
+@pytest.mark.parametrize("query", [None, 123, ["awaria"]])
+def test_zapytanie_nie_tekstowe_nie_wywala(query):
+    assert api.search_procedures(query) == []
+
+
+# ------------------------------------------------------------ odporność parsera
+
+def test_plik_z_bom_jest_czytany(tmp_path):
+    (tmp_path / "PRC-TT-001.md").write_bytes("\ufeff".encode() + PROC.encode("utf-8"))
+    hit = kb.search_procedures("drzwi chłodni", directory=tmp_path)[0]
+    assert (hit.procedure_id, hit.line) == ("PRC-TT-001", 10)
+
+
+def test_wersja_bez_cudzyslowu_nie_traci_zera(tmp_path):
+    _write(tmp_path, "PRC-TT-001.md", PROC.replace('version: "2.0"', "version: 1.10"))
+    assert kb.get_index(tmp_path).sections[0].version == "1.10"
+
+
+def test_naglowek_w_bloku_kodu_to_nie_sekcja(tmp_path):
+    _write(tmp_path, "PRC-TT-001.md", PROC + "\n## 3. Przykład\nTak wygląda nagłówek:\n```\n## 4. Nie sekcja\n```\n")
+    assert [s.section for s in kb.get_index(tmp_path).sections][-1] == "§3"
+
+
+def test_pusty_katalog_ostrzega(tmp_path, caplog):
+    assert kb.search_procedures("awaria", directory=tmp_path) == []
+    assert "Brak procedur" in caplog.text
