@@ -34,7 +34,8 @@ scripts/      narzędzia (tablica zadań, reset danych, test ACP, benchmark, ewa
 tests/        testy pytest i przypadki testowe
 docs/         ZADANIA, ZALOZENIA, KONTRAKT, DANE, ACP, ARCHITEKTURA, AI, DEMO, TESTY
 acp/ bin/     konfiguracja i skrypt startowy agenta dla JetBrains Air
-reports/      zapisane wersje planu (Markdown + JSON)
+reports/      zapisane wersje planu (Markdown + JSON, poza gitem)
+prezentacja/  PDF prezentacji
 var/          lokalna baza, logi, kopie (poza gitem)
 ```
 

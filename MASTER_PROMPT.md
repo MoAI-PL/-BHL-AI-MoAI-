@@ -11,7 +11,7 @@
 >
 > Nie mamy stałych ról ani przypisanych pasów. Mamy jedną listę zadań (sekcja 5.3) i **żywą tablicę statusów w GitHub Issues** (jedno issue = jedno zadanie). Każdy bierze kolejne wolne zadanie z gotowymi zależnościami. Wszyscy agenci pracują na tym samym kontrakcie (sekcja 6), w tej samej strukturze katalogów i według tych samych zasad gita (sekcja 5.2).
 >
-> **Zmiana koncepcji (sob. 19:30):** porzucamy wątek apteki i leków. Budujemy **Offline FoodOps**. Zadania T01–T04 zostają w historii; reszta tablicy została przepisana pod nową koncepcję.
+> **Zmiana koncepcji (sob. 19:30):** porzucamy wątek apteki i leków. Budujemy **Offline FoodOps**. Z dawnej tablicy zostało tylko T01 (repo i zasady, ✅). Wszystkie pozostałe zadania założono od nowa pod Offline FoodOps (issue #44–#78); numeru T04 nie używamy.
 
 ------------------------------------------------------------------------
 
@@ -258,7 +258,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 
 ### 5.3 Zadania
 
-★ = ścieżka krytyczna demo. Szacunki czasu są orientacyjne. Każde zadanie zaczyna się od pogrubionej krótkiej nazwy (z niej powstaje tytuł issue). T04 (źródła leków ze starej koncepcji) jest zamknięte i zarchiwizowane, nie ma go w tej liście.
+★ = ścieżka krytyczna demo. Szacunki czasu są orientacyjne. Każde zadanie zaczyna się od pogrubionej krótkiej nazwy (z niej powstaje tytuł issue). Numeru T04 nie używamy (było w starej koncepcji).
 
 #### A. Fundament
 
@@ -421,9 +421,12 @@ data/procedures/          # procedury Markdown (T05)
 scripts/                  # reset_demo.py, acp_smoke.py, install_acp_config.py, bench_models.py, eval_agent.py
 bin/foodops-acp(.cmd)     # start ACP dla IDE
 acp/acp.json.example
-reports/                  # plan_v<N>.md + .json
+reports/                  # plan_v<N>.md + .json (generowane, poza gitem)
+prezentacja/              # PDF prezentacji (T30)
 tests/                    # pytest + tests/cases/*.yaml
 docs/                     # KONTRAKT, ACP, ARCHITEKTURA, AI, DANE, TESTY, DEMO, ZALOZENIA
+docs/img/                 # zrzuty ekranu (Air, demo)
+var/                      # baza, logi, kopie (poza gitem)
 ```
 
 ### 6.3 Model danych (kontrakt, T02)

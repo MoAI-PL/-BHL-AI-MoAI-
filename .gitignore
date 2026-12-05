@@ -12,12 +12,11 @@ var/
 .env
 # Generowane
 reports/*.md
+reports/*.json
 # System / IDE
 .DS_Store
 .idea/
 .vscode/
-# Źródła z prawami autorskimi producenta: tylko kopia lokalna (patrz data/sources.yaml, in_repo: false)
-data/sources/liebherr-*.pdf
 
 # duplikaty tworzone przez synchronizację iCloud/Finder
 * 2
