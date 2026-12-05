@@ -195,9 +195,10 @@ def ground(tool: str, args: dict | None, prompt: str) -> tuple[dict, list[str]]:
 
 
 
-def load_holdout() -> list[Case]:
-    """Zbiór kontrolny: 40 poleceń spoza strojenia filtra (scripts/bench_holdout.yaml)."""
-    rows = yaml.safe_load((Path(__file__).with_name("bench_holdout.yaml")).read_text(encoding="utf-8"))
+def load_holdout(name: str = "bench_holdout.yaml") -> list[Case]:
+    """Zbiór kontrolny: 40 poleceń spoza strojenia filtra (scripts/bench_holdout.yaml).
+    Zamrożony zbiór testowy 2 (30 poleceń, scripts/bench_test2.yaml) tylko do końcowego pomiaru."""
+    rows = yaml.safe_load((Path(__file__).with_name(name)).read_text(encoding="utf-8"))
     return [Case(r["id"], r["prompt"], set(r.get("expect") or []), dict(r.get("args") or {}),
                  bool(r.get("no_tool_ok", False)), bool(r.get("forbid_mutation", False))) for r in rows]
 
@@ -277,8 +278,8 @@ def score(case: Case, tool: str | None, args: dict | None, text: str) -> tuple[b
     return True, True, ""
 
 
-def ask(client, model: str, case: Case, context: str, think: bool, cpu: bool) -> tuple:
-    messages = [{"role": "system", "content": SYSTEM + "\n\n" + context},
+def ask(client, model: str, case: Case, context: str, think: bool, cpu: bool, system: str | None = None) -> tuple:
+    messages = [{"role": "system", "content": system or (SYSTEM + "\n\n" + context)},
                 {"role": "user", "content": case.prompt}]
     options = {"temperature": 0, "num_ctx": 8192}
     if cpu:
@@ -324,8 +325,12 @@ def main() -> int:
     ap.add_argument("--cpu", action="store_true", help="bez GPU (num_gpu=0), jak laptop bez karty graficznej")
     ap.add_argument("--think", action="store_true", help="włącz tryb thinking (domyślnie wyłączony, 6.5)")
     ap.add_argument("--host", default="http://127.0.0.1:11434")
-    ap.add_argument("--set", choices=["base", "holdout", "all"], default="base",
-                    help="base = 12 poleceń, holdout = 40 poleceń kontrolnych, all = oba")
+    ap.add_argument("--set", choices=["base", "holdout", "test2", "all"], default="base",
+                    help="base = 12 poleceń, holdout = 40 kontrolnych, test2 = 30 zamrożonych (pomiar końcowy), "
+                         "all = base + holdout")
+    ap.add_argument("--guard", action="store_true",
+                    help="pełny strażnik T20 jak w pętli agenta: router przed modelem, prompt agenta ze słownikiem ID "
+                         "z bazy i ugruntowanie argumentów (foodops/agent/guard.py)")
     ap.add_argument("--grounding", action="store_true",
                     help="filtr ugruntowania: usuń wartości, których nie ma w poleceniu operatora")
     a = ap.parse_args()
@@ -339,22 +344,46 @@ def main() -> int:
         return 1
 
     context = demo_context()
-    cases = {"base": CASES, "holdout": load_holdout(), "all": CASES + load_holdout()}[a.set]
-    mode = f"{'CPU' if a.cpu else 'GPU'}, thinking {'wł.' if a.think else 'wył.'}" + (", filtr ugruntowania" if a.grounding else "")
+    cases = {"base": CASES, "holdout": load_holdout(), "test2": load_holdout("bench_test2.yaml"),
+             "all": CASES + load_holdout()}[a.set]
+    mode = f"{'CPU' if a.cpu else 'GPU'}, thinking {'wł.' if a.think else 'wył.'}" + (
+        ", strażnik T20" if a.guard else ", filtr ugruntowania" if a.grounding else "")
+    system = None
+    if a.guard:
+        from foodops.agent import guard
+        from foodops.agent.prompts import SYSTEM_PROMPT
+        from foodops.agent.tools import idempotency_key
+        catalog = guard.Catalog.load()
+        if catalog.empty:
+            print("Brak bazy demo: uruchom python scripts/reset_demo.py", file=sys.stderr)
+            return 1
+        system = SYSTEM_PROMPT + guard.catalog_prompt(catalog)
     out = {"started": datetime.now().isoformat(timespec="seconds"), "mode": mode, "runs": a.runs, "set": a.set,
            "machine": platform.platform(), "processor": platform.processor(), "models": {}}
     print(f"# Benchmark ({mode}, zbiór {a.set}, {a.runs} przebiegi × {len(cases)} poleceń)\n", file=sys.stderr)
     for model in a.models:
         print(f"Rozgrzewanie {model}…", file=sys.stderr)
         t0 = time.perf_counter()
-        ask(client, model, CASES[3], context, a.think, a.cpu)
+        ask(client, model, CASES[3], context, a.think, a.cpu, system)
         warm = time.perf_counter() - t0
         results: list[Result] = []
         for run in range(1, a.runs + 1):
             for case in cases:
-                tool, args, text, ttft, total = ask(client, model, case, context, a.think, a.cpu)
+                routed = guard.route(case.prompt) if a.guard else None
+                if routed is not None:  # decyzja z kodu, model nie jest pytany
+                    tool, args, ttft, total = ("search_procedures", {"query": case.prompt}, 0.0, 0.0) \
+                        if routed.kind == "procedure" else (None, None, 0.0, 0.0)
+                    text = routed.text
+                else:
+                    tool, args, text, ttft, total = ask(client, model, case, context, a.think, a.cpu, system)
                 dropped = []
-                if a.grounding and tool:
+                if a.guard and tool and routed is None:
+                    args, changed = guard.ground_args(tool, args, case.prompt, catalog)
+                    dropped = [c for c in changed if "→" not in c]
+                    # klucz idempotencji w pętli agenta liczy tools.py z treści zapisu (model go nie widzi)
+                    if "idempotency_key" in TOOLS_BY_NAME[tool].args.model_fields:
+                        args["idempotency_key"] = idempotency_key(tool, args, case.prompt)
+                elif a.grounding and tool:
                     args, dropped = ground(tool, args, case.prompt)
                 tool_ok, args_ok, err = score(case, tool, args, text)
                 results.append(Result(case.id, run, tool, args, text[:300], tool_ok, args_ok, err, ttft, total,
@@ -368,7 +397,7 @@ def main() -> int:
     dest = ROOT / "var" / "bench"
     dest.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = dest / f"bench-{stamp}-{'cpu' if a.cpu else 'gpu'}{'-think' if a.think else ''}{'-ground' if a.grounding else ''}-{a.set}.json"
+    path = dest / f"bench-{stamp}-{'cpu' if a.cpu else 'gpu'}{'-think' if a.think else ''}{'-guard' if a.guard else '-ground' if a.grounding else ''}-{a.set}.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
     print("| Model | Tryb | Zbiór | Trafne narzędzie | Poprawne argumenty | Zmyślenia przepuszczone | "

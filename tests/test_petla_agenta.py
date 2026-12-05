@@ -258,13 +258,17 @@ def test_niezapisany_projekt_zapisywany_automatycznie(engine):
     assert res.saved == ["plan v2"] and "PLAN v2" in res.text
 
 
-@pytest.mark.parametrize("raw,want", [
-    ("awaria pojazdu", "vehicle_unavailable"), ("zamknięta droga", "route_closed"),
-    ("awaria chłodni", "zone_failure"), ("zone_failure", "zone_failure"), ("vehicle_unavailable", "vehicle_unavailable"),
+@pytest.mark.parametrize("prompt,raw,target,want", [
+    ("V2: awaria pojazdu", "awaria pojazdu", "V2", "vehicle_unavailable"),
+    ("Zamknięta droga RT-DPS", "zamknięta droga", "RT-DPS", "route_closed"),
+    ("Awaria chłodni CH-02", "awaria chłodni", "CH-02", "zone_failure"),
+    ("Awaria CH-02", "zone_failure", "CH-02", "zone_failure"),
+    ("V2 niedostępny", "vehicle_unavailable", "V2", "vehicle_unavailable"),
 ])
-def test_rodzaj_zdarzenia_po_polsku(engine, raw, want):
-    loop.run("x", llm=ScriptedLLM(call("record_event", kind=raw, target_id="V2"), LLMReply(content="ok")))
-    assert engine[0][1]["kind"].value == want
+def test_rodzaj_zdarzenia_po_polsku(engine, prompt, raw, target, want):
+    # T20: cel musi padać w poleceniu operatora (wcześniej test podawał polecenie „x”).
+    loop.run(prompt, llm=ScriptedLLM(call("record_event", kind=raw, target_id=target), LLMReply(content="ok")))
+    assert engine[0][1]["kind"].value == want and engine[0][1]["target_id"] == target
 
 
 def test_drugi_zapis_tego_samego_projektu_nie_tworzy_wersji(engine):
