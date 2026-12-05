@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **21** · ✅ gotowe: **5** · 🔨 w toku: **2** · 🟢 do wzięcia: **8**
+⏳ czeka: **21** · ✅ gotowe: **5** · 🔨 w toku: **4** · 🟢 do wzięcia: **6**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -17,7 +17,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 |---|---|---|---|---|---|---|---|
 | T01 | ★ | 🧭 | Repo i zasady | ✅ gotowe | @NadiaKlimek | — | #1 |
 | T02 | ★ | 🧭 | Kontrakt w kodzie | ✅ gotowe | @NadiaKlimek | — | #80 |
-| T03 | ★ | 🧭 | Model lokalny | 🟢 do wzięcia | — | — | #81 |
+| T03 | ★ | 🧭 | Model lokalny | 🔨 w toku | @kamil2143 | — | #81 |
 | T04 | ★ | 🔍 | Procedury lokalne | ✅ gotowe | @bianka-git | — | #82 |
 | T05 | ★ | 🔍 | Dane demo | ✅ gotowe | @kamil2143 | — | #83 |
 | T06 | P0 | 🔍 | Złote przypadki testowe | 🟢 do wzięcia | — | — | #84 |
@@ -28,7 +28,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T11 | ★ | 🛠️ | CLI | 🟢 do wzięcia | — | — | #89 |
 | T12 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T10, T16 | #90 |
 | T13 | ★ | 🧠 | Baza i import | ✅ gotowe | @tatarinio | — | #91 |
-| T14 | ★ | 🧠 | Dostępność partii | 🟢 do wzięcia | — | — | #92 |
+| T14 | ★ | 🧠 | Dostępność partii | 🔨 w toku | @tatarinio | — | #92 |
 | T15 | ★ | 🧠 | Przydział i transport | ⏳ czeka | — | T14 | #93 |
 | T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T15, T18 | #94 |
 | T17 | ★ | 🧭 | Wyszukiwanie w procedurach | 🔨 w toku | @bianka-git | — | #95 |
