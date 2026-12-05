@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⬜ wolne: **36** · 🔨 w toku: **1**
+⬜ wolne: **35** · 🔨 w toku: **2**
 
 **Biorę zadanie:** `python scripts/tablica.py biore T11` · **PR otwarty:** `python scripts/tablica.py przeglad T11` · **Oddaję:** `python scripts/tablica.py zwolnij T11` · **Gotowe:** PR z `Closes #<nr>` zamyka issue przy scaleniu.
 
@@ -18,7 +18,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T01 | ★ | 🧭 | Repo, zasady, ochrona `main` | 🔨 w toku | @NadiaKlimek | — | #1 |
 | T02 | ★ | 🧭 | Kontrakt w kodzie (modele, narzędzia, format reguł) | ⬜ wolne | — | T01 | #2 |
 | T03 | ★ | 🧭 | Model lokalny: pobranie + benchmark + wybór | ⬜ wolne | — | — | #3 |
-| T04 | ★ | 🔍 | Wybór produktów + pobranie źródeł + `sources.yaml` | ⬜ wolne | — | — | #4 |
+| T04 | ★ | 🔍 | Wybór produktów + pobranie źródeł + `sources.yaml` | 🔨 w toku | @bianka-git | — | #4 |
 | T05 | ★ | 🔍 | Reguły produktów z cytatami (weryfikacja 2 osoby) | ⬜ wolne | — | T04 | #5 |
 | T06 | ★ | 🔍 | Scenariusz demo `scenario.yaml` | ⬜ wolne | — | T05 | #6 |
 | T07 | P0 | 🔍 | 12 złotych przypadków testowych | ⬜ wolne | — | T06 | #7 |
