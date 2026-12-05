@@ -34,6 +34,8 @@ Dopóki funkcja nie jest gotowa, rzuca `NotImplementedYet` z numerem zadania. **
 - **Pojazd** może mieć puste parametry (ładowność, paliwo, spalanie). Wtedy kurs trafia do `unconfirmed` z kodem `BRAK_PARAMETRU_POJAZDU`, bez zgadywania.
 - **Pola `from` i `return`** (słowa zarezerwowane w Pythonie) w kodzie to `Route.from_` i `Trip.return_`; w CSV/JSON zostają `from` i `return` (alias, `model_dump(by_alias=True)`).
 - **Zapis planu przez model:** narzędzie `save_plan` przyjmuje tylko `draft_id` z wyniku `compute_plan`. Model nie przepisuje planu (mógłby zmienić liczby). Pętla agenta (T19) trzyma projekty w sesji i woła `api.save_plan(plan)` z oryginałem.
+- **Słowniki w `InventoryResult`** (`products`, `recipients`, `vehicles`, `routes`, `requests`): opcjonalne listy, które T13 wypełnia, żeby raport 4.2 pokazywał nazwy („Szpital Miejski”, „jogurt naturalny 400 g”) zamiast identyfikatorów.
+- **Pola wypełniane przez system, nie przez model:** `idempotency_key` (liczony z treści zapisu i polecenia, więc powtórka nic nie dubluje) i `by` w `record_event` (operator sesji). Model ich nie widzi w schemacie narzędzi.
 - **Czas:** wszystkie `datetime` bez strefy, czas lokalny magazynu (tak jak `FOODOPS_NOW`).
 - **Plan** to projekt (`status="projekt"`). `violations` niepuste => `save_plan` odmawia zapisu (8.5). Zapis nie zmniejsza stanu magazynu (8.6).
 - **Kody przyczyn** tylko z `ReasonCode` (8.8); każdy brak, wstrzymanie i wyłączenie ma kod i opis.

@@ -20,8 +20,9 @@ class _Args(BaseModel):
 
 
 class GetInventoryArgs(_Args):
-    product_id: Optional[str] = Field(None, description="identyfikator produktu, np. P-JOG-400")
-    zone_id: Optional[str] = Field(None, description="strefa, np. CH-02")
+    product_id: Optional[str] = Field(None, description="identyfikator produktu z wcześniejszego wyniku; "
+                                                       "nie zgaduj go, zostaw puste = wszystkie produkty")
+    zone_id: Optional[str] = Field(None, description="tylko gdy operator pyta o konkretną strefę; puste = cały magazyn")
     include_measurements: bool = Field(False, description="czy dołączyć pomiary temperatury")
 
 
@@ -127,10 +128,26 @@ def _inline(schema: dict) -> dict:
     return walk(schema)
 
 
+# Pola, które wypełnia system, a nie model (T19, foodops/agent/tools.py):
+# klucz idempotencji liczony z treści zapisu i polecenia, autor zdarzenia = operator sesji.
+SYSTEM_FILLED = {"idempotency_key"}
+
+
+def _for_model(schema: dict) -> dict:
+    schema = _inline(schema)
+    for f in SYSTEM_FILLED:
+        schema.get("properties", {}).pop(f, None)
+        if f in schema.get("required", []):
+            schema["required"].remove(f)
+    if not schema.get("required"):
+        schema.pop("required", None)
+    return schema
+
+
 def ollama_tools() -> list[dict]:
     """Definicje narzędzi w formacie Ollama (`tools=` w ollama.chat)."""
     return [
         {"type": "function",
-         "function": {"name": t.name, "description": t.description, "parameters": _inline(t.args.model_json_schema())}}
+         "function": {"name": t.name, "description": t.description, "parameters": _for_model(t.args.model_json_schema())}}
         for t in TOOLS
     ]
