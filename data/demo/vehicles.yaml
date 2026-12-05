@@ -1,0 +1,18 @@
+# DEMO: dwa pojazdy magazynu. Paliwo w litrach (stan w zbiorniku), rezerwa = minimum po kursie (PRC-TR-001 §4.2).
+# V1: dostawczy z chłodnią (jedyny do towaru chilled/frozen). V2: dostawczy bez chłodzenia, większa ładowność.
+- vehicle_id: V1
+  capacity_kg: 600
+  refrigerated: true
+  fuel_l: 34
+  fuel_reserve_l: 8
+  consumption_l_per_100km: 14
+  available_from: 2026-12-05T14:30:00
+  available_to: 2026-12-06T02:30:00
+- vehicle_id: V2
+  capacity_kg: 1200
+  refrigerated: false
+  fuel_l: 30
+  fuel_reserve_l: 6
+  consumption_l_per_100km: 11
+  available_from: 2026-12-05T15:00:00
+  available_to: 2026-12-05T23:00:00

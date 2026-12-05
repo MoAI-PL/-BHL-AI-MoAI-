@@ -1,0 +1,5 @@
+route_id,from,to,distance_km,drive_min,source,valid_as_of
+RT-SZP,MAG-PN,R-SZP,12,20,lokalny wykaz,2026-11-30
+RT-DPS,MAG-PN,R-DPS,18,30,lokalny wykaz,2026-11-30
+RT-BANK,MAG-PN,R-BANK,38,50,lokalny wykaz,2026-11-30
+RT-SKL,MAG-PN,R-SKL,85,95,lokalny wykaz,2026-11-30

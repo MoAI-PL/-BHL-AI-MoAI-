@@ -1,0 +1,4 @@
+reservation_id,lot_id,qty,for_recipient_id,note
+RES-001,L-MLE-0415,48,,rezerwacja dla Przedszkola nr 7 (DEMO) – odbiór 6.12 o 7:00; cała partia
+RES-002,L-ZUP-0360,4,R-SZK,odłożone dla punktu pomocy – czeka na odbiór osobisty
+RES-003,L-KUR-0540,5,R-SKL,zamówienie sklepu z 4.12 – do odbioru własnym transportem
