@@ -126,7 +126,11 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
             steps += 1
             call_id = f"call-{len(outcomes) + 1}"
             # T20, warstwa C: tylko wartości wynikające ze słów operatora; reszta usunięta => pytanie.
-            args, changed = guard.ground_args(call.name, call.arguments, prompt, catalog)
+            try:
+                args, changed = guard.ground_args(call.name, call.arguments, prompt, catalog)
+            except Exception as e:  # błąd strażnika nie przerywa tury; walidacja i silnik nadal sprawdzają
+                log.exception("strażnik: błąd ugruntowania %s: %s", call.name, e)
+                args, changed = dict(call.arguments or {}), []
             if changed:
                 log.info("strażnik: %s zmienione pola %s (model: %s)", call.name, changed, call.arguments)
             emit("tool_start", {"id": call_id, "name": call.name, "args": args})
@@ -164,8 +168,12 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     if stop == "end_turn" and intro:
         # T20, warstwy D i E: liczby, godziny, ID, nazwy i procedury w tekście modelu muszą wynikać z wyników
         # narzędzi tej tury. Inaczej operator dostaje dane z systemu zamiast zdań modelu.
-        intro, _verdict = guard.guard_intro(intro, outcomes, prompt, catalog,
-                                            has_plan=plan is not None or diff is not None)
+        try:
+            intro, _verdict = guard.guard_intro(intro, outcomes, prompt, catalog,
+                                                has_plan=plan is not None or diff is not None)
+        except Exception as e:  # nie da się sprawdzić tekstu => nie pokazujemy go
+            log.exception("strażnik: błąd kontroli tekstu: %s", e)
+            intro = guard.NO_DATA
 
     parts: list[str] = []
     if stop == "llm_error":
