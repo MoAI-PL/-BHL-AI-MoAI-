@@ -31,6 +31,14 @@ def test_demo_uses_fefo_and_subtracts_reservations(snapshot):
     assert {row.lot_id: row.reason_code for row in result.exclusions}["L-KRY-0101"] == ReasonCode.PRZETERMINOWANA
 
 
+def test_missing_temperature_blocks_cold_products(snapshot):
+    snapshot[0].measurements.clear()
+    result = evaluate_availability(*snapshot)
+    assert result.eligible
+    assert all(snapshot[1][r.lot.product_id].group == "sucha" for r in result.eligible)
+    assert any("pomiar" in x.reason_text.lower() for x in result.exclusions)
+
+
 def test_failure_holds_every_lot_in_zone_without_changing_inventory(snapshot):
     inventory, _, _ = snapshot
     event = Event(event_id="AWARIA", kind="zone_failure", target_id="CH-02",

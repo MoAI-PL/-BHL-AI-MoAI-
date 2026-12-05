@@ -37,8 +37,8 @@ def test_format_ollama():
 
 
 def test_niezaimplementowane_podaje_wlasciciela():
-    with pytest.raises(api.NotImplementedYet, match="T15"):
-        api.compute_plan()
+    with pytest.raises(api.NotImplementedYet, match="T16"):
+        api.get_plan()
 
 
 def test_zgloszenie_wymaga_produktu_albo_grupy():

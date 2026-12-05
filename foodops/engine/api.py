@@ -167,7 +167,8 @@ def compute_plan(horizon_h: float = 12) -> PlanVersion:
 
     Nic nie zapisuje. Ustawia `draft_id` (np. skrót treści planu), po którym agent zapisuje projekt. Plan z naruszeniami ma niepuste `violations`. Właściciel: T15 (walidacja: T16).
     """
-    raise NotImplementedYet("compute_plan", "T15")
+    from foodops.engine.allocation import build_plan
+    return build_plan(horizon_h, now())
 
 
 # ------------------------------------------------------------ zapis i porównanie
