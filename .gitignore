@@ -5,3 +5,6 @@ var/
 .env
 *.db
 .DS_Store
+
+# Źródła z prawami autorskimi producenta: tylko kopia lokalna (patrz data/sources.yaml, in_repo: false)
+data/sources/liebherr-*.pdf

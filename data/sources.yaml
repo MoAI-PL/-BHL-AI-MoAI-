@@ -1,0 +1,182 @@
+# Rejestr źródeł COLDLINE (zadanie T04).
+#
+# Zasady:
+# - tylko dokumenty z oficjalnych serwisów (EMA, WHO, producent sprzętu);
+# - każdy plik ma sumę SHA-256 policzoną po pobraniu (PowerShell: Get-FileHash -Algorithm SHA256);
+# - w tym pliku NIE MA wartości wymagań. Strony i sekcje w `key_sections` to tylko wskazówki,
+#   gdzie T05 ma szukać reguł. Wartości i dosłowne cytaty wpisuje T05 do data/rules/products.yaml.
+#
+# Data pobrania wszystkich plików: 2026-12-05.
+
+downloaded_by: bianka-git
+
+sources:
+  # ---------------------------------------------------------------- produkty (EMA, PL)
+  - doc_id: CHPL-NOVORAPID
+    file: data/sources/chpl-novorapid_pl.pdf
+    title: "NovoRapid – Charakterystyka Produktu Leczniczego, Aneks II, Aneks III (EPAR product information, PL)"
+    publisher: European Medicines Agency (EMA)
+    url: https://www.ema.europa.eu/pl/documents/product-information/novorapid-epar-product-information_pl.pdf
+    version: >-
+      pkt 10 ChPL nie podaje daty (wydanie zbiorcze EMA). Metadane PDF: 2025-05-06.
+      Nagłówek HTTP Last-Modified: 2026-10-08.
+    downloaded_at: 2026-12-05
+    pages: 127
+    language: pl
+    license: >-
+      EMA: powielanie dozwolone pod warunkiem podania źródła
+      (do potwierdzenia u mentorów w T08, czy kopia może być w publicznym repo).
+    sha256: 61f0ff3842b42956e7547ff98e41e9fa6211b4f1fc72dcf104b63f62900bb0ba
+    in_repo: true
+    key_sections:
+      - { page: 2, section: "1", note: "jedna ChPL obejmuje fiolkę, Penfill, FlexPen, InnoLet, FlexTouch i PumpCart" }
+      - { page: 14, section: "6.3", note: "okres ważności, w tym podczas stosowania lub doraźny zapas" }
+      - { page: 14, section: "6.4", note: "przechowywanie przed otwarciem i w użyciu, osobno dla fiolki/Penfill i wstrzykiwaczy" }
+      - { page: 14, section: "6.5", note: "rodzaj i wielkość opakowań" }
+
+  - doc_id: CHPL-HUMIRA
+    file: data/sources/chpl-humira_pl.pdf
+    title: "Humira – Charakterystyka Produktu Leczniczego, Aneks II, Aneks III (EPAR product information, PL)"
+    publisher: European Medicines Agency (EMA)
+    url: https://www.ema.europa.eu/pl/documents/product-information/humira-epar-product-information_pl.pdf
+    version: >-
+      pkt 10 ChPL nie podaje daty (wydanie zbiorcze EMA). Metadane PDF: 2025-09-12.
+      Nagłówek HTTP Last-Modified: 2026-10-08.
+    downloaded_at: 2026-12-05
+    pages: 294
+    language: pl
+    license: >-
+      EMA: powielanie dozwolone pod warunkiem podania źródła (do potwierdzenia w T08).
+    sha256: caede2a0d7a72904eba456a45d0a3d3cf8dc3bedb329055050550942a1a71ace
+    in_repo: true
+    key_sections:
+      - { page: 46, section: "1", note: "ChPL dla Humira 40 mg (ampułko-strzykawka i wstrzykiwacz); 20 mg od s. 2, 80 mg od s. 111" }
+      - { page: 108, section: "6.4", note: "przechowywanie 40 mg; ciąg dalszy na s. 109 (okres poza lodówką)" }
+      - { page: 109, section: "6.5", note: "opakowania 40 mg" }
+
+  - doc_id: CHPL-SHINGRIX
+    file: data/sources/chpl-shingrix_pl.pdf
+    title: "Shingrix – Charakterystyka Produktu Leczniczego, Aneks II, Aneks III (EPAR product information, PL)"
+    publisher: European Medicines Agency (EMA)
+    url: https://www.ema.europa.eu/pl/documents/product-information/shingrix-epar-product-information_pl.pdf
+    version: >-
+      pkt 10 ChPL nie podaje daty (wydanie zbiorcze EMA). Metadane PDF: 2026-10-19.
+      Nagłówek HTTP Last-Modified: 2026-10-20.
+    downloaded_at: 2026-12-05
+    pages: 73
+    language: pl
+    license: >-
+      EMA: powielanie dozwolone pod warunkiem podania źródła (do potwierdzenia w T08).
+    sha256: 316c1e419c7de029138daac7e79156442077d7504ca430cf672f78efe0537aa6
+    in_repo: true
+    key_sections:
+      - { page: 2, section: "1", note: "ChPL postaci: proszek i zawiesina (fiolki)" }
+      - { page: 20, section: "6.3-6.5", note: "fiolki: okres ważności, po rekonstytucji, przechowywanie, opakowania" }
+      - { page: 23, section: "1", note: "ChPL postaci: zawiesina w ampułko-strzykawce" }
+      - { page: 41, section: "6.3-6.5", note: "ampułko-strzykawka: przechowywanie i dane o wahaniach temperatury" }
+
+  # ---------------------------------------------------------------- sprzęt (WHO PQS)
+  - doc_id: WHO-PQS-E004-009
+    file: data/sources/who-pqs-e004-009.pdf
+    title: "WHO PQS E004 product data sheet – vaccine carrier AVC-46 (AOV International), kod E004-009"
+    publisher: World Health Organization – Prequalification, Immunization Devices (IMD-PQS)
+    url: https://extranet.who.int/prequal/sites/default/files/immunization_devices/pdf/e004/E004-009.pdf
+    version: "Status: Prequalified, ważne do 31 May 2027. Metadane PDF: 2026-10-01."
+    downloaded_at: 2026-12-05
+    pages: 2
+    language: en
+    license: "© WHO. Warunki ponownego użycia do potwierdzenia w T08."
+    sha256: 24336d686963a4b59a5c1bcb1acb70c04aa0333534b2f6840031a86de4556e61
+    in_repo: true
+    key_sections:
+      - { page: 1, section: "PRODUCT SPECIFICATIONS - MAIN", note: "pojemność na szczepionki, cold life / cool life, typ i liczba wkładów" }
+    notes: >-
+      Małe nosidło (vaccine carrier). Karta dotyczy szczepionek. Użycie dla innych leków
+      to ZAŁOŻENIE do opisania w docs/ZALOZENIA.md.
+
+  - doc_id: WHO-PQS-E004-023
+    file: data/sources/who-pqs-e004-023.pdf
+    title: "WHO PQS E004 product data sheet – cold box ACB-264SL (AOV International), kod E004-023"
+    publisher: World Health Organization – Prequalification, Immunization Devices (IMD-PQS)
+    url: https://extranet.who.int/prequal/sites/default/files/immunization_devices/pdf/e004/E004-023.pdf
+    version: "Status: Prequalified, ważne do 31 May 2027. Metadane PDF: 2026-10-01."
+    downloaded_at: 2026-12-05
+    pages: 2
+    language: en
+    license: "© WHO. Warunki ponownego użycia do potwierdzenia w T08."
+    sha256: 026febd0571c9c7b79ff2c5c3bf71c1ad589cdea26a73590980888e04b6c95f3
+    in_repo: true
+    key_sections:
+      - { page: 1, section: "PRODUCT SPECIFICATIONS - MAIN", note: "pojemność na szczepionki vs objętość brutto, cold life / cool life, wkłady" }
+    notes: "Mała skrzynia chłodnicza (cold box) tego samego producenta co E004-009."
+
+  - doc_id: WHO-PQS-E005
+    file: data/sources/who-pqs-e005.pdf
+    title: "WHO PQS E005 – Coolant-packs: wytyczne wyboru i karty produktów (zbiorczy PDF)"
+    publisher: World Health Organization – Prequalification, Immunization Devices (IMD-PQS)
+    url: https://extranet.who.int/prequal/sites/default/files/media_document/e005_0.pdf
+    version: "Latest version: September 2024 (nagłówek dokumentu)."
+    downloaded_at: 2026-12-05
+    pages: 45
+    language: en
+    license: "© WHO. Warunki ponownego użycia do potwierdzenia w T08."
+    sha256: f37fad436810fd0106d8f6fe5ed270e933ce3181366afdd5a421e86c4f1f8562
+    in_repo: true
+    key_sections:
+      - { page: 1, section: "E005.1", note: "rozmiary wkładów, użycie jako zamrożone / kondycjonowane / cool-pack" }
+      - { page: 8, section: "E005-005", note: "AOV AIP-4 (0,4 l) – wkład tego samego producenta co E004-023" }
+      - { page: 9, section: "E005-006", note: "AOV AIP-6 (0,6 l) – wkład tego samego producenta co E004-009" }
+
+  # ---------------------------------------------------------------- sprzęt (lodówka apteczna, producent)
+  - doc_id: LIEBHERR-LAB-PHARMA-MANUAL
+    file: data/sources/liebherr-lab-pharma-technical-manual_en.pdf
+    title: "Liebherr – Laboratory technical sales manual (w tym lodówki apteczne DIN 58345: MKv 3910/3913, MKUv 1610/1613)"
+    publisher: Liebherr-Hausgeräte (strona producenta home.liebherr.com)
+    url: https://home.liebherr.com/media/hau/brochures/commercial-use/en-le/pdf/liebherr-download-en-le-commercial-appliances-technical-sales-manual-laboratory.pdf
+    version: "Oznaczenie pliku X_LVH_N_EN_LE_01_1808_02 (wydanie 08/2018). Metadane PDF: 2018-07-30."
+    downloaded_at: 2026-12-05
+    pages: 41
+    language: en
+    license: "© Liebherr, wszelkie prawa zastrzeżone. Kopia lokalna tylko do pracy offline."
+    sha256: 31a897e35e1ec8bfb8b81b2399acbb816fbf367921bab90b22424e58169530c3
+    in_repo: false
+    key_sections:
+      - { page: 36, section: "Pharmacy refrigerators compliant with DIN 58345", note: "funkcje bezpieczeństwa MKUv 1610, alarm zaniku zasilania" }
+      - { page: 38, section: "Temperature distribution", note: "rozkład temperatury MKUv 1610 / 1613" }
+    notes: >-
+      Dokument nie podaje czasu ogrzewania wnętrza po zaniku zasilania dla MKUv 1610,
+      więc w danych ma być `unknown`. Plik nie jest commitowany (prawa autorskie);
+      każdy pobiera go z URL powyżej i sprawdza sumę SHA-256.
+
+# Źródła zaplanowane, ale jeszcze niepobrane.
+pending:
+  - doc_id: CDC-VSH-TOOLKIT
+    title: "CDC Vaccine Storage and Handling Toolkit"
+    url: https://www.cdc.gov/vaccines/hcp/admin/storage/toolkit/storage-handling-toolkit.pdf
+    reason: "Serwer CDC odrzuca pobieranie automatyczne (HTTP 403). Trzeba pobrać ręcznie w przeglądarce."
+    scope: "Tylko szczepionki (Shingrix)."
+
+# Wybrane warianty produktów (identyfikatory zgodne z konwencją z MASTER_PROMPT 6.6).
+# Pięć wariantów z trzech produktów: ta sama nazwa w innej postaci lub opakowaniu
+# ma osobny wpis, bo może mieć inne wymagania.
+products_selected:
+  - product_id: P-NOVORAPID-FLEXPEN-100
+    name: "NovoRapid FlexPen 100 jednostek/ml, roztwór do wstrzykiwań we wstrzykiwaczu"
+    doc_id: CHPL-NOVORAPID
+    why: "pokazuje różnicę: nieotwarte vs w użyciu / doraźny zapas"
+  - product_id: P-NOVORAPID-VIAL-100
+    name: "NovoRapid 100 jednostek/ml, roztwór do wstrzykiwań w fiolce (10 ml)"
+    doc_id: CHPL-NOVORAPID
+    why: "ten sam lek, inne opakowanie: inne zalecenia w użyciu niż dla wstrzykiwacza"
+  - product_id: P-HUMIRA-PEN-40
+    name: "Humira 40 mg roztwór do wstrzykiwań we wstrzykiwaczu"
+    doc_id: CHPL-HUMIRA
+    why: "lek biologiczny z udokumentowanym okresem poza lodówką i jego warunkami"
+  - product_id: P-SHINGRIX-PFS
+    name: "Shingrix zawiesina do wstrzykiwań w ampułko-strzykawce"
+    doc_id: CHPL-SHINGRIX
+    why: "szczepionka; ChPL opisuje zachowanie przy tymczasowych wahaniach temperatury"
+  - product_id: P-SHINGRIX-VIAL
+    name: "Shingrix proszek i zawiesina do sporządzania zawiesiny do wstrzykiwań (fiolki)"
+    doc_id: CHPL-SHINGRIX
+    why: "ta sama szczepionka w innej postaci: inne zapisy w pkt 6.3/6.4"
