@@ -76,6 +76,14 @@ def test_split_load_across_return_trips(database):
     assert not plan.shortages
 
 
+def test_route_from_other_warehouse_is_unconfirmed(database):
+    with database:
+        database.execute("""UPDATE routes SET "from"='INNY' WHERE route_id='RT-SZP'""")
+    plan = compute_plan()
+    assert all(trip.recipient_id != "R-SZP" for trip in plan.trips)
+    assert any(u.request_id == "Z-001" and u.reason_code == "BRAK_TRASY" for u in plan.unconfirmed)
+
+
 def test_failure_reallocates_stock_and_reports_partial_request(database):
     baseline = compute_plan()
     assert any(line.lot_id == "L-JOG-0405" for line in baseline.picks)

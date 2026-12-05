@@ -53,7 +53,8 @@ def build_plan(horizon_h, now):
         remaining = amount(req.qty)
         route = routes.get(recipients[req.recipient_id].route_id)
         problem = TransportProblem(m.ReasonCode.BRAK_ZAPASU, "Za mało dostępnego towaru w wymaganej jednostce.")
-        if route is None or route.to != req.recipient_id or ("route_closed", route.route_id) in blocked:
+        if (route is None or route.from_ != "MAG-PN" or route.to != req.recipient_id
+                or ("route_closed", route.route_id) in blocked):
             problem = TransportProblem(m.ReasonCode.BRAK_TRASY, "Brak dostępnej trasy w lokalnym wykazie.", "dostępna trasa")
         else:
             for row in availability.eligible:
