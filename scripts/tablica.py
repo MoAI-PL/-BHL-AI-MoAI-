@@ -72,15 +72,20 @@ def prio_of(issue):
     return "★" if "★ krytyczne" in labels else next((p for p in ("P0", "P1", "P2") if p in labels), "P0")
 
 
+# Zadania ★/P0, które NIE blokują dodatków P1/P2: materiały robione na sam koniec (demo, prezentacja, pitch)
+# i dodatki „mapowanie magazynu”. Dodatki czekają tylko na rdzeń (decyzja kapitanki, nd. 6.12 00:15).
+NIE_BLOKUJA_DODATKOW = {"T28", "T29", "T30", "T38", "T39", "T40"}
+
+
 def blockers(issue, ts):
-    """Co blokuje zadanie: niegotowe zależności + bramka priorytetów (P1 po ★ i P0, P2 po P1)."""
+    """Co blokuje zadanie: niegotowe zależności + bramka: P1 i P2 dopiero po rdzeniu (★ i P0 poza NIE_BLOKUJA_DODATKOW)."""
     by_id = {task_id(i): i for i in ts}
     out = [d for d in deps_of(issue["body"]) if d in by_id and by_id[d]["state"] != "CLOSED"]
-    pr = prio_of(issue)
-    need = {"P1": ("★", "P0"), "P2": ("★", "P0", "P1")}.get(pr, ())
-    open_gate = [task_id(i) for i in ts if prio_of(i) in need and i["state"] != "CLOSED"]
-    if open_gate:
-        out.append(f"wszystkie {'/'.join(need)} ({len(open_gate)} otwarte)")
+    if prio_of(issue) in ("P1", "P2"):
+        open_gate = [task_id(i) for i in ts if prio_of(i) in ("★", "P0") and i["state"] != "CLOSED"
+                     and task_id(i) not in NIE_BLOKUJA_DODATKOW]
+        if open_gate:
+            out.append(f"rdzeń ★/P0 ({len(open_gate)} otwarte)")
     return out
 
 
@@ -295,7 +300,7 @@ def parse_prompt():
         if len(cells) == 6:
             desc, dep, time, done, prio = cells[2], cells[3], cells[4], cells[5], ("★" if star else "P0")
         else:
-            desc, dep, time, done, prio = cells[2], "★ i P0 zamknięte", "—", "—", cells[3]
+            desc, dep, time, done, prio = cells[2], "rdzeń ★/P0 zamknięty (bez T28–T30, T38–T40)", "—", "—", cells[3]
         out.append(dict(id=tid, lane=lane, prio=prio, desc=desc, dep=dep, time=time, done=done,
                         name=short_name(desc)))
     return out
