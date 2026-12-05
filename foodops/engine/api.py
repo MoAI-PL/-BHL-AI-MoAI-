@@ -139,7 +139,9 @@ def record_event(
     Brak danych zmieniających wynik => RecordResult(saved=False, missing_fields=[...]).
     Ten sam idempotency_key => ten sam wynik, duplicate=True, nic nie dubluje (8.7). Właściciel: T18.
     """
-    raise NotImplementedYet("record_event", "T18")
+    from foodops.engine import events
+
+    return events.record_event(database_path(), now(), kind, target_id, by, idempotency_key, ts, note)
 
 
 def record_request(
@@ -157,7 +159,10 @@ def record_request(
 
     Brak danych => missing_fields; priorytet domyślnie z odbiorcy; idempotencja jak w record_event. Właściciel: T18.
     """
-    raise NotImplementedYet("record_request", "T18")
+    from foodops.engine import events
+
+    return events.record_request(database_path(), now(), recipient_id, qty, unit, due, idempotency_key,
+                                 product_id, product_group, priority, note)
 
 
 # ------------------------------------------------------------ obliczenie planu
