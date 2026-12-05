@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue; commit podpisuje osoba, która zmieniła status. Nie edytuj jej ręcznie._
 
-⏳ czeka: **9** · ✅ gotowe: **28** · 🔨 w toku: **1** · 🟢 do wzięcia: **2**
+⏳ czeka: **9** · ✅ gotowe: **28** · 🔨 w toku: **2** · 🟢 do wzięcia: **1**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -52,7 +52,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue; com
 | T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (9 otwarte) | #114 |
 | T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (9 otwarte) | #115 |
 | T37 | P0 | 🧭 | Ponowne sprawdzenie pętli agenta na pełnym silniku | ✅ gotowe | @kamil2143 | — | #129 |
-| T38 | P0 | 🧠 | Mapowanie magazynu w imporcie | 🟢 do wzięcia | — | — | #153 |
+| T38 | P0 | 🧠 | Mapowanie magazynu w imporcie | 🔨 w toku | @kamil2143 | — | #153 |
 | T39 | P0 | 🔍 | Drugi magazyn demo w obcym formacie | ✅ gotowe | @kamil2143 | — | #154 |
 | T40 | P0 | 🔍 | Nowy magazyn bez programowania | ⏳ czeka | — | T38 | #155 |
 <!-- TABLICA:END -->
