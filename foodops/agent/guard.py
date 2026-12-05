@@ -486,11 +486,15 @@ def _pick(value: Any, mentioned: set[str], replace: bool) -> Optional[str]:
 
 
 def ground_args(name: str, args: Optional[dict], prompt: str, cat: Optional[Catalog] = None,
-                ) -> tuple[dict, list[str]]:
+                context: str = "") -> tuple[dict, list[str]]:
     """Warstwa C: zwraca (argumenty po filtrze, nazwy usuniętych albo podmienionych pól).
 
     Zasada: wartość od modelu przechodzi, tylko gdy wynika ze słów operatora. Wartości w złym formacie
-    zostawiamy walidacji (model dostaje błąd i jedną szansę poprawki)."""
+    zostawiamy walidacji (model dostaje błąd i jedną szansę poprawki).
+    `context` = wcześniejsze polecenia operatora z tej rozmowy (T24: dopowiedzenie „termin: 18:00” po pytaniu
+    o termin nie może gubić ilości i grupy z poprzedniego polecenia). `note` zostaje słowami z tej tury."""
+    said = prompt
+    prompt = f"{context}\n{prompt}" if context.strip() else prompt
     cat = cat or Catalog()
     a = _normalize({k: v for k, v in dict(args or {}).items() if v not in (None, "", "<nil>", "null")})
     t = norm(prompt)
@@ -613,7 +617,7 @@ def ground_args(name: str, args: Optional[dict], prompt: str, cat: Optional[Cata
 
     # ---- pola techniczne wypełnia kod
     if name in ("record_event", "record_request"):
-        a["note"] = prompt  # dosłowne słowa operatora, nie parafraza modelu
+        a["note"] = said  # dosłowne słowa operatora z tej tury, nie parafraza modelu
     return a, changed
 
 

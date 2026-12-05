@@ -92,6 +92,7 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     llm = llm or OllamaLLM()
     max_steps = max_steps or _max_steps()
     catalog = guard.Catalog.load()
+    earlier = "\n".join(h["content"] for h in session.history if h.get("role") == "user")  # słowa operatora z rozmowy
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT + guard.catalog_prompt(catalog)}, *session.history,
                 {"role": "user", "content": prompt}]
@@ -130,7 +131,7 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
             call_id = f"call-{len(outcomes) + 1}"
             # T20, warstwa C: tylko wartości wynikające ze słów operatora; reszta usunięta => pytanie.
             try:
-                args, changed = guard.ground_args(call.name, call.arguments, prompt, catalog)
+                args, changed = guard.ground_args(call.name, call.arguments, prompt, catalog, context=earlier)
             except Exception as e:  # błąd strażnika nie przerywa tury; walidacja i silnik nadal sprawdzają
                 log.exception("strażnik: błąd ugruntowania %s: %s", call.name, e)
                 args, changed = dict(call.arguments or {}), []
