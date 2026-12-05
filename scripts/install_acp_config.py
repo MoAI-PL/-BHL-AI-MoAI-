@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copy2(a.plik, backup)
         print(f"Kopia: {backup}")
     a.plik.write_text(after_text, encoding="utf-8")
-    print(f"Zapisano {a.plik}. Zrestartuj IDE i wybierz agenta „{AGENT}” w AI Chat.")
+    print(f"Zapisano {a.plik}. Zrestartuj IDE i wybierz agenta „{AGENT}” w widżecie agenta (Air) albo na liście agentów czatu.")
     return 0
 
 

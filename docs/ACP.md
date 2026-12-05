@@ -77,6 +77,17 @@ Czego **nie** robimy w T08 (zaplanowane): `plan`, `locations` i klikane źródł
 - Każda tura kończy się `end_turn`, także po błędzie w obsłudze (komunikat + szczegóły w logu).
 - Deklarujemy uczciwie: tylko tekst (`image`, `audio`, `embeddedContext` = false), bez `loadSession`, bez logowania.
 
+## Test w prawdziwym IDE (2026-12-05, PyCharm 2026.2.3, macOS)
+
+- Po `install_acp_config.py` i starcie IDE agent **Offline FoodOps** jest na liście *Agents* w oknie czatu
+  (obok Claude Agent, Codex, Copilot, Junie). Zrzut: `docs/img/acp-pycharm-wybor-agenta.jpg`.
+- Po wybraniu agenta IDE uruchomiło `bin/foodops-acp` (ścieżka ze spacją działa) i przeszło `initialize`
+  (klient `JetBrains.PyCharm`, protokół 1) oraz `session/new`. Dowód w `var/log/acp.log`.
+- **Pierwszy start zaraz po uruchomieniu IDE trwał ok. 40 s** (import bibliotek przy obciążonym dysku, gdy IDE
+  indeksuje); kolejne starty ok. 0,25 s. **Przed pokazem: uruchomić IDE wcześniej i raz wybrać agenta**, żeby
+  rozgrzać proces.
+- Wysłanie polecenia w czacie zostało do sprawdzenia ręcznie (przebieg tury jest pokryty testem przez stdio).
+
 ## Sprawdzenie bez IDE
 
 ```bash
