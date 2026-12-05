@@ -181,7 +181,7 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 
 ### 5.1 Jak pracujemy (pula zadań jak na HackNation)
 
-- **Lista zadań** to `docs/ZADANIA.md` (stały plan, **nie edytujemy w nim statusów**, bo każdy PR zmieniałby ten sam plik i mielibyśmy ciągłe konflikty).
+- **Tablica zadań** to `docs/ZADANIA.md`: tabela `ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue`. **Kolumny Status i Kto wypełniają się same**: GitHub Action przepisuje tabelę z Issues przy każdej zmianie (ok. 30 s). **Nikt nie edytuje tej tabeli ręcznie**, bo powstawałyby konflikty. Status zmienia się tylko przez `scripts/tablica.py`.
 - **Żywa tablica statusów to GitHub Issues**: jedno issue = jedno zadanie (`T11 · ACP ↔ agent`), z etykietami pasa, `★`/`P0`/`P1`/`P2` i statusu. **Przypięte issue „📋 Tablica zadań”** pokazuje całą tabelę `ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue`. GitHub Action odświeża ją sama przy każdej zmianie issue. W terminalu tę samą tabelę pokazuje `python scripts/tablica.py`.
   - **Statusy:** ⬜ wolne → 🔨 w toku (ktoś przypisany) → ✅ gotowe (issue zamknięte automatycznie przez scalony PR). Status 👀 „do przeglądu” jest opcjonalny: tylko gdy sam chcesz, żeby ktoś zerknął przed scaleniem.
   - **Biorąc zadanie, NAJPIERW je zajmij, potem koduj:** `python scripts/tablica.py biore T11`. Skrypt odmówi, jeśli zadanie jest już czyjeś (także gdy dwie osoby klikną w tej samej sekundzie), a jeśli się uda, przypisze Cię, doda „w toku”, napisze komentarz i poda nazwę gałęzi. To operacja zdalna, więc agent pyta o zgodę jak przy pushu. **Bez zajęcia zadania w tablicy nie zaczynamy pracy.**

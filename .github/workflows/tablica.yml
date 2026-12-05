@@ -7,7 +7,7 @@ on:
 
 permissions:
   issues: write
-  contents: read
+  contents: write
 
 concurrency:
   group: tablica
@@ -19,7 +19,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Przepisz przypięte issue z tablicą
         run: python3 scripts/tablica.py odswiez
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Wpisz tablicę (status, kto) do docs/ZADANIA.md
+        run: python3 scripts/tablica.py plik
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Commit, jeśli coś się zmieniło
+        run: |
+          if git diff --quiet docs/ZADANIA.md; then echo "Bez zmian."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ZADANIA.md
+          git commit -m "chore(tablica): aktualizacja statusów zadań"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1
