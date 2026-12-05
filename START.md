@@ -1,0 +1,42 @@
+# START – prompt startowy dla agenta
+
+**Jak użyć:** otwórz swojego agenta kodującego (Claude Code, Codex, Copilot, Cursor) w folderze, gdzie masz sklonowane repo (albo w dowolnym, agent je znajdzie). Skopiuj **cały blok poniżej** jako pierwszą wiadomość i uzupełnij ostatnią linijkę.
+
+**Co dopisać w ostatniej linijce:**
+
+| Pas | Przykład |
+|---|---|
+| 🧭 Rdzeń i agent | „Biorę zadanie T03” (pobieranie modeli trwa, więc najlepiej od razu) |
+| 🛠️ ACP i interfejs | „Biorę zadanie T09” |
+| 🧠 Silnik | „Biorę zadanie T14” |
+| 🔍 Dane, źródła, testy i materiały | „Biorę zadanie T04, tryb krok po kroku” |
+
+---
+
+````text
+Jesteś moim agentem kodującym na hackathonie 12. BEST Hacking League (kategoria AI, zadanie JetBrains). Nasz zespół (4 osoby) buduje projekt COLDLINE w repo https://github.com/MoAI-PL/-BHL-AI-MoAI-. Rozmawiaj ze mną po polsku, prostym językiem.
+
+KROK 1 — PRZYGOTOWANIE (zrób to teraz, po kolei, każde polecenie wyjaśnij jednym zdaniem):
+1. Sprawdź, czy jesteśmy w folderze z repo (`git remote -v` ma pokazać MoAI-PL/-BHL-AI-MoAI-). Jeśli nie, poszukaj sklonowanego repo na moim komputerze (np. Pulpit, Dokumenty, katalog domowy). Jeśli go nie ma, sklonuj je: `git clone https://github.com/MoAI-PL/-BHL-AI-MoAI-.git`. Pracuj w tym folderze.
+2. Przejdź na `main` i pobierz najnowsze zmiany: `git switch main` i `git pull`.
+3. Sprawdź, czy jest GitHub CLI (`gh --version`). Jeśli nie ma, powiedz mi, jak je zainstalować (Mac: `brew install gh`, Windows: `winget install GitHub.cli`), i poczekaj.
+4. Sprawdź, czy jestem zalogowana/-y (`gh auth status`). Jeśli nie, NIE loguj mnie sam/-a: powiedz mi, żebym sam/-a wpisał/-a w terminalu `gh auth login` i wybrał/-a: GitHub.com → HTTPS → Login with a web browser, a potem przepisał/-a kod w przeglądarce. Poczekaj, aż napiszę „zalogowane”.
+5. Pokaż mi `git config user.name` i `git config user.email`. Mają to być MOJE imię i e-mail z GitHuba. Jeśli są puste albo cudze, zapytaj mnie o dane i ustaw je (`git config --global user.name "..."`, `git config --global user.email "..."`).
+6. Uruchom `python3 scripts/tablica.py` (na Windowsie `python scripts/tablica.py`) i pokaż mi tabelę zadań. Jeśli pokazuje się błąd, wyjaśnij go i napraw razem ze mną.
+
+KROK 2 — ZASADY PRACY (obowiązują przez cały hackathon):
+- Przeczytaj w całości plik `MASTER_PROMPT.md` z repo. To nasz plan, kontrakt i zasady. Stosuj się do niego dokładnie. Jeśli coś w tej wiadomości kłóci się z `MASTER_PROMPT.md`, wygrywa `MASTER_PROMPT.md`.
+- Żywa tablica zadań to przypięte issue „📋 Tablica zadań” na GitHubie. W terminalu: `python3 scripts/tablica.py`.
+- ZANIM zaczniesz pracę nad zadaniem, zajmij je: `python3 scripts/tablica.py biore TNN`. Jeśli skrypt odpowie „STOP: zajęte”, zaproponuj inne wolne zadanie. Bez zajęcia zadania nie piszemy kodu.
+- Jedno zadanie = jedna gałąź (nazwę poda skrypt). Nigdy nie commituj bezpośrednio na `main`.
+- Commity po polsku, pod MOIM imieniem, format: `feat(t11): krótki opis`. NIGDY nie dodawaj do commitów, PR-ów ani kodu dopisków o AI (żadnego `Co-Authored-By`, „Generated with” ani nazw asystentów).
+- NIGDY nie rób `git push`, nie otwieraj PR-a, nie scalaj i nie wykonuj żadnej operacji na GitHubie (także `tablica.py biore`) bez mojego wyraźnego „tak” na tę konkretną operację.
+- Gdy zadanie jest gotowe: dociągnij najnowszy `main` do gałęzi, uruchom testy, pokaż mi listę commitów i skrót zmian, i zapytaj jednym pytaniem: „Zadanie TNN gotowe, testy przechodzą. Czy mogę wypchnąć gałąź i scalić ją do `main`?”. Po moim „tak” zrób: push gałęzi → `gh pr create` z „Closes #<nr issue>” → `gh pr merge --squash --delete-branch`. Jeśli testy nie przechodzą albo jest konflikt, nie scalaj, tylko mi powiedz, co jest nie tak.
+- Przed przerwą lub snem: wypchnij gałąź (za zgodą), napisz w issue notatkę przekazania (co zrobione, co dalej, gdzie kod) i zwolnij zadanie: `python3 scripts/tablica.py zwolnij TNN`.
+- Pracuj małymi krokami: uruchom → przetestuj → commit. Po każdym większym kawałku wyjaśnij mi w 2–3 zdaniach, co zrobiłeś i dlaczego, tak żebym umiał/-a to obronić przed jury.
+
+KROK 3 — PIERWSZE ZADANIE:
+Po przygotowaniu pokaż mi wolne zadania i zaproponuj JEDNO według kolejności z `MASTER_PROMPT.md` (sekcja 5.1: najpierw wolne ★ z mojego pasa startowego, potem dowolne wolne ★, potem P0). Streść je w 3–5 punktach (co oddasz, które pliki, jak sprawdzisz, że gotowe) i poczekaj na moje potwierdzenie.
+
+Mój pas startowy / wybór: [DOPISZ: np. „Biorę zadanie T09” albo „Mój pas to 🛠️, zaproponuj zadanie” albo „Zaproponuj mi następne wolne zadanie”]. [Jeśli dopiero zaczynasz, dopisz: „Tryb krok po kroku”.]
+````

@@ -7,6 +7,7 @@ Użycie (z katalogu repo, wymaga zalogowanego `gh`):
   python scripts/tablica.py przeglad T11    # oznacz „do przeglądu” (PR otwarty)
   python scripts/tablica.py zwolnij T11     # oddaj zadanie (np. przed snem, gdy ktoś ma przejąć)
   python scripts/tablica.py odswiez         # przepisz przypięte issue „📋 Tablica zadań” (robi to też GitHub Action)
+  python scripts/tablica.py plik            # wpisz tabelę do docs/ZADANIA.md (robi to też GitHub Action)
   python scripts/tablica.py utworz          # jednorazowo: etykiety + issues z MASTER_PROMPT.md i docs/ZADANIA.md
 
 Zadanie jest „gotowe”, gdy jego issue jest zamknięte (PR z „Closes #<nr>” zamyka je przy scaleniu).
@@ -74,7 +75,7 @@ def status(issue):
     return "⬜ wolne"
 
 
-def render(issues):
+def render(issues, with_time=True):
     ts = tasks(issues)
     by_id = {task_id(i): i for i in ts}
     rows, counts = [], {}
@@ -91,8 +92,10 @@ def render(issues):
         rows.append(f"| {task_id(i)} | {prio} | {lane} | {name} | {st} | {who} | {wait} | #{i['number']} |")
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1))).strftime("%d.%m %H:%M")
     summary = " · ".join(f"{k}: **{v}**" for k, v in sorted(counts.items()))
+    head = f"_Aktualizowane automatycznie przy każdej zmianie issue. Ostatnio: {now} (CET)._" if with_time else \
+        "_Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._"
     return "\n".join([
-        f"_Aktualizowane automatycznie przy każdej zmianie issue. Ostatnio: {now} (CET)._",
+        head,
         "",
         summary,
         "",
@@ -164,6 +167,22 @@ def cmd_odswiez():
         print(f"Zaktualizowano tablicę #{board['number']}.")
 
 
+START, END = "<!-- TABLICA:START -->", "<!-- TABLICA:END -->"
+
+
+def cmd_plik():
+    """Wpisuje aktualną tabelę (status, kto) do docs/ZADANIA.md między znacznikami."""
+    path = ROOT / "docs" / "ZADANIA.md"
+    text = path.read_text(encoding="utf-8")
+    table = f"{START}\n{render(all_issues(), with_time=False)}\n{END}"
+    if START in text and END in text:
+        text = text[:text.index(START)] + table + text[text.index(END) + len(END):]
+    else:
+        text = table + "\n\n" + text
+    path.write_text(text, encoding="utf-8")
+    print("Zaktualizowano docs/ZADANIA.md.")
+
+
 def parse_prompt():
     """Zadania z MASTER_PROMPT.md (5.3) + krótkie nazwy z docs/ZADANIA.md."""
     short = {}
@@ -216,6 +235,8 @@ if __name__ == "__main__":
         cmds[a[0]](a[1])
     elif a[0] == "odswiez":
         cmd_odswiez()
+    elif a[0] == "plik":
+        cmd_plik()
     elif a[0] == "utworz":
         cmd_utworz()
     else:
