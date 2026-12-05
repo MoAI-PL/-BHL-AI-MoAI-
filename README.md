@@ -24,6 +24,14 @@ Lokalny agent AI dla magazynu żywności, który podczas utraty łączności (bu
 4. Konfiguracja: `cp .env.example .env`
 5. Sprawdzenie: `.venv/bin/python -c "import acp, ollama, pydantic, yaml; print('OK')"`
 
+## Test ACP (kryterium odbioru 2)
+
+```bash
+python scripts/acp_smoke.py
+```
+
+Skrypt uruchamia agenta tak jak JetBrains Air (`bin/foodops-acp`, na Windowsie `bin\foodops-acp.cmd`) i rozmawia z nim klientem z SDK: inicjalizacja → sesja → polecenie → aktualizacje. Sprawdza, że przyszedł `tool_call`, tura kończy się `stopReason: end_turn`, a stdout agenta zawiera wyłącznie JSON-RPC. Kod wyjścia 0 oznacza, że ACP działa. Uruchamiaj go przed każdym PR-em, który zmienia ACP. Jeśli agent nie odpowiada, zajrzyj do `var/log/acp.log`.
+
 ## Struktura
 
 ```
