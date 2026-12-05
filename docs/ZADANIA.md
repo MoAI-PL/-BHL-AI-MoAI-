@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **18** · ✅ gotowe: **12** · 🔨 w toku: **3** · 🟢 do wzięcia: **4**
+⏳ czeka: **18** · ✅ gotowe: **12** · 🔨 w toku: **4** · 🟢 do wzięcia: **3**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -20,7 +20,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T03 | ★ | 🧭 | Model lokalny | ✅ gotowe | @kamil2143 | — | #81 |
 | T04 | ★ | 🔍 | Procedury lokalne | ✅ gotowe | @bianka-git | — | #82 |
 | T05 | ★ | 🔍 | Dane demo | ✅ gotowe | @kamil2143 | — | #83 |
-| T06 | P0 | 🔍 | Złote przypadki testowe | 🟢 do wzięcia | — | — | #84 |
+| T06 | P0 | 🔍 | Złote przypadki testowe | 🔨 w toku | @kamil2143 | — | #84 |
 | T07 | P0 | 🔍 | Pytania do mentorów | 🔨 w toku | @bianka-git | — | #85 |
 | T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🔨 w toku | @NadiaKlimek | — | #86 |
 | T09 | ★ | 🛠️ | Automatyczny test ACP | ⏳ czeka | — | T08 | #87 |
