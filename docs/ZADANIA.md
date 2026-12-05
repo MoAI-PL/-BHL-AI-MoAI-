@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue; commit podpisuje osoba, która zmieniła status. Nie edytuj jej ręcznie._
 
-⏳ czeka: **9** · ✅ gotowe: **26** · 🔨 w toku: **1** · 🟢 do wzięcia: **4**
+⏳ czeka: **9** · ✅ gotowe: **26** · 🔨 w toku: **2** · 🟢 do wzięcia: **3**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -41,7 +41,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue; com
 | T24 | ★ | 🔍 | Test offline end-to-end | ✅ gotowe | @kamil2143 | — | #102 |
 | T25 | ★ | 🔍 | Testy akceptacyjne | ✅ gotowe | @kamil2143 | — | #103 |
 | T26 | ★ | 🔍 | `docs/DANE.md` (wymóg organizatorów) | ✅ gotowe | @kamil2143 | — | #104 |
-| T27 | ★ | 🔍 | README po polsku + `docs/ACP.md` + `docs/ARCHITEKTURA.md` | 🟢 do wzięcia | — | — | #105 |
+| T27 | ★ | 🔍 | README po polsku + `docs/ACP.md` + `docs/ARCHITEKTURA.md` | 🔨 w toku | @NadiaKlimek | — | #105 |
 | T28 | ★ | 🔍 | `docs/DEMO.md` i nagranie zapasowe | 🟢 do wzięcia | — | — | #106 |
 | T29 | ★ | 🧭 | Prezentacja (maks. 8 slajdów, PDF) | ⏳ czeka | — | T28 | #107 |
 | T30 | P0 | 🧭 | Próba pitchu ×3 z zegarkiem | ⏳ czeka | — | T29 | #109 |
