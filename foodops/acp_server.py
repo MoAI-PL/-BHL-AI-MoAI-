@@ -57,7 +57,11 @@ class FoodOpsAgent(acp.Agent):
         log.info("initialize: protokół klienta %s, klient %s", protocol_version, getattr(client_info, "name", "?"))
         return s.InitializeResponse(
             protocol_version=acp.PROTOCOL_VERSION,
-            agent_capabilities=s.AgentCapabilities(load_session=False),
+            # Uczciwie: tylko tekst (obrazy/pliki z IDE pomijamy), bez wznawiania sesji, bez logowania.
+            agent_capabilities=s.AgentCapabilities(
+                load_session=False,
+                prompt_capabilities=s.PromptCapabilities(image=False, audio=False, embedded_context=False)),
+            auth_methods=[],
             agent_info=s.Implementation(name="foodops", title=AGENT_NAME, version=VERSION),
         )
 
@@ -73,6 +77,9 @@ class FoodOpsAgent(acp.Agent):
 
     # -------------------------------------------------- 3. polecenie operatora
     async def prompt(self, session_id: str, prompt: list[Any], **kwargs: Any) -> s.PromptResponse:
+        if session_id not in self.sessions:
+            # Spec ACP: polecenie tylko w sesji utworzonej przez session/new (błąd JSON-RPC -32602).
+            raise acp.RequestError.invalid_params({"sessionId": session_id, "powod": "nieznana sesja"})
         self.cancelled.discard(session_id)
         text = " ".join(t for t in (_text(b) for b in prompt) if t).strip()
         log.info("prompt %s: %r", session_id, text[:200])

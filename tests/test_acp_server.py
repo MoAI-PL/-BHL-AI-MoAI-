@@ -76,8 +76,44 @@ def test_instalacja_acp_json_dopisuje_i_robi_kopie(tmp_path, capsys):
     assert data["default_mcp_settings"] == {"use_idea_mcp": True}
     ours = data["agent_servers"]["Offline FoodOps"]
     assert ours["command"].endswith("bin/foodops-acp") and Path(ours["command"]).is_absolute()
+    assert ours["use_idea_mcp"] is False and ours["use_custom_mcp"] is False
     assert list(tmp_path.glob("acp.json.bak-*"))
     assert inst.main(["--plik", str(cfg)]) == 0 and "Bez zmian" in capsys.readouterr().out
     bad = tmp_path / "zly.json"
     bad.write_text("{nie json")
     assert inst.main(["--plik", str(bad)]) == 1 and bad.read_text() == "{nie json"
+
+
+def test_anulowanie_konczy_ture_cancelled():
+    """session/cancel w trakcie narzędzia: tura kończy się stopReason cancelled, bez odpowiedzi końcowej."""
+    async def run():
+        client = RecordingClient()
+        async with acp.spawn_agent_process(lambda agent: client, sys.executable, "-m", "foodops.acp_server",
+                                           cwd=str(ROOT)) as (conn, proc):
+            await conn.initialize(protocol_version=acp.PROTOCOL_VERSION)
+            sess = await conn.new_session(cwd=str(ROOT), mcp_servers=[])
+            turn = asyncio.create_task(conn.prompt(session_id=sess.session_id,
+                                                   prompt=[s.TextContentBlock(type="text", text="plan")]))
+            await asyncio.sleep(0.05)
+            await conn.cancel(session_id=sess.session_id)
+            return await asyncio.wait_for(turn, 5), client.updates
+    resp, updates = asyncio.run(run())
+    assert resp.stop_reason == "cancelled"
+    assert "agent_message_chunk" not in [u.session_update for u in updates]
+
+
+def test_nieznana_sesja_to_blad_protokolu():
+    async def run():
+        client = RecordingClient()
+        async with acp.spawn_agent_process(lambda agent: client, sys.executable, "-m", "foodops.acp_server",
+                                           cwd=str(ROOT)) as (conn, proc):
+            init = await conn.initialize(protocol_version=acp.PROTOCOL_VERSION)
+            try:
+                await conn.prompt(session_id="sesja-obca", prompt=[s.TextContentBlock(type="text", text="x")])
+            except acp.RequestError as e:
+                return init, e
+        return init, None
+    init, err = asyncio.run(run())
+    assert err is not None and err.code == -32602
+    caps = init.agent_capabilities
+    assert caps.load_session is False and caps.prompt_capabilities.image is False and init.auth_methods == []

@@ -26,6 +26,9 @@ def entry() -> dict:
     return {
         "command": str(launcher),
         "args": [],
+        # Agent działa offline na własnych narzędziach: nie podpinamy serwerów MCP z IDE (dokumentacja Air in IDEs).
+        "use_idea_mcp": False,
+        "use_custom_mcp": False,
         "env": {
             "FOODOPS_DB": str(ROOT / "var" / "foodops.db"),
             "OLLAMA_HOST": "http://127.0.0.1:11434",
