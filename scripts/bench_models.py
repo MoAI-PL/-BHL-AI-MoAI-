@@ -6,7 +6,7 @@ i oczekiwane wartości), czas pierwszego tokena i całej odpowiedzi. Model tylko
 nic nie jest wywoływane ani zapisywane.
 
 Użycie:
-  python scripts/bench_models.py                      # qwen3:4b, GPU, 3 przebiegi
+  python scripts/bench_models.py                      # model z FOODOPS_MODEL (qwen3:4b-instruct), GPU, 3 przebiegi
   python scripts/bench_models.py --cpu                # bez karty graficznej (symulacja słabego laptopa)
   python scripts/bench_models.py --think              # z trybem „thinking” (porównanie)
   python scripts/bench_models.py --models qwen3:4b --runs 5
@@ -18,6 +18,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import platform
 import re
 import statistics
@@ -318,7 +319,7 @@ def summarize(results: list[Result]) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--models", nargs="+", default=["qwen3:4b"])
+    ap.add_argument("--models", nargs="+", default=[os.environ.get("FOODOPS_MODEL", "qwen3:4b-instruct")])
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--cpu", action="store_true", help="bez GPU (num_gpu=0), jak laptop bez karty graficznej")
     ap.add_argument("--think", action="store_true", help="włącz tryb thinking (domyślnie wyłączony, 6.5)")
