@@ -3,3 +3,4 @@ export_ts: 2026-12-05T13:50:00
 warehouse: Magazyn „Południe” (DEMO)
 demo: true
 procedura_awarii_chlodni: PRC-CH-001 v1.2 §3.1
+magazyn_id: MAG-PD                 # magazyn startowy tras (pole SKAD w TRASY.csv)

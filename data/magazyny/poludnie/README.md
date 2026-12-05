@@ -5,7 +5,7 @@
 Ten folder pokazuje, że Offline FoodOps wczytuje eksport z **innego WMS-a bez zmian w kodzie**. Pliki mają inne nazwy (`PARTIE_STAN.csv` zamiast `lots.csv`), inne kolumny (`NR_PARTII`, `DATA_WAZN`), inne statusy (`DOSTEPNA`, `BLOKADA`), daty `DD.MM.RRRR` i wszystko w CSV. Tłumaczy je `mapowanie.yaml` (format z T38), a nie programista.
 
 ```bash
-python scripts/reset_demo.py --source data/magazyny/poludnie   # po T38
+python scripts/reset_demo.py --source data/magazyny/poludnie
 ```
 
 ## Czym różni się od „Północy”
@@ -47,11 +47,12 @@ python scripts/reset_demo.py --source data/magazyny/poludnie   # po T38
 | `meta.yaml` | `meta.yaml` + `procedura_awarii_chlodni` (T38) | 1 |
 | `mapowanie.yaml` | pliki, kolumny, wartości (osobno dla każdego pliku), formaty dat | |
 
-## Założenia dla T38
+## Jak import czyta ten folder (T38)
 
-- `wartosci` są **osobno dla każdego pliku**, tak jak `kolumny`: pole `source` w odczytach temperatur to `AUTO`/`RECZNY`, a w trasach opis wykazu, którego nie tłumaczymy.
-- Eksport ma wszystko w CSV, także odbiorców, zgłoszenia i pojazdy; format pliku wynika z rozszerzenia pliku eksportu.
-- Pola z godziną mają osobny format: `format_daty_godziny: "%d.%m.%Y %H:%M"`; `format_daty` dotyczy pól z samą datą.
-- **Magazyn startowy tras:** trasy „Południa” zaczynają się w `MAG-PD`. Silnik ma dziś na stałe `MAG-PN` (`engine/allocation.py`, `engine/validate.py`), więc bez zmiany wszystkie zgłoszenia dostaną `BRAK_TRASY`. Przy podmienionym magazynie startowym plan liczy się poprawnie (4 kursy, wszystkie przypadki z tabeli).
+- `mapowanie.yaml`: `pliki` (nasza nazwa → plik eksportu), `kolumny` i `wartosci` osobno dla każdego pliku, `format_daty` (pola z samą datą) i `format_daty_godziny` (pola z godziną; domyślnie `format_daty` + ` %H:%M`).
+- `wartosci` są osobno dla każdego pliku, bo to samo pole może znaczyć co innego: `source` w odczytach temperatur to `AUTO`/`RECZNY`, a w trasach opis wykazu, którego nie tłumaczymy.
+- Format pliku wynika z rozszerzenia pliku eksportu, więc odbiorcy, zgłoszenia i pojazdy mogą przyjść w CSV.
+- `meta.yaml`: `procedura_awarii_chlodni` (procedura cytowana przy wstrzymaniu po awarii strefy) i `magazyn_id` (skąd wychodzą trasy, tu `MAG-PD`). Bez tych kluczy silnik używa wartości „Północy” (`PRC-CH-001 v1.2 §3.1`, `MAG-PN`).
+- Nieznana kolumna, wartość albo data w złym formacie przerywa import z nazwą pliku i numerem wiersza; baza zostaje bez zmian.
 
-Przed T38 dane sprawdziliśmy skryptem, który tłumaczy eksport według `mapowanie.yaml` i wczytuje wynik loaderem T13: bez błędów.
+Sprawdzenie: `python -m pytest -q tests/test_mapowanie_importu.py`.

@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS export_meta (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    export_ts TEXT NOT NULL, warehouse TEXT NOT NULL, demo INTEGER NOT NULL CHECK (demo = 1)
+    export_ts TEXT NOT NULL, warehouse TEXT NOT NULL, demo INTEGER NOT NULL CHECK (demo = 1),
+    cold_failure_procedure TEXT, depot_id TEXT
 );
 CREATE TABLE IF NOT EXISTS products (
     product_id TEXT PRIMARY KEY, name TEXT NOT NULL, "group" TEXT NOT NULL,
