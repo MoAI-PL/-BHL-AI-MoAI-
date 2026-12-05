@@ -472,7 +472,7 @@ var/                      # baza, logi, kopie (poza gitem)
 - Odpowiedź na `initialize` w < 1 s: model ładujemy leniwie.
 - Każda tura kończy się `end_turn`, także przy błędzie: komunikat, stan wykonania i lista zapisanych zmian.
 
-**`acp/acp.json.example`** (format zweryfikuj w dokumentacji JetBrains Air w T08; `scripts/install_acp_config.py` **dopisuje** wpis do istniejącego `~/.jetbrains/acp.json` po kopii `acp.json.bak-<data>`):
+**`acp/acp.json.example`** (format zweryfikowany w T08, różnice w `docs/ACP.md`; `scripts/install_acp_config.py` **dopisuje** wpis do istniejącego `~/.jetbrains/acp.json` po kopii `acp.json.bak-<data>`):
 
 ```json
 {
@@ -480,6 +480,8 @@ var/                      # baza, logi, kopie (poza gitem)
     "Offline FoodOps": {
       "command": "/ABSOLUTNA/ŚCIEŻKA/do/repo/bin/foodops-acp",
       "args": [],
+      "use_idea_mcp": false,
+      "use_custom_mcp": false,
       "env": {
         "FOODOPS_DB": "/ABSOLUTNA/ŚCIEŻKA/do/repo/var/foodops.db",
         "OLLAMA_HOST": "http://127.0.0.1:11434"

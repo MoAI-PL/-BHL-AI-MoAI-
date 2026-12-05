@@ -1,0 +1,13 @@
+#!/bin/sh
+# Start agenta Offline FoodOps dla IDE (ACP po stdio). IDE uruchamia ten plik z innego katalogu
+# i bez naszego PATH, dlatego sami przechodzimy do repo i używamy Pythona z .venv.
+# stdout należy do protokołu: ten skrypt niczego nie wypisuje.
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$DIR" || exit 1
+if [ -x "$DIR/.venv/bin/python" ]; then
+  PY="$DIR/.venv/bin/python"
+else
+  echo "Offline FoodOps: brak .venv w $DIR (python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)" >&2
+  PY="python3"
+fi
+exec "$PY" -m foodops.acp_server "$@"

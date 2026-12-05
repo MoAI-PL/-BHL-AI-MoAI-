@@ -1,0 +1,117 @@
+# Offline FoodOps w JetBrains Air (ACP), T08
+
+IDE uruchamia nasz agent jako proces i rozmawia z nim JSON-RPC przez stdin/stdout
+(Agent Client Protocol, SDK `agent-client-protocol==1.1.0`, `PROTOCOL_VERSION=1`).
+Agent działa lokalnie: bez internetu, bez kluczy, bez konta u dostawcy modelu.
+
+## Co jest w repo
+
+| Plik | Po co |
+|---|---|
+| `foodops/acp_server.py` | serwer ACP: `initialize`, `session/new`, `session/prompt`, `session/cancel`. W T08 echo + jedno udawane narzędzie; T10 podepnie pętlę agenta. |
+| `bin/foodops-acp`, `bin/foodops-acp.cmd` | skrypt startowy dla IDE: przechodzi do repo, używa `.venv`, działa z dowolnego katalogu i bez naszego `PATH`. |
+| `acp/acp.json.example` | wzór wpisu do konfiguracji IDE. |
+| `scripts/install_acp_config.py` | dopisuje nasz wpis do `~/.jetbrains/acp.json` (kopia zapasowa, inne agenty nietknięte, pokazuje różnicę). |
+| `tests/test_acp_server.py` | rozmowa przez prawdziwe stdio, anulowanie, nieznana sesja, start skryptu z obcego katalogu, instalator. |
+
+## Konfiguracja (laptop demo)
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # jeśli nie ma .venv
+.venv/bin/python scripts/install_acp_config.py --sprawdz            # pokaże, co dopisze
+.venv/bin/python scripts/install_acp_config.py                      # zapis + kopia acp.json.bak-<data>
+```
+
+Potem **restart IDE** i wybór agenta:
+
+- **Air in IDEs** (główna ścieżka pokazu): widżet agenta na górnym pasku → **Offline FoodOps** → nowa sesja.
+  Plik można też otworzyć z IDE: widżet agenta → *Manage Agents* → *Edit acp.json* (lewy dolny róg).
+- **AI Chat** (AI Assistant): okno AI Chat → wybór agenta; plik otwiera *Add Custom Agent*.
+
+Oba korzystają z tego samego pliku `~/.jetbrains/acp.json` (Windows: `%USERPROFILE%\.jetbrains\acp.json`).
+
+```json
+{
+  "default_mcp_settings": {},
+  "agent_servers": {
+    "Offline FoodOps": {
+      "command": "/ABSOLUTNA/ścieżka/do/repo/bin/foodops-acp",
+      "args": [],
+      "use_idea_mcp": false,
+      "use_custom_mcp": false,
+      "env": { "FOODOPS_DB": "/ABSOLUTNA/ścieżka/do/repo/var/foodops.db", "OLLAMA_HOST": "http://127.0.0.1:11434" }
+    }
+  }
+}
+```
+
+- Klucz pod `agent_servers` to nazwa widoczna w IDE. `command` musi być ścieżką bezwzględną.
+- `args: []`, bo nasz program od razu jest serwerem ACP (nie potrzebuje podkomendy `acp`).
+- `use_idea_mcp` / `use_custom_mcp` = `false`: agent pracuje offline na własnych narzędziach i nie potrzebuje
+  serwerów MCP z IDE.
+
+## Co sprawdziliśmy w dokumentacji i specyfikacji (różnice wobec planu z MASTER_PROMPT 6.4)
+
+Źródła: JetBrains Air, *Browse, install, and update agents → Add a custom ACP agent*
+(https://www.jetbrains.com/help/air/air-in-ides-manage-agents.html), AI Assistant, *Agent Client Protocol*
+(https://www.jetbrains.com/help/ai-assistant/acp.html), specyfikacja ACP (https://agentclientprotocol.com).
+
+| Plan | Stan faktyczny | Co zrobiliśmy |
+|---|---|---|
+| format `agent_servers` + `command`/`args`/`env` | zgodny | bez zmian |
+| — | Air dokumentuje też pola agenta `use_idea_mcp`, `use_custom_mcp` | ustawione na `false` |
+| „Add Custom Agent” w AI Chat | w Air: *Manage Agents → Edit acp.json*, wybór w widżecie agenta | opisane obie drogi |
+| ryzyko licencji (YouTrack LLM-29792, 2026.2) | dokumentacja Air: własne agenty ACP działają **także przy wyłączonym AI w licencji** (`aiEnabled=false`); nie działają tylko przy `allowAir=false` albo gdy polityka organizacji wyłącza „Custom ACP agents” | jeśli Air pokazuje „Air is not available”: utworzyć `acp.json` ręcznie (instalatorem) i zrestartować IDE |
+| `initialize` | wersja protokołu: zwracamy swoją (1), nawet gdy klient poda inną | test ręczny: klient z wersją 7 dostaje 1 |
+| `session/prompt` | tylko w sesji z `session/new` | nieznana sesja = błąd `-32602` (test) |
+| `session/cancel` | tura kończy się `stopReason: cancelled` | test |
+
+Czego **nie** robimy w T08 (zaplanowane): `plan`, `locations` i klikane źródła (T10), komendy
+`available_commands_update` (T11/T10), zgoda `session/request_permission` (T12), tryby sesji (T36).
+
+## Zasady, których pilnuje kod i testy
+
+- **stdout należy wyłącznie do protokołu.** Żadnego `print()` w serwerze; logi na stderr i do `var/log/acp.log`.
+- Odpowiedź na `initialize` bez ładowania modelu: ok. 0,25 s (pierwsze uruchomienie ok. 1,5 s, kompilacja `.pyc`).
+- Po zamknięciu stdin przez IDE proces kończy się sam (kod 0), nie zostaje osierocony.
+- Każda tura kończy się `end_turn`, także po błędzie w obsłudze (komunikat + szczegóły w logu).
+- Deklarujemy uczciwie: tylko tekst (`image`, `audio`, `embeddedContext` = false), bez `loadSession`, bez logowania.
+
+## Test w prawdziwym IDE (2026-12-05, PyCharm 2026.2.3, macOS)
+
+- Po `install_acp_config.py` i starcie IDE agent **Offline FoodOps** jest na liście *Agents* w oknie czatu
+  (obok Claude Agent, Codex, Copilot, Junie). Zrzut: `docs/img/acp-pycharm-wybor-agenta.jpg`.
+- Po wybraniu agenta IDE uruchomiło `bin/foodops-acp` (ścieżka ze spacją działa) i przeszło `initialize`
+  (klient `JetBrains.PyCharm`, protokół 1) oraz `session/new`. Dowód w `var/log/acp.log`.
+- **Pierwszy start zaraz po uruchomieniu IDE trwał ok. 40 s** (import bibliotek przy obciążonym dysku, gdy IDE
+  indeksuje); kolejne starty ok. 0,25 s. **Przed pokazem: uruchomić IDE wcześniej i raz wybrać agenta**, żeby
+  rozgrzać proces.
+- Wysłanie polecenia w czacie zostało do sprawdzenia ręcznie (przebieg tury jest pokryty testem przez stdio).
+
+## Sprawdzenie bez IDE
+
+```bash
+.venv/bin/pytest -q tests/test_acp_server.py
+```
+
+Oczekiwane w IDE po wpisaniu dowolnego polecenia: karta narzędzia „Odczyt zapasów (test połączenia)”
+przechodzi w *completed*, potem odpowiedź „Offline FoodOps działa lokalnie. Otrzymałem: …”.
+
+## Gdy coś nie działa
+
+- **Agenta nie ma na liście:** poprawność JSON (`python -m json.tool ~/.jetbrains/acp.json`), restart IDE.
+- **Nie zmieniaj nazwy klucza „Offline FoodOps” po pierwszym użyciu.** Zgłoszenie AIR-7202: po zmianie nazwy
+  klucza Air potrafi pokazywać „no agent”, choć proces startuje poprawnie. Dlatego nazwa jest zablokowana:
+  `scripts/install_acp_config.py` zawsze zapisuje wpis pod „Offline FoodOps”, a wpis pod zmienioną nazwą usuwa
+  (z ostrzeżeniem). Naprawa: uruchomić instalator ponownie i zrestartować IDE.
+- **Agent nie startuje:** `var/log/acp.log` (jest `start` i `initialize`?), prawo wykonania
+  `chmod +x bin/foodops-acp`, czy istnieje `.venv`. Logi po stronie IDE: akcja *Get ACP Logs*
+  (Help → Find Action).
+- **Windows:** w `command` podać `bin\foodops-acp.cmd`; jeśli IDE nie uruchamia pliku `.cmd` bezpośrednio,
+  ustawić `"command": "cmd.exe"`, `"args": ["/c", "C:\\...\\bin\\foodops-acp.cmd"]`. Pokaz idzie na macOS/Linux.
+- **Brak IDE lub Air w czasie demo:** ten sam przepływ daje CLI (`python -m foodops.cli`).
+
+## Do zrobienia ręcznie (zespół)
+
+Test w Air na laptopie demo Kamila i zrzut ekranu do `docs/img/acp-air.png`. Pytanie do mentorów (T07):
+jaka wersja IDE i Air jest na sali i czy jury testuje na naszym laptopie.

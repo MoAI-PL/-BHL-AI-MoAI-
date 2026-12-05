@@ -202,3 +202,14 @@ def diff_plans(from_version: int, to_version: int) -> PlanDiff:
     """Lista zmian między wersjami: co, było → jest, powód. Właściciel: T16."""
     from foodops.engine import versions
     return versions.diff_plans(from_version, to_version)
+
+
+# ------------------------------------------------------------ czarna skrzynka i kopie (T22)
+
+# Każda funkcja kontraktu zostawia wpis w `audit_log`; przed zapisami robiona jest kopia bazy.
+# Opakowujemy tutaj, na końcu pliku, więc obejmuje to CLI, agenta i ACP bez zmian w samych funkcjach.
+from foodops.audit import audited as _audited
+
+for _name in ("get_inventory", "search_procedures", "record_event", "record_request",
+              "compute_plan", "save_plan", "get_plan", "diff_plans"):
+    globals()[_name] = _audited(globals()[_name])

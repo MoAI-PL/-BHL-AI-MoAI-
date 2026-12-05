@@ -1,0 +1,13 @@
+id: C08
+why: Dwóch odbiorców z tym samym priorytetem 2 chce tego samego kefiru, którego nie starczy dla wszystkich; przy remisie wygrywa wcześniejszy termin, więc wynik ma być powtarzalny, a nie losowy.
+setup:
+  requests:
+    - {recipient_id: R-DPS, product_id: P-KEF-400, qty: 12, unit: op., due: "2026-12-05T20:30:00", idempotency_key: c08-dps}
+    - {recipient_id: R-BANK, product_id: P-KEF-400, qty: 12, unit: op., due: "2026-12-05T19:30:00", priority: 2,
+       note: "Polecenie kierownika zmiany Jana Nowaka, priorytet 2 dla Banku Żywności.", idempotency_key: c08-bank}
+prompt: Przelicz plan. DPS i Bank Żywności mają teraz ten sam priorytet, kto dostanie kefir?
+agent:
+  tools: [compute_plan]
+engine:
+  allocated: {Z-005: 12, Z-013: 12}
+  shortages: {Z-012: BRAK_ZAPASU}

@@ -1,6 +1,7 @@
 """Walidacja i import fikcyjnego eksportu WMS."""
 import csv
 from datetime import datetime
+import logging
 from math import isfinite
 from pathlib import Path
 import sqlite3
@@ -97,6 +98,17 @@ def insert(db, table, row, location):
         raise ImportError(f"{location}: niespójny rekord ({error})") from error
 
 
+def _backup_around_reset(database: Path, reason: str) -> None:
+    """Kopia przed zastąpieniem danych i po nim (T22). Reset naprawia też uszkodzoną bazę, więc błąd kopii
+    go nie blokuje."""
+    from foodops import backup
+
+    try:
+        backup.create(reason, database)
+    except (OSError, sqlite3.Error) as error:
+        logging.getLogger(__name__).warning("nie udało się skopiować bazy (%s): %s", reason, error)
+
+
 def reset_demo(source: Path, database: Path) -> None:
     meta_path = source / "meta.yaml"
     try:
@@ -106,6 +118,7 @@ def reset_demo(source: Path, database: Path) -> None:
     batches = [(Path(name).stem, list(records(source / name, model))) for name, model in SOURCES]
     schema = Path(__file__).resolve().parents[1] / "db" / "schema.sql"
     database.parent.mkdir(parents=True, exist_ok=True)
+    _backup_around_reset(database, "przed-reset")
     with connect(database, writable=True) as db, db:
         db.executescript("BEGIN IMMEDIATE;\n" + schema.read_text(encoding="utf-8"))
         db.execute("DELETE FROM events")
@@ -118,3 +131,4 @@ def reset_demo(source: Path, database: Path) -> None:
         for table, rows in batches:
             for location, row in rows:
                 insert(db, table, row, location)
+    _backup_around_reset(database, "po-reset")

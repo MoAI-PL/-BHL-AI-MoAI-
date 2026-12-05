@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from foodops import audit
 from foodops.agent import guard, render
 from foodops.agent.prompts import SYSTEM_PROMPT
 from foodops.agent.tools import MUTATING, Session, ToolOutcome, execute, missing_question
@@ -70,8 +71,10 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
         on_event: Optional[EventCallback] = None, max_steps: Optional[int] = None) -> AgentResult:
     session = session or Session()
     emit = on_event or (lambda kind, data: None)
+    audit.record("polecenie", "operator", {"prompt": prompt}, summary=prompt, actor=session.operator)
     routed = guard.route(prompt)
     if routed is not None and routed.kind == "refuse":
+        audit.record("decyzja", "odmowa", {"prompt": prompt}, summary=routed.text, actor="strażnik")
         # 8.2: decyzji o dopuszczeniu partii, przywróceniu strefy ani usunięciu zapisu nie podejmuje ani model,
         # ani system. Odpowiedź z kodu, nie z modelu (T20).
         session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": routed.text}]
@@ -133,6 +136,8 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
                 args, changed = dict(call.arguments or {}), []
             if changed:
                 log.info("strażnik: %s zmienione pola %s (model: %s)", call.name, changed, call.arguments)
+                audit.record("decyzja", "zmiana_argumentow", {"narzedzie": call.name, "model": call.arguments, "po": args},
+                             summary=f"{call.name}: zmienione pola {changed}", actor="strażnik")
             emit("tool_start", {"id": call_id, "name": call.name, "args": args})
             out = execute(call.name, args, session, prompt)
             outcomes.append(out)
@@ -169,8 +174,12 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
         # T20, warstwy D i E: liczby, godziny, ID, nazwy i procedury w tekście modelu muszą wynikać z wyników
         # narzędzi tej tury. Inaczej operator dostaje dane z systemu zamiast zdań modelu.
         try:
-            intro, _verdict = guard.guard_intro(intro, outcomes, prompt, catalog,
-                                                has_plan=plan is not None or diff is not None)
+            said = intro
+            intro, verdict = guard.guard_intro(said, outcomes, prompt, catalog,
+                                               has_plan=plan is not None or diff is not None)
+            if not verdict.ok:
+                audit.record("decyzja", "tekst_modelu_zastapiony", {"tekst_modelu": said},
+                             summary="; ".join(verdict.problems), actor="strażnik")
         except Exception as e:  # nie da się sprawdzić tekstu => nie pokazujemy go
             log.exception("strażnik: błąd kontroli tekstu: %s", e)
             intro = guard.NO_DATA
