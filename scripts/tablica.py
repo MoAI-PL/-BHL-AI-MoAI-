@@ -190,6 +190,8 @@ KAMIL = "kamil2143"
 DLA_KAMILA = {"T05", "T06", "T26"}                 # dane: proponujemy WYŁĄCZNIE Kamilowi
 NAJPIERW_KAMIL = {"T03", "T19", "T21", "T24", "T28"}  # model/Ollama i laptop demo: najpierw Kamil;
 # inni dostają je dopiero wtedy, gdy Kamil ma już zadanie w toku (nie zrobi wszystkiego sam).
+DLA_KAMILA |= {"T39"}                                # dodatek „mapowanie magazynu”: dane
+DLA_OSOBY = {"T38": "tatarinio", "T40": "NadiaKlimek"}  # dodatki „mapowanie magazynu”: proponujemy tylko tej osobie
 
 
 def cmd_wolne(lane=None):
@@ -205,6 +207,8 @@ def cmd_wolne(lane=None):
     is_kamil = login == KAMIL
     kamil_busy = any(t["state"] == "OPEN" and any(a["login"] == KAMIL for a in t["assignees"]) for t in ts)
     reserved = []
+    named = [i for i in ready if DLA_OSOBY.get(task_id(i), login) != login]
+    ready = [i for i in ready if i not in named]
     if not is_kamil:
         keep = []
         for i in ready:
@@ -230,6 +234,8 @@ def cmd_wolne(lane=None):
             print(f"  {task_id(i)}  {prio_of(i):2} {lane_of(i)}  {TASK_RE.sub('', i['title'])}  (#{i['number']}){tag}")
         if reserved:
             print("\nDla Kamila (nie proponujemy innym): " + ", ".join(task_id(i) for i in reserved))
+        if named:
+            print("\nDla innych osób: " + ", ".join(f"{task_id(i)} (@{DLA_OSOBY[task_id(i)]})" for i in named))
         print("\nZajęcie: python3 scripts/tablica.py biore TNN")
         return
     if reserved:
