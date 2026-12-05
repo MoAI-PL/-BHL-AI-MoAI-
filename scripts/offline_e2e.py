@@ -16,6 +16,7 @@ Użycie:  python scripts/offline_e2e.py            (kod 0 = wszystkie punkty OK)
 from __future__ import annotations
 
 import os
+import platform
 import re
 import socket
 import sqlite3
@@ -269,7 +270,7 @@ def acp_with_model() -> None:
 def write_report() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     head = (f"# Test offline end-to-end (T24)\n\nUruchomiono: {datetime.now():%Y-%m-%d %H:%M}, "
-            f"{os.environ.get('COMPUTERNAME') or os.uname().nodename if hasattr(os, 'uname') else ''}, "
+            f"{platform.node()}, "
             f"Python {sys.version.split()[0]}, model {os.environ.get('FOODOPS_MODEL', 'qwen3:4b-instruct')}\n\n")
     table = ["| Test | Oczekiwane | Jest | OK? |", "|---|---|---|---|"]
     table += [f"| {n} | {e} | {a} | {'✅' if ok else '❌'} |" for n, e, a, ok in rows]
@@ -280,7 +281,8 @@ def main() -> int:
     print("Test offline end-to-end. Internet powinien być wyłączony.\n", flush=True)
     internet_off()
     have_model = local_model()
-    with tempfile.TemporaryDirectory() as d:
+    # Na Windowsie baza z kroku scenariusza bywa jeszcze otwarta przy sprzątaniu: nie przerywamy przez to raportu.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         tmp = Path(d)
         for step in ((lambda: scenario(tmp)) if have_model else None, lambda: kill_restart(tmp),
                      lambda: cli_without_model(tmp), acp_with_model if have_model else None):
