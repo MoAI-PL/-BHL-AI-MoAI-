@@ -243,3 +243,37 @@ def test_id_malymi_literami(tmp_path):
 @pytest.mark.parametrize("procedure_id", [123, ["PRC-CH-001"]])
 def test_bledny_typ_procedure_id_nie_wywala(procedure_id):
     assert api.search_procedures("paliwo", procedure_id) == []
+
+
+# ------------------------------------------------------------ trzecia runda: zapytania w stylu agenta
+
+@pytest.mark.parametrize("query, procedure_id", [
+    ("zacytuj PRC-CH-001", "PRC-CH-001"),
+    ("przeczytaj PRC-WY-001", "PRC-WY-001"),
+    ("PRC-CH-001 wersja 1.2", "PRC-CH-001"),
+    ("pokaż procedurę PRC-CH-001 w wersji 1.2", "PRC-CH-001"),
+])
+def test_slowa_polecenia_nie_zeruja_wyniku(query, procedure_id):
+    hits = api.search_procedures(query)
+    assert len(hits) == kb.DEFAULT_LIMIT and hits[0].section == "§1.1"
+    assert all(h.procedure_id == procedure_id for h in hits)
+
+
+def test_slowo_polecenie_z_filtrem_procedury():
+    hits = api.search_procedures("zacytuj", "PRC-TR-001")
+    assert hits and all(h.procedure_id == "PRC-TR-001" for h in hits)
+
+
+def test_kilka_sekcji_w_zapytaniu():
+    hits = api.search_procedures("PRC-CH-001 §3.1 i §5.1")
+    assert [h.section for h in hits] == ["§3.1", "§5.1"]
+
+
+def test_kilka_procedur_na_zmiane():
+    hits = api.search_procedures("PRC-CH-001, PRC-TR-001")
+    assert [h.procedure_id for h in hits[:4]] == ["PRC-CH-001", "PRC-TR-001", "PRC-CH-001", "PRC-TR-001"]
+
+
+def test_kilka_sekcji_na_zmiane_w_limicie():
+    sections = [h.section for h in api.search_procedures("PRC-CH-001 §3 i §5")]
+    assert "§3.1" in sections and "§5.1" in sections

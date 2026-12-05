@@ -39,8 +39,14 @@ _STOPWORDS = {
     "a", "aby", "albo", "ale", "bez", "by", "co", "czy", "dla", "do", "gdy", "i", "ich", "jak",
     "jest", "jesli", "jezeli", "ktory", "ktora", "ktore", "lub", "ma", "mam", "na", "nie", "o",
     "od", "oraz", "po", "pod", "przy", "sie", "tak", "tam", "to", "w", "we", "z", "za", "ze",
-    "pokaz", "znajdz", "procedura", "procedury", "procedurze",
+    # Słowa-polecenia i słowa o samym dokumencie: model pisze „zacytuj PRC-CH-001 w wersji 1.2”,
+    # a w treści procedury tych słów nie ma, więc zerowałyby wynik.
+    "pokaz", "znajdz", "zacytuj", "cytuj", "cytat", "przeczytaj", "czytaj", "otworz", "wyswietl",
+    "podaj", "daj", "prosze", "mi", "tresc", "tekst", "fragment", "cala", "caly", "cale", "calosc",
+    "wersja", "wersji", "wersje", "mowi", "opisuje", "dotyczy",
 }
+# Te same słowa po odcięciu końcówki („procedurę” → „procedur”), sprawdzane na rdzeniu.
+_STOP_STEMS = {"procedur", "wersj", "sekcj", "fragment", "dokument"}
 
 
 class ProcedureFormatError(ValueError):
@@ -101,16 +107,16 @@ _SECTION_REF = re.compile(
 _VERSION_REF = re.compile(r"\bv\.?\s?\d+(?:\.\d+)*\b", re.IGNORECASE)
 
 
-def parse_query(query: str) -> tuple[str, Optional[str], Optional[str]]:
-    """Rozdziela zapytanie na (tekst do wyszukania, ID procedury, numer sekcji).
+def parse_query(query: str) -> tuple[str, list[str], list[str]]:
+    """Rozdziela zapytanie na (tekst do wyszukania, ID procedur, numery sekcji).
 
-    „PRC-CH-001 v1.2 §3” → ("", "PRC-CH-001", "3"). Wersję pomijamy: indeks zawiera tylko
-    aktualne wersje plików.
+    „PRC-CH-001 v1.2 §3 i §5.1” → ("  i ", ["PRC-CH-001"], ["3", "5.1"]). Wersję pomijamy:
+    indeks zawiera tylko aktualne wersje plików.
     """
-    pid = _PROC_ID.search(query)
-    sec = _SECTION_REF.search(query)
+    pids = list(dict.fromkeys(m.upper() for m in _PROC_ID.findall(query)))
+    sections = list(dict.fromkeys(_SECTION_REF.findall(query)))
     text = _VERSION_REF.sub(" ", _SECTION_REF.sub(" ", _PROC_ID.sub(" ", query)))
-    return text, (pid.group(0).upper() if pid else None), (sec.group(1) if sec else None)
+    return text, pids, sections
 
 
 def query_terms(query: str) -> list[str]:
@@ -121,6 +127,8 @@ def query_terms(query: str) -> list[str]:
         if word in _STOPWORDS or len(word) < 3 and not (word.isdigit() and len(word) == 2):
             continue
         p = _prefix(word)
+        if p in _STOP_STEMS:
+            continue
         if p not in seen:
             seen.append(p)
     return seen
@@ -285,20 +293,39 @@ class ProcedureIndex:
             return []
         if procedure_id is not None and not isinstance(procedure_id, str):
             return []  # błędny argument od modelu: lepiej pusto niż wyniki z niewłaściwej procedury
-        text, query_pid, section = parse_query(query)
-        pid = (procedure_id or query_pid or "").strip().upper() or None
+        text, query_pids, sections = parse_query(query)
+        # Argument procedure_id ma pierwszeństwo przed ID wpisanymi w zapytanie.
+        pids = [procedure_id.strip().upper()] if procedure_id and procedure_id.strip() else query_pids
         terms = query_terms(text)
 
-        if section or (pid and not terms):
-            # Odwołanie wprost („PRC-CH-001 §3”, samo „PRC-CH-001”): sekcje w kolejności z pliku.
+        if sections or (pids and not terms):
+            # Odwołanie wprost („PRC-CH-001 §3 i §5.1”, samo „PRC-CH-001”): sekcje w kolejności z pliku.
             # „§3” obejmuje też §3.1, §3.2…, bo sam nagłówek „## 3.” bez treści nie jest w indeksie.
-            rowids = [
-                i for i, s in enumerate(self.sections)
-                if (pid is None or s.procedure_id == pid)
-                and (section is None or s.section == f"§{section}" or s.section.startswith(f"§{section}."))
-            ]
+            def group(s: Section) -> Optional[tuple[int, int]]:
+                """(które ID, która sekcja) z zapytania pasuje do sekcji; None = nie pasuje."""
+                p = pids.index(s.procedure_id) if s.procedure_id in pids else (0 if not pids else None)
+                if p is None:
+                    return None
+                if not sections:
+                    return (p, 0)
+                for n, num in enumerate(sections):
+                    if s.section == f"§{num}" or s.section.startswith(f"§{num}."):
+                        return (p, n)
+                return None
+
+            groups: dict[tuple[int, int], list[int]] = {}
+            for i, s in enumerate(self.sections):
+                g = group(s)
+                if g is not None:
+                    groups.setdefault(g, []).append(i)
             if terms:
-                rowids.sort(key=lambda i: self._rank_key(i, 0.0, terms))
+                rowids = sorted((i for ids in groups.values() for i in ids),
+                                key=lambda i: self._rank_key(i, 0.0, terms))
+            else:
+                # Kilka odwołań („PRC-CH-001, PRC-TR-001”, „§3 i §5”): na zmianę z każdego,
+                # żeby pierwsze nie zajęło całego limitu.
+                rowids = [i for pos in range(max(map(len, groups.values()), default=0))
+                          for _, ids in sorted(groups.items()) if pos < len(ids) for i in [ids[pos]]]
             return [self._hit(self.sections[i]) for i in rowids[:limit]]
 
         if not terms:
@@ -308,9 +335,9 @@ class ProcedureIndex:
         # bm25: tytuł sekcji waży 3×, treść 1×, tytuł procedury 0,5× (pasuje do każdej jej sekcji).
         sql = "SELECT rowid, bm25(sections, 0.0, 0.5, 3.0, 1.0) FROM sections WHERE sections MATCH ?"
         params: list = [match]
-        if pid:
-            sql += " AND procedure_id = ?"
-            params.append(pid)
+        if pids:
+            sql += f" AND procedure_id IN ({', '.join('?' * len(pids))})"
+            params.extend(pids)
         with self._lock:
             rows = self.db.execute(sql, params).fetchall()
         rows.sort(key=lambda r: self._rank_key(r[0], r[1], terms))
