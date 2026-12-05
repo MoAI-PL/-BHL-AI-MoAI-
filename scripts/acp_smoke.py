@@ -107,7 +107,8 @@ async def run(prompt: str, timeout: float) -> list[str]:
                 failures.append(f"błąd rozmowy ACP: {type(e).__name__}: {e}")
             finally:
                 await conn.close()
-        await asyncio.wait_for(pump, 10) if not pump.done() else None
+        if not pump.done():  # dobieramy resztę stdout do kontroli JSON-RPC
+            await asyncio.wait_for(pump, 10)
 
     kinds = [u.session_update for u in client.updates]
     if not client.updates:
