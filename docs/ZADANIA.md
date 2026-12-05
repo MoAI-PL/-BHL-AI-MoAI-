@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **20** · ✅ gotowe: **6** · 🔨 w toku: **3** · 🟢 do wzięcia: **7**
+⏳ czeka: **20** · ✅ gotowe: **6** · 🔨 w toku: **4** · 🟢 do wzięcia: **6**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -29,7 +29,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T12 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T10, T16 | #90 |
 | T13 | ★ | 🧠 | Baza i import | ✅ gotowe | @tatarinio | — | #91 |
 | T14 | ★ | 🧠 | Dostępność partii | ✅ gotowe | @tatarinio | — | #92 |
-| T15 | ★ | 🧠 | Przydział i transport | 🟢 do wzięcia | — | — | #93 |
+| T15 | ★ | 🧠 | Przydział i transport | 🔨 w toku | @tatarinio | — | #93 |
 | T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T15, T18 | #94 |
 | T17 | ★ | 🧭 | Wyszukiwanie w procedurach | 🔨 w toku | @bianka-git | — | #95 |
 | T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | 🟢 do wzięcia | — | — | #96 |
