@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# testy działają z każdego katalogu: `pytest`, `python -m pytest`
+pythonpath = ["."]
+testpaths = ["tests"]

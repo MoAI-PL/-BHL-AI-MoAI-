@@ -263,7 +263,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 |---|---|---|---|---|---|
 | ★T01 | 🧭 | **Repo i zasady.** Struktura katalogów, `requirements.txt`, `.gitignore`, `.env.example`, `docs/ZALOZENIA.md`, krótki `README.md`, tablica zadań w Issues. Każda z 4 osób robi świeży klon, ustawia `git config user.name/email` i tworzy `.venv` | — | 30 min | ✅ zrobione; świeży klon + `pip install -r requirements.txt` działa |
 | ★T02 | 🧭 | **Kontrakt w kodzie.** Według sekcji 6.3 i 6.5: `foodops/domain/models.py` (pydantic: produkt, partia, lokalizacja, strefa, rezerwacja, pomiar, odbiorca, zgłoszenie, zdarzenie, pojazd, trasa, kurs, pozycja przydziału, pozycja kompletacyjna, wstrzymanie, brak, wersja planu, różnica planów), `foodops/agent/tools_spec.py` (narzędzia z 6.5: nazwy, opisy po polsku, schematy argumentów i wyników), **`foodops/engine/api.py`: funkcje silnika z sygnaturami z 6.5, na razie zwracające „niezaimplementowane”** (kolejne zadania je wypełniają, agent i CLI je wywołują, więc nikt nie robi własnych atrap), `docs/KONTRAKT.md` (1 strona). Pakiet nazywa się `foodops` (szkielet katalogów jest już na `main`) | T01 | 45 min | `python -c "import foodops.domain.models, foodops.engine.api"` działa; kontrakt ogłoszony zespołowi; zmiany kontraktu tylko osobnymi PR-ami |
-| ★T03 | 🧭 | **Model lokalny.** `ollama pull` kandydatów (sekcja 6.5). `scripts/bench_models.py`: 12 poleceń po polsku (w tym dwa polecenia ze scenariusza 3.4 i polecenie z brakującymi danymi) × kandydat mierzy trafność wyboru narzędzia, poprawność argumentów JSON, czas pierwszego tokena i całej odpowiedzi. Uruchomienie także na najsłabszym laptopie zespołu. Wybór modelu głównego i zapasowego, tabela w `docs/AI.md` | T02 | 1 h | tabela wyników w `docs/AI.md`; `FOODOPS_MODEL` i `FOODOPS_MODEL_FALLBACK` w `.env.example` |
+| ★T03 | 🧭 | **Model lokalny.** `ollama pull qwen3:4b` (sekcja 6.5). `scripts/bench_models.py`: 12 poleceń po polsku (w tym dwa polecenia ze scenariusza 3.4 i polecenie z brakującymi danymi) × model mierzy trafność wyboru narzędzia, poprawność argumentów JSON, czas pierwszego tokena i całej odpowiedzi. Uruchomienie także na najsłabszym laptopie zespołu. Potwierdzenie wyboru `qwen3:4b`, tabela w `docs/AI.md` | T02 | 1 h | tabela wyników w `docs/AI.md`; `FOODOPS_MODEL=qwen3:4b` w `.env.example` |
 
 #### B. Dane i procedury (🔍, mało kodu)
 
@@ -342,7 +342,7 @@ Aktualną listę zadań do wzięcia zawsze pokazuje `python3 scripts/tablica.py 
 | **T02** (kontrakt) · **T04** (procedury) · **T08** (echo ACP w Air) · **T07** (mentorzy) | T03, T05, T13, T19 | T17 (po T02) | T14 → T15 → T16 → T23, T18, T11, T20, T09 → T10 … |
 
 **To nie są zadania, robi to każdy u siebie od razu, póki internet jest szybki:**
-- `ollama pull qwen3:8b` (na słabszym laptopie także `qwen3:4b`);
+- `ollama pull qwen3:4b`;
 - instalacja **JetBrains IDE (np. PyCharm) z Air** i zalogowanie się do konta JetBrains; na laptopie demo (Kamila) obowiązkowo.
 
 ### 5.5 Ścieżki krytyczne i jak liczono zależności
@@ -499,10 +499,10 @@ Po zmianie `acp.json` **restart IDE**. Dokładną ścieżkę klików ze zrzutami
 
 ### 6.5 Model lokalny i narzędzia agenta (kontrakt, T02 / T03)
 
-**Model:** Ollama, model z natywnym tool calling, kwantyzacja Q4. Kandydaci do T03 (wybór po pomiarze):
-- **główny:** `qwen3:8b` (z wyłączonym trybem „thinking”) albo `qwen2.5:7b-instruct`;
-- **alternatywa:** `llama3.1:8b`;
-- **zapas na słaby laptop:** `qwen3:4b` albo `llama3.2:3b`.
+**Model:** Ollama, model z natywnym tool calling, kwantyzacja Q4. **Celowo mały model**, żeby agent działał na zwykłym laptopie bez mocnej karty graficznej: liczy silnik, a model tylko wybiera narzędzia, dopytuje i tłumaczy wynik.
+- **model:** `qwen3:4b` (z wyłączonym trybem „thinking”).
+
+T03 mierzy ten wybór benchmarkiem (także na najsłabszym laptopie zespołu) i zapisuje wyniki w `docs/AI.md`.
 
 Model rozgrzany (`keep_alive`), krótki kontekst (wyniki narzędzi zwięzłe; pełny plan renderuje kod).
 
@@ -515,7 +515,7 @@ Model rozgrzany (`keep_alive`), krótki kontekst (wyniki narzędzi zwięzłe; pe
 | `record_event` | `kind`, `target_id`, `ts?`, `by`, `note?`, `idempotency_key` | zapisane zdarzenie albo `missing_fields[]` | **tak** | T18 |
 | `record_request` | `recipient_id`, `product_id` lub `product_group`, `qty`, `unit`, `due`, `priority?`, `note?`, `idempotency_key` | zapisane zgłoszenie albo `missing_fields[]` | **tak** | T18 |
 | `compute_plan` | `horizon_h` (domyślnie 12) | projekt planu (kursy, kompletacja, wstrzymania, braki, niepotwierdzone) po walidacji | nie | T15 (+ walidacja T16) |
-| `save_plan` | `plan` (wynik `compute_plan`) | numer wersji + różnice względem poprzedniej | **tak** (tylko wersja planu, nie stan magazynu) | T16 |
+| `save_plan` | `draft_id` (z wyniku `compute_plan`; model nie przepisuje planu, pętla agenta podaje silnikowi oryginalny obiekt) | numer wersji + różnice względem poprzedniej | **tak** (tylko wersja planu, nie stan magazynu) | T16 |
 | `get_plan` | `version?` | zapisana wersja | nie | T16 |
 | `diff_plans` | `from_version`, `to_version` | lista zmian z powodami | nie | T16 |
 
@@ -548,7 +548,7 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 
 ### 6.7 Konfiguracja (`.env`)
 
-`FOODOPS_MODEL`, `FOODOPS_MODEL_FALLBACK`, `OLLAMA_HOST=http://127.0.0.1:11434`, `FOODOPS_DB=var/foodops.db`, `FOODOPS_BACKUP_DIR=var/backups`, `FOODOPS_HORIZON_H=12`, `FOODOPS_NOW` (stały czas planu w demo i testach; puste = zegar systemowy), `FOODOPS_MAX_STEPS=6`, `FOODOPS_LLM_TIMEOUT_S=60`, `FOODOPS_DEMO=true`.
+`FOODOPS_MODEL=qwen3:4b`, `OLLAMA_HOST=http://127.0.0.1:11434`, `FOODOPS_DB=var/foodops.db`, `FOODOPS_BACKUP_DIR=var/backups`, `FOODOPS_HORIZON_H=12`, `FOODOPS_NOW` (stały czas planu w demo i testach; puste = zegar systemowy), `FOODOPS_MAX_STEPS=6`, `FOODOPS_LLM_TIMEOUT_S=60`, `FOODOPS_DEMO=true`.
 
 ------------------------------------------------------------------------
 
@@ -637,7 +637,7 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 6. Ewaluacja (T21) mierzy, jak często to wszystko działa.
 
 ### 9.3 Odporność agenta
-- Limit kroków (6) i czasu odpowiedzi modelu (60 s, 1 ponowna próba, potem model zapasowy).
+- Limit kroków (6) i czasu odpowiedzi modelu (60 s, 1 ponowna próba, potem czytelny komunikat i komendy CLI bez modelu).
 - Po błędzie: stan wykonania („zapisano zdarzenie E-003, plan nie został zapisany”) i podpowiedź komendy CLI.
 - Bez modelu: CLI i komendy `/…` dają ten sam plan.
 
