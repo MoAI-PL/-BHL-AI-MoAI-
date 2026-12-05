@@ -1,1 +1,1 @@
-"""COLDLINE."""
+"""Offline FoodOps."""

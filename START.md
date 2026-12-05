@@ -6,7 +6,7 @@
 
 | Chcę… | Dopisz |
 |---|---|
-| konkretne wolne zadanie | „Biorę zadanie T09” (agent sprawdzi, czy na pewno jest 🟢) |
+| konkretne wolne zadanie | „Biorę zadanie T08” (agent sprawdzi, czy na pewno jest 🟢) |
 | cokolwiek najważniejszego | „Zaproponuj mi następne wolne zadanie” |
 | raczej dany rodzaj pracy | „Wolę pas 🧠 (silnik planowania), zaproponuj wolne zadanie” |
 | mało kodu, pierwszy raz | „Zaproponuj mi wolne zadanie, tryb krok po kroku” |
@@ -30,7 +30,7 @@ KROK 2 — ZASADY PRACY (obowiązują przez cały hackathon):
 - PIERWSZA czynność po wyborze zadania (zanim powstanie choć jedna linijka kodu): zajmij je na GitHubie, żeby dwie osoby nie robiły tego samego: `python3 scripts/tablica.py biore TNN`. Jeśli skrypt odpowie „STOP: zajęte”, zaproponuj inne wolne zadanie. Bez zajęcia zadania nie piszemy kodu.
 - Jedno zadanie = jedna gałąź (nazwę poda skrypt). Nigdy nie commituj bezpośrednio na `main`. Na `main` trafia tylko skończone zadanie, przez scalenie gałęzi.
 - Nikt nie ma przypisanego pasa ani zadań. Jedyny wyjątek to sprzęt: Kamil ma najmocniejszy laptop w zespole, więc jeśli operatorem jest Kamil, proponuj mu w pierwszej kolejności wolne zadania wymagające mocnego sprzętu (`MASTER_PROMPT.md`, sekcja 5.6).
-- Commity po polsku, pod MOIM imieniem, format: `feat(t11): krótki opis`. NIGDY nie dodawaj do commitów, PR-ów ani kodu dopisków o AI (żadnego `Co-Authored-By`, „Generated with” ani nazw asystentów).
+- Commity po polsku, pod MOIM imieniem, format: `feat(t10): krótki opis`. NIGDY nie dodawaj do commitów, PR-ów ani kodu dopisków o AI (żadnego `Co-Authored-By`, „Generated with” ani nazw asystentów).
 - NIGDY nie rób `git push`, nie otwieraj PR-a, nie scalaj i nie wykonuj żadnej operacji na GitHubie (także `tablica.py biore`) bez mojego wyraźnego „tak” na tę konkretną operację.
 - Gdy zadanie jest gotowe: dociągnij najnowszy `main` do gałęzi, uruchom testy, pokaż mi listę commitów i skrót zmian, i zapytaj jednym pytaniem: „Zadanie TNN gotowe, testy przechodzą. Czy mogę wypchnąć gałąź i scalić ją do `main`?”. Po moim „tak” zrób: push gałęzi → `gh pr create` z „Closes #<nr issue>” → `gh pr merge --squash --delete-branch`. Jeśli testy nie przechodzą albo jest konflikt, nie scalaj, tylko mi powiedz, co jest nie tak.
 - Przed przerwą lub snem: wypchnij gałąź (za zgodą), napisz w issue notatkę przekazania (co zrobione, co dalej, gdzie kod) i zwolnij zadanie: `python3 scripts/tablica.py zwolnij TNN`.
@@ -42,5 +42,5 @@ KROK 3 — PIERWSZE ZADANIE (i każde następne):
 - Jeśli lista jest pusta, NIC nie proponuj: powiedz „Teraz nie ma wolnego zadania, trzeba zaczekać na …” i pokaż, co wypisał skrypt (na co czekamy i kto to robi).
 - Jeśli sam/-a wskażę zadanie, które jest ⏳ albo 🔨, powiedz mi dlaczego nie można go teraz wziąć i pokaż listę `wolne`. Skrypt `biore` i tak odmówi.
 
-Mój wybór: [DOPISZ: np. „Zaproponuj mi następne wolne zadanie” albo „Biorę zadanie T09” albo „Wolę pas 🛠️, zaproponuj wolne zadanie”]. [Jeśli dopiero zaczynasz, dopisz: „Tryb krok po kroku”.]
+Mój wybór: [DOPISZ: np. „Zaproponuj mi następne wolne zadanie” albo „Biorę zadanie T08” albo „Wolę pas 🛠️, zaproponuj wolne zadanie”]. [Jeśli dopiero zaczynasz, dopisz: „Tryb krok po kroku”.]
 ````
