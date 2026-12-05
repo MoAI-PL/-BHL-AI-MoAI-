@@ -1,5 +1,6 @@
 """T08: serwer ACP przez prawdziwe stdio (podproces), tak jak uruchamia go IDE."""
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -7,6 +8,17 @@ import acp
 from acp import schema as s
 
 ROOT = Path(__file__).resolve().parent.parent
+WINDOWS = os.name == "nt"
+LAUNCHER = ROOT / "bin" / ("foodops-acp.cmd" if WINDOWS else "foodops-acp")
+
+
+def _launch() -> tuple[str, list[str], dict]:
+    """Jak IDE uruchamia agenta: na Windowsie plik .cmd przez cmd.exe, gdzie indziej skrypt sh. PATH bez naszego venv."""
+    if WINDOWS:
+        system = os.environ.get("SystemRoot", r"C:\Windows")
+        cmd = os.path.join(system, "System32", "cmd.exe")
+        return cmd, ["/c", str(LAUNCHER)], {"PATH": os.path.join(system, "System32"), "SystemRoot": system}
+    return str(LAUNCHER), [], {"PATH": "/usr/bin:/bin"}
 
 
 class RecordingClient(acp.Client):
@@ -53,8 +65,9 @@ def test_start_przez_skrypt_z_innego_katalogu_bez_path(tmp_path):
     """IDE uruchamia bin/foodops-acp z obcego katalogu i bez naszego PATH."""
     async def run():
         client = RecordingClient()
-        async with acp.spawn_agent_process(lambda agent: client, str(ROOT / "bin" / "foodops-acp"),
-                                           cwd=str(tmp_path), env={"PATH": "/usr/bin:/bin"}) as (conn, proc):
+        command, args, env = _launch()
+        async with acp.spawn_agent_process(lambda agent: client, command, *args,
+                                           cwd=str(tmp_path), env=env) as (conn, proc):
             init = await asyncio.wait_for(conn.initialize(protocol_version=acp.PROTOCOL_VERSION), 5)
             sess = await conn.new_session(cwd=str(tmp_path), mcp_servers=[])
             resp = await conn.prompt(session_id=sess.session_id, prompt=[s.TextContentBlock(type="text", text="hej")])
@@ -75,7 +88,7 @@ def test_instalacja_acp_json_dopisuje_i_robi_kopie(tmp_path, capsys):
     assert data["agent_servers"]["goose"]["command"] == "/x/goose"          # cudzy agent nietknięty
     assert data["default_mcp_settings"] == {"use_idea_mcp": True}
     ours = data["agent_servers"]["Offline FoodOps"]
-    assert ours["command"].endswith("bin/foodops-acp") and Path(ours["command"]).is_absolute()
+    assert Path(ours["command"]) == LAUNCHER and Path(ours["command"]).is_absolute()
     assert ours["use_idea_mcp"] is False and ours["use_custom_mcp"] is False
     assert list(tmp_path.glob("acp.json.bak-*"))
     assert inst.main(["--plik", str(cfg)]) == 0 and "Bez zmian" in capsys.readouterr().out
