@@ -2,14 +2,14 @@
 
 **Jak użyć:** otwórz swojego agenta kodującego (Claude Code, Codex, Copilot, Cursor) w folderze, gdzie masz sklonowane repo (albo w dowolnym, agent je znajdzie). Skopiuj **cały blok poniżej** jako pierwszą wiadomość i uzupełnij ostatnią linijkę.
 
-**Co dopisać w ostatniej linijce:**
+**Co dopisać w ostatniej linijce** (nikt nie ma przypisanego pasa ani zadań, bierzemy to, co jest wolne):
 
-| Pas | Przykład |
+| Chcę… | Dopisz |
 |---|---|
-| 🧭 Rdzeń i agent | „Biorę zadanie T03” (pobieranie modeli trwa, więc najlepiej od razu) |
-| 🛠️ ACP i interfejs | „Biorę zadanie T09” |
-| 🧠 Silnik | „Biorę zadanie T14” |
-| 🔍 Dane, źródła, testy i materiały | „Biorę zadanie T04, tryb krok po kroku” |
+| konkretne wolne zadanie | „Biorę zadanie T09” (agent sprawdzi, czy na pewno jest 🟢) |
+| cokolwiek najważniejszego | „Zaproponuj mi następne wolne zadanie” |
+| raczej dany rodzaj pracy | „Wolę pas 🧠, zaproponuj wolne zadanie” |
+| mało kodu, pierwszy raz | „Zaproponuj mi wolne zadanie, tryb krok po kroku” |
 
 ---
 
@@ -29,7 +29,7 @@ KROK 2 — ZASADY PRACY (obowiązują przez cały hackathon):
 - Żywa tablica zadań to przypięte issue „📋 Tablica zadań” na GitHubie. W terminalu: `python3 scripts/tablica.py`.
 - PIERWSZA czynność po wyborze zadania (zanim powstanie choć jedna linijka kodu): zajmij je na GitHubie, żeby dwie osoby nie robiły tego samego: `python3 scripts/tablica.py biore TNN`. Jeśli skrypt odpowie „STOP: zajęte”, zaproponuj inne wolne zadanie. Bez zajęcia zadania nie piszemy kodu.
 - Jedno zadanie = jedna gałąź (nazwę poda skrypt). Nigdy nie commituj bezpośrednio na `main`. Na `main` trafia tylko skończone zadanie, przez scalenie gałęzi.
-- Kamil ma najmocniejszy laptop w zespole: jeśli operatorem jest Kamil, proponuj mu w pierwszej kolejności zadania wymagające mocnego sprzętu (`MASTER_PROMPT.md`, sekcja 5.6).
+- Nikt nie ma przypisanego pasa ani zadań. Jedyny wyjątek to sprzęt: Kamil ma najmocniejszy laptop w zespole, więc jeśli operatorem jest Kamil, proponuj mu w pierwszej kolejności wolne zadania wymagające mocnego sprzętu (`MASTER_PROMPT.md`, sekcja 5.6).
 - Commity po polsku, pod MOIM imieniem, format: `feat(t11): krótki opis`. NIGDY nie dodawaj do commitów, PR-ów ani kodu dopisków o AI (żadnego `Co-Authored-By`, „Generated with” ani nazw asystentów).
 - NIGDY nie rób `git push`, nie otwieraj PR-a, nie scalaj i nie wykonuj żadnej operacji na GitHubie (także `tablica.py biore`) bez mojego wyraźnego „tak” na tę konkretną operację.
 - Gdy zadanie jest gotowe: dociągnij najnowszy `main` do gałęzi, uruchom testy, pokaż mi listę commitów i skrót zmian, i zapytaj jednym pytaniem: „Zadanie TNN gotowe, testy przechodzą. Czy mogę wypchnąć gałąź i scalić ją do `main`?”. Po moim „tak” zrób: push gałęzi → `gh pr create` z „Closes #<nr issue>” → `gh pr merge --squash --delete-branch`. Jeśli testy nie przechodzą albo jest konflikt, nie scalaj, tylko mi powiedz, co jest nie tak.
@@ -38,9 +38,9 @@ KROK 2 — ZASADY PRACY (obowiązują przez cały hackathon):
 
 KROK 3 — PIERWSZE ZADANIE (i każde następne):
 - Proponować możesz WYŁĄCZNIE zadania z listy `python3 scripts/tablica.py wolne` (status 🟢: nikt ich nie ma, a wszystkie zależności są ✅ gotowe). Zadań ⏳ (czekają na inne) i 🔨 (ktoś je ma) NIGDY nie proponuj i nie zaczynaj, nawet „na atrapie”.
-- Wybierz JEDNO według kolejności z `MASTER_PROMPT.md` (sekcja 5.1: ★ z mojego pasa, potem dowolne ★, potem P0). Streść je w 3–5 punktach (co oddasz, które pliki, jak sprawdzisz, że gotowe) i poczekaj na moje potwierdzenie.
+- Wybierz JEDNO: pierwsze z listy `wolne` (skrypt sortuje je według ważności), a jeśli wolę jakiś pas, pierwsze z tego pasa o tym samym priorytecie. Streść je w 3–5 punktach (co oddasz, które pliki, jak sprawdzisz, że gotowe) i poczekaj na moje potwierdzenie.
 - Jeśli lista jest pusta, NIC nie proponuj: powiedz „Teraz nie ma wolnego zadania, trzeba zaczekać na …” i pokaż, co wypisał skrypt (na co czekamy i kto to robi).
 - Jeśli sam/-a wskażę zadanie, które jest ⏳ albo 🔨, powiedz mi dlaczego nie można go teraz wziąć i pokaż listę `wolne`. Skrypt `biore` i tak odmówi.
 
-Mój pas startowy / wybór: [DOPISZ: np. „Biorę zadanie T09” albo „Mój pas to 🛠️, zaproponuj zadanie” albo „Zaproponuj mi następne wolne zadanie”]. [Jeśli dopiero zaczynasz, dopisz: „Tryb krok po kroku”.]
+Mój wybór: [DOPISZ: np. „Zaproponuj mi następne wolne zadanie” albo „Biorę zadanie T09” albo „Wolę pas 🛠️, zaproponuj wolne zadanie”]. [Jeśli dopiero zaczynasz, dopisz: „Tryb krok po kroku”.]
 ````

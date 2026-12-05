@@ -193,9 +193,12 @@ def cmd_wolne(lane=None):
     def lane_of(i):
         return next((k for k, v in LANES.items() if v in {l["name"] for l in i["labels"]}), "")
     ready = [i for i in ts if status(i, ts) == "🟢 do wzięcia"]
-    ready.sort(key=lambda i: (0 if mine and lane_of(i) == mine else 1, ORDER[prio_of(i)], task_id(i)))
+    def unblocks(i):  # ile otwartych zadań bezpośrednio na nie czeka
+        return sum(1 for t in ts if t["state"] == "OPEN" and task_id(i) in deps_of(t["body"]))
+    ready.sort(key=lambda i: (ORDER[prio_of(i)], 0 if mine and lane_of(i) == mine else 1, -unblocks(i), task_id(i)))
     if ready:
-        print("Zadania 🟢 do wzięcia (w kolejności; najpierw Twój pas, jeśli go podałeś):")
+        print("Zadania 🟢 do wzięcia (od najważniejszego: ★ → P0, przy równym priorytecie najpierw wybrany pas,"
+              " potem to, co odblokowuje najwięcej):")
         for i in ready:
             print(f"  {task_id(i)}  {prio_of(i):2} {lane_of(i)}  {TASK_RE.sub('', i['title'])}  (#{i['number']})")
         print("\nZajęcie: python3 scripts/tablica.py biore TNN")
@@ -266,17 +269,30 @@ def parse_prompt():
     return out
 
 
+def make_body(t):
+    return (f"**Pas:** {t['lane']} · **Priorytet:** {t['prio']} · **Czas:** {t['time']}\n"
+            f"**Zależy od:** {t['dep']}\n\n### Zadanie\n{t['desc']}\n\n### Kryterium gotowości\n{t['done']}\n\n"
+            f"---\nSzczegóły: `MASTER_PROMPT.md`, sekcja 5.3. Biorę: `python scripts/tablica.py biore {t['id']}` · "
+            f"PR: `Closes #<nr tego issue>`.")
+
+
 def cmd_synchronizuj():
-    """Przepisuje linię „Zależy od” w każdym issue z MASTER_PROMPT.md (po zmianie zależności w prompcie)."""
-    deps = {t["id"]: t["dep"] for t in parse_prompt()}
+    """Po zmianie MASTER_PROMPT.md: zadania wolne (otwarte, bez przypisania) dostają nowy tytuł i opis,
+    a zadania w toku i gotowe tylko nową linię „Zależy od” (ich treści nie ruszamy)."""
+    spec = {t["id"]: t for t in parse_prompt()}
     for i in tasks(all_issues()):
         tid = task_id(i)
-        if tid not in deps:
+        if tid not in spec:
             continue
-        new = re.sub(r"^\*\*Zależy od:\*\* .*$", f"**Zależy od:** {deps[tid]}", i["body"], count=1, flags=re.M)
-        if new != i["body"]:
-            gh("issue", "edit", str(i["number"]), "-R", REPO, "--body-file", "-", stdin=new)
-            print(f"{tid}: Zależy od → {deps[tid]}")
+        t = spec[tid]
+        if i["state"] == "OPEN" and not i["assignees"]:
+            new, title = make_body(t), f"{tid} · {t['name']}"
+        else:
+            new = re.sub(r"^\*\*Zależy od:\*\* .*$", f"**Zależy od:** {t['dep']}", i["body"], count=1, flags=re.M)
+            title = i["title"]
+        if new != i["body"] or title != i["title"]:
+            gh("issue", "edit", str(i["number"]), "-R", REPO, "--title", title, "--body-file", "-", stdin=new)
+            print(f"{tid}: zaktualizowane (Zależy od: {t['dep']})")
 
 
 def cmd_utworz():
@@ -287,10 +303,7 @@ def cmd_utworz():
         if t["id"] in existing:
             continue
         labels = [LANES[t["lane"]], "★ krytyczne" if t["prio"] == "★" else t["prio"]]
-        body = (f"**Pas:** {t['lane']} · **Priorytet:** {t['prio']} · **Czas:** {t['time']}\n"
-                f"**Zależy od:** {t['dep']}\n\n### Zadanie\n{t['desc']}\n\n### Kryterium gotowości\n{t['done']}\n\n"
-                f"---\nSzczegóły: `MASTER_PROMPT.md`, sekcja 5.3. Biorę: `python scripts/tablica.py biore {t['id']}` · "
-                f"PR: `Closes #<nr tego issue>`.")
+        body = make_body(t)
         args = ["issue", "create", "-R", REPO, "--title", f"{t['id']} · {t['name']}", "--body-file", "-"]
         for l in labels:
             args += ["--label", l]
