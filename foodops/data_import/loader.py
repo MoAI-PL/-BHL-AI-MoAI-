@@ -10,7 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, NaiveDatetime, ValidationError
 import yaml
 
-from foodops.db.connection import connect, database_path
+from foodops.db.connection import connect
 from foodops.domain import models
 
 
@@ -100,13 +100,11 @@ def insert(db, table, row, location):
 
 def _backup_around_reset(database: Path, reason: str) -> None:
     """Kopia przed zastąpieniem danych i po nim (T22). Reset naprawia też uszkodzoną bazę, więc błąd kopii
-    go nie blokuje. Kopiujemy tylko skonfigurowaną bazę (FOODOPS_DB)."""
+    go nie blokuje."""
     from foodops import backup
 
-    if database.resolve() != database_path().resolve():
-        return
     try:
-        backup.create(reason)
+        backup.create(reason, database)
     except (OSError, sqlite3.Error) as error:
         logging.getLogger(__name__).warning("nie udało się skopiować bazy (%s): %s", reason, error)
 

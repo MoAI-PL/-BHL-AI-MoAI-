@@ -42,22 +42,45 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _prefix(database: Path) -> str:
+    """Nazwa bazy i skrót jej ścieżki: dwie bazy „foodops.db” nie mogą mieszać swoich kopii."""
+    return f"{database.stem}-{hashlib.sha256(str(database.resolve()).casefold().encode()).hexdigest()[:8]}"
+
+
 def list_backups(database: Optional[Path] = None) -> list[Path]:
-    """Kopie tej bazy od najstarszej do najnowszej (nazwa zawiera czas)."""
+    """Kopie tej bazy od najstarszej do najnowszej. Kolejność wyznacza numer w nazwie, nie zegar,
+    bo zegar laptopa bez sieci można cofnąć."""
     database = database or database_path()
-    return sorted(backup_dir().glob(f"{database.stem}--*.db"))
+    return sorted(backup_dir().glob(f"{_prefix(database)}--*.db"))
+
+
+def _next_number(database: Path) -> int:
+    numbers = [path.name.split("--")[1] for path in list_backups(database)]
+    return max((int(n) for n in numbers if n.isdigit()), default=0) + 1
+
+
+def _has_export(path: Path) -> bool:
+    """Czy to baza magazynu z wczytanym eksportem, a nie pusty albo obcy plik."""
+    with connect(path) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='export_meta'").fetchone():
+            return False
+        return db.execute("SELECT 1 FROM export_meta").fetchone() is not None
 
 
 def verify(path: Path) -> bool:
-    """Czy kopia istnieje, zgadza się z sumą SHA-256 i przechodzi kontrolę SQLite."""
+    """Czy kopia istnieje, zgadza się z sumą SHA-256, przechodzi kontrolę SQLite i zawiera eksport magazynu."""
     try:
         expected = _checksum_file(path).read_text(encoding="utf-8").split()[0]
         if _sha256(path) != expected:
             return False
-        with connect(path) as db:
-            return db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        return _intact(path) and _has_export(path)
     except (OSError, IndexError, UnicodeError, sqlite3.Error):
         return False
+
+
+def _intact(path: Path) -> bool:
+    with connect(path) as db:
+        return db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
 def _state(path: Path) -> str:
@@ -69,8 +92,9 @@ def _state(path: Path) -> str:
             "AND name != 'audit_log' ORDER BY name")]
         for table in tables:
             digest.update(table.encode())
-            for row in db.execute(f'SELECT * FROM "{table}" ORDER BY rowid'):
-                digest.update(repr(tuple(row)).encode())
+            # Sortujemy w Pythonie: nie każda tabela ma rowid (WITHOUT ROWID).
+            for row in sorted(repr(tuple(row)) for row in db.execute(f'SELECT * FROM "{table}"')):
+                digest.update(row.encode())
     return digest.hexdigest()
 
 
@@ -87,26 +111,32 @@ def _copy(source: Path, target: Path) -> None:
             dst.execute("PRAGMA journal_mode = DELETE")  # kopia to jeden plik, bez -wal obok
 
 
-def create(reason: str = "reczna") -> Optional[Path]:
-    """Robi kopię bieżącej bazy. None, gdy bazy jeszcze nie ma."""
-    database = database_path()
+def create(reason: str = "reczna", database: Optional[Path] = None) -> Optional[Path]:
+    """Robi kopię bazy (domyślnie skonfigurowanej). None, gdy nie ma bazy z eksportem: pusty plik
+    po awarii nie może trafić do kopii i wypchnąć z nich dobrych stanów."""
+    database = database or database_path()
     with _lock:
-        if not database.is_file():
+        if not database.is_file() or not _has_export(database):
             return None
         directory = backup_dir()
         directory.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        target = directory / f"{database.stem}--{stamp}--{reason}.db"
+        target = directory / f"{_prefix(database)}--{_next_number(database):06d}--{stamp}--{reason}.db"
         partial = target.with_suffix(".tmp")
         try:
             _copy(database, partial)
+            if not _intact(partial):
+                raise sqlite3.DatabaseError("kopia nie przeszła kontroli spójności (uszkodzona baza?)")
             os.replace(partial, target)
             _checksum_file(target).write_text(f"{_sha256(target)}  {target.name}\n", encoding="utf-8")
         except (OSError, sqlite3.Error):
             partial.unlink(missing_ok=True)
             _remove(target)
             raise
-        _rotate(database, target)
+        try:
+            _rotate(database, target)
+        except (OSError, sqlite3.Error) as error:  # kopia już jest; sprzątanie nie może blokować zapisu
+            log.warning("nie udało się posprzątać starych kopii: %s", error)
         log.info("kopia bazy: %s", target.name)
         return target
 
@@ -190,9 +220,11 @@ def _carry_over_log(current: Path, restored: Path) -> None:
     with closing(sqlite3.connect(restored)) as dst, dst:
         for statement in audit.DDL:
             dst.execute(statement)
-        last = dst.execute("SELECT COALESCE(MAX(id), 0) FROM audit_log").fetchone()[0]
-        dst.executemany("INSERT INTO audit_log VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        [row for row in rows if row[0] > last])
+        # Porównujemy treść, nie numery: po wcześniejszym przywróceniu te same numery mogą oznaczać inne wpisy.
+        columns = "ts, actor, kind, name, params, ok, summary, result_hash"
+        known = set(dst.execute(f"SELECT {columns} FROM audit_log").fetchall())
+        dst.executemany(f"INSERT INTO audit_log ({columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        [row[1:] for row in rows if row[1:] not in known])
 
 
 def ensure_periodic(interval_s: float = INTERVAL_S) -> threading.Thread:

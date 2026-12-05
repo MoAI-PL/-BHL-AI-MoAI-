@@ -287,3 +287,72 @@ def test_blad_kopii_po_zapisie_nie_udaje_porazki(db, monkeypatch):
 
     monkeypatch.setattr(backup, "create", fail_after)
     assert awaria().saved and len(sql(db, "SELECT * FROM events")) == 1
+
+
+# ------------------------------------------------------------ przypadki z krytycznego przeglądu
+
+def test_pusty_plik_nie_trafia_do_kopii(db):
+    good = backup.list_backups()
+    delete_database(db)
+    db.write_bytes(b"")
+    assert backup.create("okresowa") is None and backup.list_backups() == good
+    backup.restore()
+    assert api.get_inventory().lots
+
+
+def test_dwie_bazy_o_tej_samej_nazwie_nie_mieszaja_kopii(db, tmp_path, monkeypatch):
+    awaria()
+    other = tmp_path / "inny" / "foodops.db"
+    monkeypatch.setenv("FOODOPS_DB", str(other))
+    reset_demo(ROOT / "data" / "demo", other)  # wspólny katalog kopii
+    monkeypatch.setenv("FOODOPS_DB", str(db))
+    delete_database(db)
+    backup.restore()
+    assert len(sql(db, "SELECT * FROM events")) == 1
+
+
+def test_tabela_bez_rowid_nie_blokuje_zapisu(db):
+    sql(db, "CREATE TABLE plany (v INTEGER PRIMARY KEY, t TEXT) WITHOUT ROWID")
+    sql(db, "INSERT INTO plany VALUES (1, 'a')")
+    backup.create("reczna")
+    assert awaria().saved
+
+
+def test_blad_sprzatania_starych_kopii_nie_blokuje_zapisu(db, monkeypatch):
+    def locked(path):
+        raise PermissionError("plik zajęty")
+
+    monkeypatch.setattr(backup, "_remove", locked)
+    assert awaria().saved
+
+
+def test_cofniety_zegar_nie_psuje_kolejnosci_kopii(db, monkeypatch):
+    class Past(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2020, 1, 1)
+
+    monkeypatch.setattr(backup, "datetime", Past)
+    awaria()
+    delete_database(db)
+    backup.restore()
+    assert len(sql(db, "SELECT * FROM events")) == 1
+
+
+def test_przywracanie_nie_gubi_wpisow_o_tych_samych_numerach(db):
+    awaria()
+    older, later = backup.list_backups()[0], backup.list_backups()[-1]
+    delete_database(db)
+    backup.restore(older)
+    audit.record("test", "po_pierwszym_przywroceniu")
+    backup.restore(later)
+    names = [r["name"] for r in audit.entries(100)]
+    assert names.count("przywrocenie_bazy") == 2 and "po_pierwszym_przywroceniu" in names
+    assert names.count("record_event") == 1
+
+
+def test_reset_innej_bazy_tez_robi_kopie(db, tmp_path):
+    other = tmp_path / "druga.db"
+    reset_demo(ROOT / "data" / "demo", other)
+    reset_demo(ROOT / "data" / "demo", other)
+    assert backup.list_backups(other) and all(backup.verify(p) for p in backup.list_backups(other))

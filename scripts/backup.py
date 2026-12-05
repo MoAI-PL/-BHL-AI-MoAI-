@@ -27,7 +27,7 @@ def main(argv=None) -> int:
         if args.command == "kopia":
             path = backup.create("reczna")
             if path is None:
-                print("Brak bazy, nie ma czego kopiować.", file=sys.stderr)
+                print("Brak bazy z danymi, nie ma czego kopiować. Uruchom scripts/reset_demo.py albo przywróć kopię.", file=sys.stderr)
                 return 1
             print(f"Kopia: {path}")
         elif args.command == "lista":
