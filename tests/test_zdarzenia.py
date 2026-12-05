@@ -1,0 +1,292 @@
+"""T18: zapis zdarzeń i zgłoszeń (MASTER_PROMPT 8.7, PRC-ZG-001)."""
+from datetime import datetime, timedelta, timezone
+import logging
+import sqlite3
+import threading
+
+import pytest
+
+from foodops.data_import.loader import reset_demo
+from foodops.db.connection import ROOT
+from foodops.domain.models import EventKind, ProductGroup, Unit
+from foodops.engine import api
+
+NOW = datetime(2026, 12, 5, 14, 32)
+DUE = datetime(2026, 12, 5, 18, 0)
+
+
+@pytest.fixture
+def db(tmp_path, monkeypatch):
+    path = tmp_path / "foodops.db"
+    monkeypatch.setenv("FOODOPS_DB", str(path))
+    monkeypatch.setenv("FOODOPS_NOW", NOW.isoformat())
+    reset_demo(ROOT / "data" / "demo", path)
+    return path
+
+
+def rows(path, sql, params=()):
+    with sqlite3.connect(path) as con:
+        con.row_factory = sqlite3.Row
+        return [dict(r) for r in con.execute(sql, params)]
+
+
+def request(**overrides):
+    args = dict(recipient_id="R-SZP", qty=40, unit=Unit.OP, due=DUE, idempotency_key="tel-szpital-1",
+                product_id="P-JOG-400", note="telefon od kierowniczki kuchni")
+    args.update(overrides)
+    return api.record_request(**args)
+
+
+# ------------------------------------------------------------ zdarzenia
+
+def test_awaria_ch02_zapisana_z_czasem_i_autorem(db):
+    ts = datetime(2026, 12, 5, 14, 10)
+    res = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "kierownik zmiany", "awaria-ch02", ts=ts,
+                           note="agregat nie działa")
+    assert res.saved and not res.duplicate and res.record_id == "E-001" and not res.missing_fields
+    [row] = rows(db, "SELECT * FROM events")
+    assert row == {"event_id": "E-001", "kind": "zone_failure", "target_id": "CH-02", "ts": "2026-12-05T14:10:00",
+                   "by": "kierownik zmiany", "note": "agregat nie działa", "idempotency_key": "awaria-ch02"}
+
+
+def test_czas_zdarzenia_domyslnie_chwila_zapisu(db):
+    res = api.record_event("vehicle_unavailable", "V1", "dyspozytor", "v1-awaria")
+    assert res.saved
+    assert rows(db, "SELECT ts FROM events")[0]["ts"] == NOW.isoformat()
+
+
+def test_podwojny_zapis_zdarzenia_to_jeden_rekord(db):
+    first = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    second = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    assert second.saved and second.duplicate and second.record_id == first.record_id
+    assert len(rows(db, "SELECT * FROM events")) == 1
+    third = api.record_event(EventKind.ZONE_FAILURE, "CH-01", "operator", "k2")
+    assert third.record_id == "E-002"
+
+
+def test_powtorzenie_klucza_zwraca_pierwszy_wynik_nawet_z_inna_trescia(db):
+    first = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    again = api.record_event(EventKind.ZONE_FAILURE, "CH-01", "ktoś inny", "k1")
+    assert again.duplicate and again.record_id == first.record_id
+    assert rows(db, "SELECT target_id FROM events") == [{"target_id": "CH-02"}]
+
+
+@pytest.mark.parametrize("kind,target,by,missing", [
+    (None, "CH-02", "operator", ["kind"]),
+    (EventKind.ZONE_FAILURE, None, "operator", ["target_id"]),
+    (EventKind.ZONE_FAILURE, "  ", "operator", ["target_id"]),
+    (EventKind.ZONE_FAILURE, "CH-02", "", ["by"]),
+    (None, None, None, ["kind", "target_id", "by"]),
+])
+def test_zdarzenie_bez_wymaganych_pol_nie_jest_zapisane(db, kind, target, by, missing):
+    res = api.record_event(kind, target, by, "k-brak")
+    assert not res.saved and res.missing_fields == missing and res.message.startswith("brakuje: ")
+    assert rows(db, "SELECT * FROM events") == []
+
+
+def test_zdarzenie_dla_nieznanego_obiektu_pyta_o_cel(db):
+    res = api.record_event(EventKind.ZONE_FAILURE, "CH-99", "operator", "k1")
+    assert not res.saved and res.missing_fields == ["target_id"] and "CH-99" in res.message
+    res = api.record_event(EventKind.ROUTE_CLOSED, "CH-02", "operator", "k2")  # strefa to nie trasa
+    assert not res.saved and res.missing_fields == ["target_id"]
+    assert api.record_event(EventKind.ROUTE_CLOSED, "RT-SZP", "operator", "k3").saved
+
+
+def test_zdarzenie_ze_zlym_rodzajem_albo_czasem_ze_strefa(db):
+    res = api.record_event("pożar", "CH-02", "operator", "k1")
+    assert not res.saved and "zone_failure" in res.message
+    res = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k2",
+                           ts=datetime(2026, 12, 5, 14, 0, tzinfo=timezone.utc))
+    assert not res.saved and "bez strefy" in res.message
+    assert rows(db, "SELECT * FROM events") == []
+
+
+def test_odrzucony_zapis_nie_blokuje_klucza(db):
+    assert not api.record_event(EventKind.ZONE_FAILURE, None, "operator", "k1").saved
+    res = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    assert res.saved and not res.duplicate
+
+
+def test_bez_klucza_nic_nie_zapisuje(db):
+    res = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "  ")
+    assert not res.saved and res.missing_fields == ["idempotency_key"]
+
+
+def test_zapisane_zdarzenie_widzi_plan(db):
+    """Awaria zapisana przez T18 jest czytana przez silnik planu (T14/T15) jak zdarzenie z importu."""
+    from foodops.domain.models import Event
+    api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    [row] = rows(db, "SELECT * FROM events")
+    event = Event.model_validate(row)
+    assert event.ts <= NOW and event.kind == EventKind.ZONE_FAILURE
+
+
+# ------------------------------------------------------------ zgłoszenia
+
+def test_zgloszenie_zapisane_z_priorytetem_odbiorcy(db):
+    before = len(rows(db, "SELECT * FROM requests"))
+    res = request(recipient_id="R-DPS")
+    assert res.saved and res.record_id == f"Z-{before + 1:03d}"
+    [row] = rows(db, "SELECT * FROM requests WHERE request_id = ?", (res.record_id,))
+    assert row["priority"] == 2 and row["created_at"] == NOW.isoformat() and row["due"] == DUE.isoformat()
+    assert row["unit"] == "op." and row["product_group"] is None and row["qty"] == 40
+    assert row["source_note"] == "telefon od kierowniczki kuchni"
+
+
+def test_podwojny_zapis_zgloszenia_to_jeden_rekord(db):
+    before = len(rows(db, "SELECT * FROM requests"))
+    first, second = request(), request()
+    assert first.saved and not first.duplicate
+    assert second.saved and second.duplicate and second.record_id == first.record_id
+    assert len(rows(db, "SELECT * FROM requests")) == before + 1
+
+
+def test_brak_terminu_odpowiedz_brakuje_termin(db):
+    before = rows(db, "SELECT * FROM requests")
+    res = request(due=None)
+    assert not res.saved and res.missing_fields == ["due"] and res.message == "brakuje: termin dostawy"
+    assert rows(db, "SELECT * FROM requests") == before
+
+
+def test_brak_wielu_pol_wymienia_wszystkie(db):
+    res = api.record_request(None, None, None, None, "k1")
+    assert res.missing_fields == ["recipient_id", "product_group", "qty", "unit", "due"]
+
+
+def test_brakujace_pola_maja_pierwszenstwo_przed_zlymi_wartosciami(db):
+    res = request(due=None, unit="skrzynki")
+    assert res.missing_fields == ["due"]
+
+
+def test_zgloszenie_w_porcjach_z_grupy(db):
+    res = request(product_id=None, product_group=ProductGroup.SUCHA, qty=80, unit=Unit.PORCJE,
+                  idempotency_key="k-porcje")
+    assert res.saved
+    [row] = rows(db, "SELECT * FROM requests WHERE request_id = ?", (res.record_id,))
+    assert row["product_group"] == "sucha" and row["product_id"] is None and row["unit"] == "porcje"
+
+
+def test_wartosci_tekstowe_od_agenta(db):
+    res = request(unit="op.", product_id=None, product_group="chlodzona", idempotency_key="k-tekst")
+    assert res.saved
+
+
+@pytest.mark.parametrize("overrides,fragment", [
+    (dict(product_group=ProductGroup.SUCHA), "ALBO"),
+    (dict(qty=0), "większą od zera"),
+    (dict(qty=-5), "większą od zera"),
+    (dict(qty=float("nan")), "większą od zera"),
+    (dict(unit="skrzynki"), "dozwolone"),
+    (dict(unit=Unit.KG), "jednostce op."),
+    (dict(product_id="P-MAS-200", unit=Unit.PORCJE), "porcji"),
+    (dict(product_id=None, product_group=ProductGroup.MROZONA, unit=Unit.L), "w grupie mrozona"),
+    (dict(due=DUE.replace(tzinfo=timezone(timedelta(hours=1)))), "bez strefy"),
+    (dict(priority=0), "priorytet"),
+    (dict(priority=3, recipient_id="R-DPS"), "nie obniża"),
+])
+def test_zgloszenie_ze_zla_wartoscia_odrzucone(db, overrides, fragment):
+    before = rows(db, "SELECT * FROM requests")
+    res = request(**overrides)
+    assert not res.saved and fragment in res.message, res.message
+    assert rows(db, "SELECT * FROM requests") == before
+
+
+def test_nieznany_odbiorca_albo_produkt(db):
+    res = request(recipient_id="R-XYZ")
+    assert not res.saved and res.missing_fields == ["recipient_id"] and "R-XYZ" in res.message
+    res = request(product_id="P-NIE")
+    assert not res.saved and res.missing_fields == ["product_id"]
+
+
+def test_podniesienie_priorytetu_tylko_z_notatka(db):
+    res = request(recipient_id="R-SKL", priority=1, note="")
+    assert not res.saved and res.missing_fields == ["note"] and "PRC-ZG-001" in res.message
+    res = request(recipient_id="R-SKL", priority=1, note="polecenie kierownika zmiany J. Nowak: brak wody",
+                  idempotency_key="k-pilne")
+    assert res.saved
+    [row] = rows(db, "SELECT * FROM requests WHERE request_id = ?", (res.record_id,))
+    assert row["priority"] == 1 and "podniesiony z 4 na 1" in row["source_note"]
+    assert "J. Nowak" in row["source_note"]
+
+
+def test_priorytet_rowny_odbiorcy_nie_wymaga_notatki(db):
+    res = request(priority=1, note="")
+    assert res.saved
+    assert rows(db, "SELECT priority, source_note FROM requests WHERE request_id = ?",
+                (res.record_id,)) == [{"priority": 1, "source_note": ""}]
+
+
+def test_brak_bazy(tmp_path, monkeypatch):
+    monkeypatch.setenv("FOODOPS_DB", str(tmp_path / "nie_ma.db"))
+    with pytest.raises(FileNotFoundError):
+        api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    assert not (tmp_path / "nie_ma.db").exists()
+
+
+def test_kazdy_zapis_w_dzienniku(db, caplog):
+    with caplog.at_level(logging.INFO, logger="foodops.engine.events"):
+        api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+        api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+        request(due=None)
+    text = caplog.text
+    assert "E-001 zapisane" in text and "powtórzenie klucza" in text and "odrzucone" in text
+
+
+def test_rownolegle_zapisy_z_tym_samym_kluczem(db):
+    results = []
+
+    def worker():
+        results.append(api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "wspolny"))
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(rows(db, "SELECT * FROM events")) == 1
+    assert sum(not r.duplicate for r in results) == 1 and {r.record_id for r in results} == {"E-001"}
+
+
+def test_reset_demo_czysci_zapisane_zdarzenia(db):
+    api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    reset_demo(ROOT / "data" / "demo", db)
+    assert rows(db, "SELECT * FROM events") == []
+
+
+def test_daty_jako_tekst(db):
+    res = request(due="2026-12-05T18:00", idempotency_key="k-tekst-data")
+    assert res.saved
+    assert rows(db, "SELECT due FROM requests WHERE request_id = ?", (res.record_id,)) == [{"due": "2026-12-05T18:00:00"}]
+    assert request(due="2026-12-05", idempotency_key="k-sama-data").message.startswith("termin dostawy: podaj datę i godzinę")
+    assert request(due="jutro", idempotency_key="k-zla-data").saved is False
+    assert request(due="", idempotency_key="k-pusta").missing_fields == ["due"]
+    assert api.record_event("zone_failure", "CH-02", "operator", "k-ts", ts="2026-12-05 14:05").saved
+    assert rows(db, "SELECT ts FROM events") == [{"ts": "2026-12-05T14:05:00"}]
+
+
+def test_powtorzenie_klucza_ze_zla_wartoscia_zwraca_pierwszy_wynik(db):
+    first = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+    again = api.record_event("pożar", "CH-02", "operator", "k1")
+    assert again.duplicate and again.record_id == first.record_id
+    first = request()
+    assert request(unit="skrzynki").record_id == first.record_id
+
+
+def test_ostrzezenie_o_czasie_zdarzenia_po_czasie_planu(db):
+    res = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1", ts=datetime(2026, 12, 5, 15, 0))
+    assert res.saved and "późniejszy niż czas planu" in res.message
+    assert "uwaga" not in api.record_event(EventKind.ZONE_FAILURE, "CH-01", "operator", "k2").message
+
+
+def test_ostrzezenie_o_minionym_terminie(db):
+    res = request(due=datetime(2026, 12, 5, 9, 0), idempotency_key="k-stary")
+    assert res.saved and "już minął" in res.message
+    assert "uwaga" not in request().message
+
+
+def test_baza_bez_tabel(tmp_path, monkeypatch):
+    path = tmp_path / "pusta.db"
+    sqlite3.connect(path).close()
+    monkeypatch.setenv("FOODOPS_DB", str(path))
+    with pytest.raises(ValueError, match="reset_demo"):
+        api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
