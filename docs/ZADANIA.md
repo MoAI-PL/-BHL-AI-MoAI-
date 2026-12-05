@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **31** · ✅ gotowe: **1** · 🔨 w toku: **2** · 🟢 do wzięcia: **2**
+⏳ czeka: **27** · ✅ gotowe: **2** · 🔨 w toku: **1** · 🟢 do wzięcia: **6**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -16,10 +16,10 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue |
 |---|---|---|---|---|---|---|---|
 | T01 | ★ | 🧭 | Repo i zasady | ✅ gotowe | @NadiaKlimek | — | #1 |
-| T02 | ★ | 🧭 | Kontrakt w kodzie | 🔨 w toku | @NadiaKlimek | — | #80 |
-| T03 | ★ | 🧭 | Model lokalny | ⏳ czeka | — | T02 | #81 |
+| T02 | ★ | 🧭 | Kontrakt w kodzie | ✅ gotowe | @NadiaKlimek | — | #80 |
+| T03 | ★ | 🧭 | Model lokalny | 🟢 do wzięcia | — | — | #81 |
 | T04 | ★ | 🔍 | Procedury lokalne | 🔨 w toku | @bianka-git | — | #82 |
-| T05 | ★ | 🔍 | Dane demo | ⏳ czeka | — | T02 | #83 |
+| T05 | ★ | 🔍 | Dane demo | 🟢 do wzięcia | — | — | #83 |
 | T06 | P0 | 🔍 | Złote przypadki testowe | ⏳ czeka | — | T05 | #84 |
 | T07 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #85 |
 | T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🟢 do wzięcia | — | — | #86 |
@@ -27,13 +27,13 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09, T17, T19 | #88 |
 | T11 | ★ | 🛠️ | CLI | ⏳ czeka | — | T13 | #89 |
 | T12 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T10, T16 | #90 |
-| T13 | ★ | 🧠 | Baza i import | ⏳ czeka | — | T02 | #91 |
+| T13 | ★ | 🧠 | Baza i import | 🟢 do wzięcia | — | — | #91 |
 | T14 | ★ | 🧠 | Dostępność partii | ⏳ czeka | — | T13 | #92 |
 | T15 | ★ | 🧠 | Przydział i transport | ⏳ czeka | — | T14 | #93 |
 | T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T15, T18 | #94 |
-| T17 | ★ | 🧭 | Wyszukiwanie w procedurach | ⏳ czeka | — | T02, T04 | #95 |
+| T17 | ★ | 🧭 | Wyszukiwanie w procedurach | ⏳ czeka | — | T04 | #95 |
 | T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | ⏳ czeka | — | T13 | #96 |
-| T19 | ★ | 🧭 | Pętla agenta | ⏳ czeka | — | T02 | #97 |
+| T19 | ★ | 🧭 | Pętla agenta | 🟢 do wzięcia | — | — | #97 |
 | T20 | ★ | 🧭 | Strażnik liczb i źródeł | ⏳ czeka | — | T19 | #98 |
 | T21 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T06, T16, T20 | #99 |
 | T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ⏳ czeka | — | T18 | #100 |
@@ -45,12 +45,12 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T28 | ★ | 🔍 | `docs/DEMO.md` i nagranie zapasowe | ⏳ czeka | — | T24, T25 | #106 |
 | T29 | ★ | 🧭 | Prezentacja (maks. 8 slajdów, PDF) | ⏳ czeka | — | T21, T28 | #107 |
 | T30 | P0 | 🧭 | Próba pitchu ×3 z zegarkiem | ⏳ czeka | — | T29 | #109 |
-| T31 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #110 |
-| T32 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #111 |
-| T33 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #112 |
-| T34 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #113 |
-| T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #114 |
-| T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #115 |
+| T31 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (28 otwarte) | #110 |
+| T32 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (28 otwarte) | #111 |
+| T33 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (28 otwarte) | #112 |
+| T34 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (31 otwarte) | #113 |
+| T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (31 otwarte) | #114 |
+| T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (31 otwarte) | #115 |
 <!-- TABLICA:END -->
 
 ## Drzemki i przerwy (zawsze ≥ 2 osoby przytomne)
