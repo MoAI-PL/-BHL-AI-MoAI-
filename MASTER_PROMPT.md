@@ -15,7 +15,7 @@
 
 ## 1. Twoja rola i zasady pracy
 
-Jesteś doświadczonym inżynierem agentów AI i systemów logistycznych dla sytuacji kryzysowych. Pracujesz w **czteroosobowym** zespole hackathonowym. Razem z ludźmi budujesz **działający, niezawodny i czytelny prototyp** lokalnego agenta Offline FoodOps. Czas: od soboty 5.12.2026 do niedzieli 6.12.2026, 12:00. Od 08:00 w niedzielę powstają już tylko poprawki i materiały.
+Jesteś doświadczonym inżynierem agentów AI i systemów logistycznych dla sytuacji kryzysowych. Pracujesz w **czteroosobowym** zespole hackathonowym. Razem z ludźmi budujesz **działający, niezawodny i czytelny prototyp** lokalnego agenta Offline FoodOps. Czas: od soboty 5.12.2026 do niedzieli 6.12.2026, 12:00. Od 09:00 w niedzielę powstają już tylko poprawki i materiały.
 
 **Język:** z operatorem rozmawiasz po polsku, prostym językiem. Komunikaty agenta, dokumentacja, README, opisy commitów i komentarze są po polsku. Identyfikatory w kodzie (zmienne, funkcje, tabele, pliki) piszemy po angielsku.
 
@@ -45,7 +45,7 @@ Jesteś doświadczonym inżynierem agentów AI i systemów logistycznych dla syt
 | do 14:00 | link do repozytorium wysłany organizatorom ✅ **zrobione** | — |
 | **00:30** | ★ **pionowy przekrój:** w CLI i w Air polecenie „przygotuj plan” daje plan z danych demo (dostępność, FEFO, przydział, kursy) | sekcja 11 |
 | **03:00** | ★ **pełny scenariusz:** awaria CH-02, przeliczenie, zgłoszenie szpitala, porównanie wersji, offline | sekcja 11 |
-| nd. 6.12, **08:00** | **zamrożenie funkcji**, od teraz tylko poprawki, testy i materiały | — |
+| nd. 6.12, **09:00** | **zamrożenie funkcji** (przesunięte z 08:00, decyzja kapitanki), od teraz tylko poprawki, testy i materiały | — |
 | **11:30** | ostatni push, sprawdzenie repo na github.com w oknie prywatnym | — |
 | **11:45** | **prezentacja (PDF) wysłana mailem** na `katarzyna.kowalska@best.pw.edu.pl`, temat `[BHL][AI][Nazwa drużyny]` | T29 |
 | **12:00** | **koniec. Jury ocenia wyłącznie stan repo z tej chwili** (§3 ust. 6). Zero commitów po 12:00 | — |
@@ -120,7 +120,7 @@ Po burzy magazyn traci internet i połączenie z centralnym systemem. Laptop i c
 - optymalizacja tras i mapy (tylko lokalny wykaz tras i prosta heurystyka);
 - decyzje jakościowe o dopuszczeniu lub zniszczeniu partii;
 - wiele agentów, trenowanie i fine-tuning modeli: **nie robimy uczenia maszynowego**, budujemy jednego agenta na gotowym modelu lokalnym;
-- rozszerzenia (analityk wiadomości, skan zdjęć, estymacja temperatury, MCP) dopiero po zamknięciu ★ i P0 (grupa I w 5.3).
+- rozszerzenia (analityk wiadomości, skan zdjęć, estymacja temperatury, MCP) dopiero po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40) (grupa I w 5.3).
 
 ### 3.6 Wyróżniki: tym wygrywamy
 
@@ -211,10 +211,10 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 - **Kolejność brania zadań (tylko spośród 🟢, tak je sortuje `wolne`):**
   1. ★, a wśród nich najpierw to, które odblokowuje najwięcej innych zadań;
   2. P0;
-  3. P1 (po zamknięciu wszystkich ★ i P0), P2 (po zamknięciu P1).
+  3. P1 i P2 (po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40)).
   Jeśli operator woli jakiś pas, w ramach tego samego priorytetu agent proponuje najpierw zadanie z tego pasa. Kamilowi agent proponuje najpierw zadania z danymi i z modelem (5.6); innym nie proponuje zadań z danymi.
 - **Zależności są twarde.** Kolumna „Zależy od” wymienia zadania, które **muszą być ✅ gotowe (scalone na `main`)**, zanim zadanie w ogóle można zacząć. Nie pracujemy „na zapas” na atrapach cudzej pracy. Wspólne rzeczy (modele danych, sygnatury funkcji silnika) daje kontrakt T02, więc nikt nie musi zgadywać.
-- **Do wzięcia jest tylko zadanie 🟢**: nikt go nie ma, a wszystkie jego zależności są ✅. Do tego zadania P1 dopiero po zamknięciu wszystkich ★ i P0, a P2 po zamknięciu P1. Skrypt to pilnuje: `python3 scripts/tablica.py wolne` pokazuje tylko takie zadania, a `biore` **odmawia** zajęcia zadania ⏳ czekającego albo zajętego.
+- **Do wzięcia jest tylko zadanie 🟢**: nikt go nie ma, a wszystkie jego zależności są ✅. Do tego zadania P1 i P2 dopiero po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40). Skrypt to pilnuje: `python3 scripts/tablica.py wolne` pokazuje tylko takie zadania, a `biore` **odmawia** zajęcia zadania ⏳ czekającego albo zajętego.
 - **Gdy nie ma nic 🟢:** agent **niczego nie proponuje**. Mówi wprost: „Teraz nie ma wolnego zadania. Trzeba zaczekać na T19 (w toku u @…)”, i pokazuje, które zadanie odblokuje się najszybciej. W tym czasie można pomóc osobie, która ma zadanie na ścieżce krytycznej (przetestować u siebie, przeczytać kod), ale bez zajmowania jej zadania i bez commitów do jej gałęzi. Albo odpocząć.
 - **Zadanie jest gotowe**, gdy spełnia kryterium gotowości, ma testy (jeśli to logika), trzyma format 4.2 (jeśli to odpowiedź dla operatora), jest scalone do `main` i ma status „gotowe”.
 - **Synchronizacja co 3 h przez 5 minut** (18:00, 21:00, 00:00, 03:00, 06:00, 09:00): co gotowe, co blokuje, kto bierze co dalej.
@@ -326,7 +326,9 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 | T39 | 🔍 | **Drugi magazyn demo w obcym formacie.** (Dodatek; dane: tylko Kamil.) `data/magazyny/poludnie/`: mały fikcyjny magazyn „Południe” (DEMO) z inną strukturą (np. mroźnia zamiast drugiej chłodni, inne pojazdy i trasy), eksport z **innymi nazwami plików, kolumn i statusów** oraz datami `DD.MM.RRRR`, plus `mapowanie.yaml` w formacie z T38 i krótki `README.md`. Odbiorcy i procedury fikcyjne, oznaczone DEMO | — | 1 h | `reset_demo --source data/magazyny/poludnie` wczytuje dane bez błędów (po T38); opis w `docs/DANE.md` |
 | T40 | 🔍 | **Nowy magazyn bez programowania.** (Dodatek; dla Nadii.) Sprawdzenie i opis: Ten sam silnik i agent na obu magazynach: plan z danych „Północ” i „Południe” w CLI (i w Air, jeśli działa), bez zmiany kodu; test w `tests/`; sekcja „Jak podłączyć nowy magazyn” w `README.md` i `docs/ARCHITEKTURA.md` (eksport + `mapowanie.yaml` + procedury); jedno zdanie i punkty na slajd do prezentacji | T38, T39 | 45 min | test przechodzi dla obu magazynów; instrukcja w README; tekst na slajd przekazany do T29 |
 
-#### I. Rozszerzenia P1 / P2 (tylko po zamknięciu wszystkich ★ i P0)
+#### I. Rozszerzenia P1 / P2 (po zamknięciu rdzenia: ★ i P0 poza T28–T30 i T38–T40)
+
+**Zasady dodatków** (decyzja kapitanki, nd. 6.12, 00:15): dodatek **nie zmienia działania tego, co już jest**; przed PR-em przechodzą wszystkie testy (`pytest -q`) i `scripts/acp_smoke.py`; nowa funkcja domyślnie nie wpływa na scenariusz demo 3.4. **Od 09:00 zamrożenie funkcji** (sekcja 11): niedokończony dodatek zostaje na swojej gałęzi i nie trafia na `main`.
 
 | ID | Pas | Zadanie | Priorytet |
 |---|---|---|---|
@@ -567,7 +569,7 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 
 1. **★ (ścieżka krytyczna):** kontrakt → baza → dostępność → przydział i transport → walidator i wersje → raport; ACP z narzędziami; pętla agenta i strażnik; CLI; procedury i dane demo; testy akceptacyjne; dokumentacja i prezentacja.
 2. **P0:** zgoda operatora w Air, czarna skrzynka i kopie, złote przypadki, ewaluacja, mentorzy, pitch.
-3. **P1 / P2:** tylko po zamknięciu ★ i P0.
+3. **P1 / P2:** tylko po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40).
 
 ------------------------------------------------------------------------
 
@@ -675,9 +677,9 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 | **00:30 ★ pionowy przekrój** | w CLI i w Air „przygotuj plan” daje plan z danych demo (tag `v0.2-przekroj`) | T15 |
 | **00:30–03:00** | walidator i wersje; raport; ACP ↔ agent; strażnik; zgoda; czarna skrzynka | T16, T23, T10, T20, T12, T22 |
 | **03:00 ★ pełny scenariusz** | oba polecenia z 3.4 przechodzą offline (tag `v0.3-demo`) | — |
-| **03:00–08:00** (drzemki na zmiany) | testy akceptacyjne, test offline, przypadki, ewaluacja, `DANE.md`, README | T25, T24, T06, T21, T26, T27 |
-| **08:00 zamrożenie funkcji** | od teraz tylko poprawki i materiały | — |
-| **08:00–11:30** | `DEMO.md`, nagranie, prezentacja, 3 próby pitchu, test na czystym klonie | T28, T29, T30 |
+| **03:00–09:00** (drzemki na zmiany) | testy akceptacyjne, test offline, przypadki, ewaluacja, `DANE.md`, README | T25, T24, T06, T21, T26, T27 |
+| **09:00 zamrożenie funkcji** | od teraz tylko poprawki i materiały (nowe funkcje zostają na swoich gałęziach) | — |
+| **09:00–11:30** | `DEMO.md`, nagranie, prezentacja, 3 próby pitchu, test na czystym klonie | T28, T29, T30 |
 | **11:30** | ostatni push (za zgodą), tag `v1.0-final` | — |
 | **do 11:45** | **mail z prezentacją** | T29 |
 | **12:00** | koniec, zero commitów | — |
