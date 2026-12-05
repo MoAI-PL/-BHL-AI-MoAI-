@@ -115,7 +115,7 @@ def render(issues, with_time=True):
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1))).strftime("%d.%m %H:%M")
     summary = " · ".join(f"{k}: **{v}**" for k, v in sorted(counts.items()))
     head = f"_Aktualizowane automatycznie przy każdej zmianie issue. Ostatnio: {now} (CET)._" if with_time else \
-        "_Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._"
+        "_Aktualne statusy są w przypiętym issue „📋 Tablica zadań”. Plik w repo odświeżamy poleceniem `python scripts/tablica.py plik`._"
     return "\n".join([
         head,
         "",
