@@ -1,8 +1,8 @@
 ---
 id: PRC-WY-001
 title: Wydania towaru
-version: "1.0"
-valid_from: 2026-10-01
+version: "1.1"
+valid_from: 2026-12-01
 owner: Kierownik magazynu (DEMO)
 demo: true
 ---
@@ -41,7 +41,7 @@ Każde wyłączenie partii jest wymienione w planie z kodem przyczyny i krótkim
 
 ### 3.1 Kolejność zgłoszeń
 Zgłoszenia realizuje się w kolejności:
-1. **priorytet odbiorcy** (1 = najwyższy, zob. `PRC-ZG-001` §5);
+1. **priorytet zgłoszenia** (1 = najwyższy); domyślnie jest to priorytet odbiorcy z wykazu, a podnieść go może kierownik zmiany (zob. `PRC-ZG-001` §5);
 2. **termin dostawy** (wcześniejszy pierwszy);
 3. **czas przyjęcia zgłoszenia** (wcześniejszy pierwszy);
 4. **numer zgłoszenia** (rozstrzyga ostatecznie, żeby kolejność była jednoznaczna).
@@ -50,7 +50,7 @@ Zgłoszenia realizuje się w kolejności:
 W obrębie produktu wydaje się według zasady **FEFO** („first expired, first out”): najpierw partie z najkrótszym terminem przydatności, wybierane spośród partii kwalifikujących się do wydania (§2).
 
 ### 3.3 Zgłoszenia w porcjach z grupy produktów
-Zgłoszenie w porcjach z grupy (np. „80 porcji żywności suchej”) przelicza się na jednostki według liczby porcji w jednostce produktu. Wydaje się **całe jednostki**, a partie wybiera się według FEFO w całej grupie produktów.
+Zgłoszenie w porcjach z grupy (np. „80 porcji żywności suchej”) przelicza się na jednostki według liczby porcji w jednostce produktu. Wydaje się **całe jednostki**, zaokrąglając w górę, żeby pokryć zapotrzebowanie; jeśli zapasu nie starcza, reszta trafia do braków (§4.2). Partie wybiera się według FEFO w całej grupie produktów.
 
 ## 4. Częściowa realizacja
 

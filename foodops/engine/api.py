@@ -119,7 +119,9 @@ def get_inventory(
 
 def search_procedures(query: str, procedure_id: Optional[str] = None) -> list[ProcedureHit]:
     """Fragmenty procedur (FTS5) z ID, wersją, sekcją, ścieżką i linią. Bez zmian stanu. Właściciel: T17."""
-    raise NotImplementedYet("search_procedures", "T17")
+    from foodops.kb.procedures import search_procedures as _search
+
+    return _search(query, procedure_id)
 
 
 # ------------------------------------------------------------ zapis zdarzeń i zgłoszeń
