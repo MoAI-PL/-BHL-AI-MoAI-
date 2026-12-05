@@ -46,7 +46,7 @@ Pełny opis scenariusza i tabela przypadków: `data/demo/README.md`. Założenia
 
 ### Drugi magazyn demo w obcym formacie (`data/magazyny/poludnie/`, T39)
 
-Fikcyjny Magazyn „Południe” (DEMO): chłodnia, dwie mroźnie i magazyn suchy, trzy pojazdy (jeden bez podanej ładowności), czterech odbiorców (hospicjum, jadłodajnia, schronisko, gminny punkt pomocy). Eksport celowo wygląda jak z innego WMS-a: inne nazwy plików (`PARTIE_STAN.csv`, `ZAMOWIENIA.csv`), inne kolumny, statusy `DOSTEPNA`/`BLOKADA`, daty `DD.MM.RRRR`, wszystko w CSV. Plik `mapowanie.yaml` (T38) tłumaczy go na nasz format przed walidacją, więc nowy magazyn podłącza się bez programowania: `python scripts/reset_demo.py --source data/magazyny/poludnie`. Przypadki w danych (ogrzewająca się mroźnia, partia zablokowana, przeterminowana, rezerwacje, brak trasy, pojazd bez parametru) i założenia dla importu: `data/magazyny/poludnie/README.md`.
+Fikcyjny Magazyn „Południe” (DEMO): chłodnia, dwie mroźnie i magazyn suchy, trzy pojazdy (jeden bez podanej ładowności), czterech odbiorców (hospicjum, jadłodajnia, schronisko, gminny punkt pomocy). Eksport celowo wygląda jak z innego WMS-a: inne nazwy plików (`PARTIE_STAN.csv`, `ZAMOWIENIA.csv`), inne kolumny, statusy `DOSTEPNA`/`BLOKADA`, daty `DD.MM.RRRR`, wszystko w CSV. Plik `mapowanie.yaml` (T38) tłumaczy go na nasz format przed walidacją, a `meta.yaml` podaje magazyn startowy tras i procedurę awarii chłodni, więc nowy magazyn podłącza się bez programowania: `python scripts/reset_demo.py --source data/magazyny/poludnie`. Przypadki w danych (ogrzewająca się mroźnia, partia zablokowana, przeterminowana, rezerwacje, brak trasy, pojazd bez parametru) i założenia dla importu: `data/magazyny/poludnie/README.md`.
 
 ### Jak sprawdzamy poprawność
 
@@ -113,7 +113,7 @@ Zbiór `disaster-response-messages` mógłby posłużyć do oceny funkcji „ana
 
 ## 5. Prawdziwe dane po hackathonie
 
-Kod nie zakłada danych demo. Loader (T13) wczytuje każdy eksport w formacie 6.6, a reguły silnika i procedury są oddzielone od danych. Przejście na prawdziwy magazyn wymaga trzech rzeczy:
+Kod nie zakłada danych demo. Loader (T13) wczytuje każdy eksport w formacie 6.6, a eksport z innego WMS-a tłumaczy plik `mapowanie.yaml` w folderze magazynu (T38, przykład: `data/magazyny/poludnie/`), a reguły silnika i procedury są oddzielone od danych. Przejście na prawdziwy magazyn wymaga trzech rzeczy:
 1. eksportu z WMS w tym formacie;
 2. prawdziwych procedur w miejsce plików DEMO;
 3. zdjęcia znacznika `demo: true`.

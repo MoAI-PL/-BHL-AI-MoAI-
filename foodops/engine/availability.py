@@ -9,7 +9,15 @@ from foodops.domain.models import (
     Product, ProductGroup, ReasonCode, TemperatureReading, Zone,
 )
 
-COLD_FAILURE_PROCEDURE = "PRC-CH-001 v1.2 §3.1"
+COLD_FAILURE_PROCEDURE = "PRC-CH-001 v1.2 §3.1"  # domyślna, gdy meta.yaml magazynu jej nie podaje
+DEFAULT_DEPOT = "MAG-PN"
+
+
+def warehouse_settings(db) -> tuple[str, str]:
+    """T38: procedura awarii chłodni i magazyn startowy tras z eksportu (meta.yaml); brak => wartości domyślne."""
+    row = db.execute("SELECT * FROM export_meta WHERE id = 1").fetchone()
+    data = dict(zip(row.keys(), row)) if row is not None and hasattr(row, "keys") else {}
+    return data.get("cold_failure_procedure") or COLD_FAILURE_PROCEDURE, data.get("depot_id") or DEFAULT_DEPOT
 
 
 @dataclass
@@ -26,6 +34,7 @@ def evaluate_availability(
     events: Iterable[Event] = (),
     *,
     delivery_at: datetime | None = None,
+    procedure: str = COLD_FAILURE_PROCEDURE,
 ) -> AvailabilityResult:
     """Oceń migawkę magazynu dla planu lub konkretnej dostawy, bez zapisu do bazy."""
     plan_now = inventory.plan_now
@@ -51,12 +60,12 @@ def evaluate_availability(
         if lot.zone_id in failed_zones:
             code = ReasonCode.WSTRZYMANA_AWARIA
             holds.append(Hold(lot_id=lot.lot_id, reason_code=code, measurements=history,
-                              procedure_ref=COLD_FAILURE_PROCEDURE))
+                              procedure_ref=procedure))
             reason = f"Awaria strefy {lot.zone_id}. Partia wstrzymana do oceny."
         elif lot.status == LotStatus.HELD:
             code = lot.hold_reason or ReasonCode.WARUNKI_PRZECHOWYWANIA
             holds.append(Hold(lot_id=lot.lot_id, reason_code=code, measurements=history,
-                              procedure_ref=COLD_FAILURE_PROCEDURE if code == ReasonCode.WSTRZYMANA_AWARIA else None))
+                              procedure_ref=procedure if code == ReasonCode.WSTRZYMANA_AWARIA else None))
             reason = "Partia wstrzymana do oceny."
         elif lot.status == LotStatus.EXPIRED or lot.best_before < valid_on:
             code = ReasonCode.PRZETERMINOWANA

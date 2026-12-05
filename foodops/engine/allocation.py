@@ -7,7 +7,7 @@ from math import ceil, floor, isfinite
 
 from foodops.db.connection import connect, database_path, setting
 from foodops.domain import models as m
-from foodops.engine.availability import evaluate_availability
+from foodops.engine.availability import evaluate_availability, warehouse_settings
 from foodops.engine.transport import Fleet, TransportProblem, amount
 
 
@@ -26,6 +26,7 @@ def build_plan(horizon_h, now):
         meta = db.execute("SELECT export_ts FROM export_meta WHERE id=1").fetchone()
         if meta is None:
             raise ValueError("Brak eksportu magazynu.")
+        procedure, depot = warehouse_settings(db)
         products = {p.product_id: p for p in _rows(db, "products", m.Product)}
         zones = {z.zone_id: z for z in _rows(db, "zones", m.Zone)}
         recipients = {r.recipient_id: r for r in _rows(db, "recipients", m.Recipient)}
@@ -40,7 +41,7 @@ def build_plan(horizon_h, now):
                 for l in _rows(db, "lots", m.Lot)]
         inventory = m.InventoryResult(lots=lots, measurements=_rows(db, "temperatures", m.TemperatureReading),
                                       data_as_of=meta["export_ts"], plan_now=now)
-    availability = evaluate_availability(inventory, products, zones, events)
+    availability = evaluate_availability(inventory, products, zones, events, procedure=procedure)
     stock = {row.lot.lot_id: amount(row.available_qty) for row in availability.eligible}
     blocked = {(e.kind, e.target_id) for e in events}
     fleet = Fleet([v for v in vehicles if ("vehicle_unavailable", v.vehicle_id) not in blocked],
@@ -53,7 +54,7 @@ def build_plan(horizon_h, now):
         remaining = amount(req.qty)
         route = routes.get(recipients[req.recipient_id].route_id)
         problem = TransportProblem(m.ReasonCode.BRAK_ZAPASU, "Za mało dostępnego towaru w wymaganej jednostce.")
-        if (route is None or route.from_ != "MAG-PN" or route.to != req.recipient_id
+        if (route is None or route.from_ != depot or route.to != req.recipient_id
                 or ("route_closed", route.route_id) in blocked):
             problem = TransportProblem(m.ReasonCode.BRAK_TRASY, "Brak dostępnej trasy w lokalnym wykazie.", "dostępna trasa")
         else:
