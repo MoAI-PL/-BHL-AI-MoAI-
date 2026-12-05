@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue; commit podpisuje osoba, która zmieniła status. Nie edytuj jej ręcznie._
 
-⏳ czeka: **9** · ✅ gotowe: **25** · 🔨 w toku: **1** · 🟢 do wzięcia: **2**
+⏳ czeka: **9** · ✅ gotowe: **25** · 🔨 w toku: **2** · 🟢 do wzięcia: **1**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -39,7 +39,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue; com
 | T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ✅ gotowe | @bianka-git | — | #100 |
 | T23 | ★ | 🧠 | Raport planu | ✅ gotowe | @tatarinio | — | #101 |
 | T24 | ★ | 🔍 | Test offline end-to-end | ✅ gotowe | @kamil2143 | — | #102 |
-| T25 | ★ | 🔍 | Testy akceptacyjne | 🟢 do wzięcia | — | — | #103 |
+| T25 | ★ | 🔍 | Testy akceptacyjne | 🔨 w toku | @kamil2143 | — | #103 |
 | T26 | ★ | 🔍 | `docs/DANE.md` (wymóg organizatorów) | ✅ gotowe | @kamil2143 | — | #104 |
 | T27 | ★ | 🔍 | README po polsku + `docs/ACP.md` + `docs/ARCHITEKTURA.md` | 🟢 do wzięcia | — | — | #105 |
 | T28 | ★ | 🔍 | `docs/DEMO.md` i nagranie zapasowe | ⏳ czeka | — | T25 | #106 |
