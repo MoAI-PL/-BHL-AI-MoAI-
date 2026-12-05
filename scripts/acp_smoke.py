@@ -124,6 +124,9 @@ async def run(prompt: str, timeout: float) -> list[str]:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--prompt", default="Pokaż stan magazynu")
     ap.add_argument("--timeout", type=float, default=180.0, help="sekundy na odpowiedź (pierwszy start modelu trwa)")
