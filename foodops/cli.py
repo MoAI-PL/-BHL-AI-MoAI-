@@ -44,7 +44,7 @@ def _record(result):
         print(result.message)
     if result.missing_fields:
         print("Brakuje: " + ", ".join(result.missing_fields), file=sys.stderr)
-    if result.record_id:
+    if result.record_id and not result.message:
         label = "Już zapisano" if result.duplicate else "Zapisano"
         print(f"{label}: {result.record_id}")
     return 0 if (result.saved or result.duplicate) and not result.missing_fields else 1
