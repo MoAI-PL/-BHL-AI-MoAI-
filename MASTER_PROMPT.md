@@ -183,16 +183,16 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 
 - **Lista zadań** to `docs/ZADANIA.md` (stały plan, **nie edytujemy w nim statusów**, bo każdy PR zmieniałby ten sam plik i mielibyśmy ciągłe konflikty).
 - **Żywa tablica statusów to GitHub Issues**: jedno issue = jedno zadanie (`T11 · ACP ↔ agent`), z etykietami pasa, `★`/`P0`/`P1`/`P2` i statusu. **Przypięte issue „📋 Tablica zadań”** pokazuje całą tabelę `ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue`. GitHub Action odświeża ją sama przy każdej zmianie issue. W terminalu tę samą tabelę pokazuje `python scripts/tablica.py`.
-  - **Statusy:** ⬜ wolne → 🔨 w toku (ktoś przypisany) → 👀 do przeglądu (PR otwarty) → ✅ gotowe (issue zamknięte przez scalony PR).
+  - **Statusy:** ⬜ wolne → 🔨 w toku (ktoś przypisany) → ✅ gotowe (issue zamknięte automatycznie przez scalony PR). Status 👀 „do przeglądu” jest opcjonalny: tylko gdy sam chcesz, żeby ktoś zerknął przed scaleniem.
   - **Biorąc zadanie, NAJPIERW je zajmij, potem koduj:** `python scripts/tablica.py biore T11`. Skrypt odmówi, jeśli zadanie jest już czyjeś (także gdy dwie osoby klikną w tej samej sekundzie), a jeśli się uda, przypisze Cię, doda „w toku”, napisze komentarz i poda nazwę gałęzi. To operacja zdalna, więc agent pyta o zgodę jak przy pushu. **Bez zajęcia zadania w tablicy nie zaczynamy pracy.**
-  - **PR otwarty:** `python scripts/tablica.py przeglad T11`. **Oddaję zadanie** (sen, zmiana planu): `python scripts/tablica.py zwolnij T11` + notatka przekazania w issue.
+  - **Oddaję zadanie** (sen, zmiana planu): `python scripts/tablica.py zwolnij T11` + notatka przekazania w issue.
   - **PR** ma w opisie `Closes #<nr>`. Scalenie PR-a samo zamyka issue, czyli zadanie jest „gotowe”.
   - **Notatka przekazania** (przed snem lub przerwą) to komentarz w issue: co zrobione, co dalej, gdzie kod (gałąź).
 - **Pasy to tylko kategorie pracy**, a nie przydziały. Pas startowy mówi, od czego kto zaczyna i do czego wraca, gdy nie wie, co wziąć:
 
   | Pas | Pas startowy (nick) | Rodzaj pracy |
   |---|---|---|
-  | 🧭 **Rdzeń i agent** | NadiaKlimek | kontrakt, wybór modelu, pętla agenta, prompt systemowy, strażnik liczb, przeglądy PR-ów, scalanie, pitch |
+  | 🧭 **Rdzeń i agent** | NadiaKlimek | kontrakt, wybór modelu, pętla agenta, prompt systemowy, strażnik liczb, pitch |
   | 🛠️ **ACP i interfejs** | `[NICK_2]` | serwer ACP po stdio, `acp.json`, testy w Air, wyszukiwanie w dokumentach (źródła klikane w IDE), komendy, zgoda operatora, panel farmaceuty |
   | 🧠 **Silnik** | `[NICK_3]` | SQLite, ocena partii, planer, przeplanowanie, czarna skrzynka, raport, kopie, centrala |
   | 🔍 **Dane, źródła, testy i materiały** | `[NICK_4]` | **bez kodu albo z kodem krótszym niż 10 linii**: pobranie dokumentów, wyciąganie reguł z cytatami, scenariusz demo, przypadki testowe, testy ręczne i offline, `docs/DANE.md`, README, slajdy, wideo |
@@ -207,16 +207,20 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 - **Zadanie jest gotowe**, gdy spełnia kryterium gotowości, ma testy (jeśli to logika), przechodzi listę z 4.3 (jeśli to interfejs), jest scalone do `main` i ma status „gotowe”.
 - **Synchronizacja co 3 h przez 5 minut** (18:00, 21:00, 00:00, 03:00, 06:00, 09:00): co gotowe, co blokuje, kto bierze co dalej.
 - **Przed snem lub przerwą:** komentarz w issue (3 zdania: co zrobione, co dalej, gdzie kod) i wypchnięta gałąź (za zgodą), żeby ktoś mógł przejąć. Drzemki wpisujemy w tabelę na dole `docs/ZADANIA.md` od razu przy T01 (plan, a nie status). **Zawsze przytomne są co najmniej 2 osoby**, w tym jedna, która umie scalać PR-y.
-- **Obrona przed jury:** kto zrobił zadanie, ten je tłumaczy. Pas 🧭 przegląda wszystko, co trafia na `main`.
+- **Obrona przed jury:** kto zrobił zadanie, ten je tłumaczy. Na synchronizacji co 3 h każdy w 1 minutę pokazuje, co scalił, żeby wszyscy znali całość.
 - **Tryb krok po kroku** (gdy operator o to poprosi): jedno polecenie naraz, bez zakładania znajomości terminala, gita i Pythona. Każde polecenie wyjaśniasz jednym zdaniem i pokazujesz, jak sprawdzić, że się udało. Takiej osobie najpierw proponuj zadania z pasa 🔍.
 
 ### 5.2 Git: gałęzie, commity, push (obowiązkowe, bez wyjątków)
 
-**Gałęzie i scalanie (jak na HackNation):**
-- **Nikt nie commituje bezpośrednio na `main`.** Na GitHubie jest reguła ochrony gałęzi `main` (Require a pull request before merging + 1 approval), którą ustawia T01. Administratorów **nie** obejmujemy regułą (pole „Do not allow bypassing” zostaje odznaczone), żeby kapitanka mogła awaryjnie scalić poprawkę, gdy o 11:50 nie ma drugiej przytomnej osoby. Korzystamy z tego tylko w awarii.
-- **Jedno zadanie = jedna gałąź:** `t11-acp-tool-calls`, `t16-planner` itd.
-- Przed PR-em: `git fetch origin && git merge origin/main` do swojej gałęzi, rozwiązanie konfliktów u siebie, uruchomienie testów (`pytest -q`) i testu ACP (`python scripts/acp_smoke.py`).
-- **PR scala ktoś inny niż autor** (domyślnie pas 🧭) po krótkiej liście: testy przechodzą, smoke ACP przechodzi, w kodzie nie ma kluczy, opis PR mówi, co zrobione i jak to sprawdzić.
+**Gałęzie i scalanie (jak na HackNation): każdy scala swoją pracę sam, po swoim „tak”.**
+- **Nikt nie commituje bezpośrednio na `main`.** Pracujemy na gałęziach, a na `main` trafia tylko skończone i sprawdzone zadanie.
+- **Jedno zadanie = jedna gałąź:** `t11-acp-tool-calls`, `t16-planner` itd. Na swojej gałęzi commitujesz, ile chcesz, i to niczego nie psuje innym.
+- **Nikt nie musi czekać na akceptację innej osoby.** Gdy zadanie jest gotowe, agent:
+  1. dociąga najnowszy `main` do gałęzi (`git fetch origin && git merge origin/main`) i rozwiązuje konflikty u siebie;
+  2. uruchamia testy (`pytest -q`) i, jeśli dotyczy, test ACP (`python scripts/acp_smoke.py`);
+  3. pokazuje operatorowi podsumowanie (5.2, „Push tylko za zgodą”) i pyta **jedno** pytanie: **„Zadanie TNN gotowe, testy przechodzą. Czy mogę wypchnąć gałąź i scalić ją do `main`?”**;
+  4. po „tak” wykonuje: `git push -u origin <gałąź>` → `gh pr create --fill --body "Closes #<nr>"` → `gh pr merge --squash --delete-branch`. PR jest tu tylko po to, żeby na GitHubie było widać, co weszło i kiedy, i żeby zadanie samo zmieniło się w tablicy na ✅ gotowe. Nikt go nie musi zatwierdzać.
+- Jeśli testy nie przechodzą albo jest konflikt, którego agent nie umie bezpiecznie rozwiązać, **nie scala**. Mówi operatorowi, co jest nie tak.
 - Po każdym scaleniu wszyscy robią `git pull` na `main`, zanim zaczną następne zadanie.
 - **Tagi bezpieczeństwa** na `main` w ważnych momentach: `v0.1-echo` (18:00), `v0.2-przekroj` (22:00), `v0.3-demo` (01:00), `v1.0-final` (11:30). Jeśli coś się wysypie, wracamy do ostatniej działającej wersji.
 - Nigdy `git push --force` na `main`. Nigdy `git reset --hard` na cudzej pracy.
@@ -235,7 +239,7 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
   - wynik testów;
 
   i pyta wprost: **„Czy mogę wypchnąć gałąź `tNN-…` (N commitów)?”**. Czeka na „tak”. Zgoda dotyczy tylko tej jednej operacji.
-- To samo dotyczy otwarcia PR-a i scalenia PR-a.
+- Jedno „tak” operatora obejmuje cały ciąg z punktu 4 (push gałęzi → PR → scalenie) dla tego jednego zadania. Następne zadanie = nowe pytanie.
 
 ### 5.3 Zadania
 
@@ -245,7 +249,7 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 
 | ID | Pas | Zadanie | Zależy od | Czas | Kryterium gotowości |
 |---|---|---|---|---|---|
-| ★T01 | 🧭 | **Repo i zasady.** (`MASTER_PROMPT.md` i `docs/ZADANIA.md` są już na `main`.) Struktura katalogów z sekcji 6.2, `requirements.txt` (z przypiętymi wersjami), `.gitignore` (`.venv/`, `var/`, `__pycache__/`, `.env`, `*.db`, `.DS_Store`), `.env.example`, `docs/ZALOZENIA.md`, krótki `README.md`. **Ochrona gałęzi `main` na GitHubie** (5.2). (Issues wszystkich zadań i przypięta „📋 Tablica zadań” już istnieją: `scripts/tablica.py utworz`.) Każda z 4 osób robi świeży klon, ustawia `git config user.name/email` i tworzy `.venv` | — | 30 min | świeży klon + `pip install -r requirements.txt` działa u drugiej osoby; bezpośredni push na `main` jest odrzucany; każdy z 4 osób raz uruchomił `python scripts/tablica.py` (działa `gh auth login`) |
+| ★T01 | 🧭 | **Repo i zasady.** (`MASTER_PROMPT.md` i `docs/ZADANIA.md` są już na `main`.) Struktura katalogów z sekcji 6.2, `requirements.txt` (z przypiętymi wersjami), `.gitignore` (`.venv/`, `var/`, `__pycache__/`, `.env`, `*.db`, `.DS_Store`), `.env.example`, `docs/ZALOZENIA.md`, krótki `README.md`. (Issues wszystkich zadań i przypięta „📋 Tablica zadań” już istnieją: `scripts/tablica.py utworz`.) Każda z 4 osób robi świeży klon, ustawia `git config user.name/email` i tworzy `.venv` | — | 30 min | świeży klon + `pip install -r requirements.txt` działa u drugiej osoby; każdy z 4 osób raz uruchomił `python scripts/tablica.py` (działa `gh auth login`) |
 | ★T02 | 🧭 | **Kontrakt w kodzie** według sekcji 6.3, 6.5 i 6.6: `coldline/domain/models.py` (pydantic, pola jak w tabeli 6.3), `coldline/agent/tools_spec.py` (nazwy, opisy PL, schematy JSON argumentów i wyników), walidator formatu `data/rules/products.yaml`, `docs/KONTRAKT.md` (1 strona). `schema.sql` pisze T14 według tej samej tabeli 6.3 | T01 (do tego czasu każdy koduje pod opis z sekcji 6) | 45 min | `python -c "import coldline.domain.models"` działa; kontrakt ogłoszony zespołowi; zmiany kontraktu tylko osobnymi PR-ami |
 | ★T03 | 🧭 | **Model lokalny.** **Najpierw, póki jest internet:** `ollama pull` 3 kandydatów (sekcja 6.5). **Wi-Fi na sali bywa wolne:** jedna osoba pobiera, a reszta kopiuje katalog `~/.ollama/models` z pendrive’a albo przez AirDrop. `scripts/bench_models.py`: 12 poleceń po polsku × kandydat mierzy trafność wyboru narzędzia, poprawność argumentów JSON, czas pierwszego tokena i całej odpowiedzi; uruchomienie na najsłabszym laptopie zespołu. Wybór modelu głównego i zapasowego, tabela w `docs/AI.md` | — (start natychmiast: pobieranie trwa) | 1 h | tabela wyników w `docs/AI.md`; `COLDLINE_MODEL` i `COLDLINE_MODEL_FALLBACK` w `.env.example` |
 
@@ -327,7 +331,7 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 
 | Pas | 16:00 → | potem |
 |---|---|---|
-| 🧭 | **T03: `ollama pull` 3 kandydatów, w tle** → **T01** (repo, ochrona `main`) → **T02** (kontrakt) → ogłoszenie kontraktu | T03 (benchmark) → T20 |
+| 🧭 | **T03: `ollama pull` 3 kandydatów, w tle** → **T01** (repo, zasady) → **T02** (kontrakt) → ogłoszenie kontraktu | T03 (benchmark) → T20 |
 | 🛠️ | **T09** lokalnie: agent-echo ACP i test w Air (commit po T01) | T10 → T18 (ingest pierwszych PDF-ów) → T11 |
 | 🧠 | **T14** od razu: schemat z tabeli 6.3, loader, seed (modele pydantic z T02 podpina, gdy są na `main`) | T15 → T16 → T17 |
 | 🔍 | **T04** (pobieranie źródeł, **póki jest internet**) → **T08** (mentorzy, równolegle w przerwie) | T05 → T06 |
@@ -354,9 +358,7 @@ Większość zadań może wziąć ktokolwiek. Te są wyjątkami:
 | Zadanie | Kto | Dlaczego |
 |---|---|---|
 | T30: **wysłanie maila z prezentacją** do 11:45 | **kapitanka (NadiaKlimek)** | kapitan jest oficjalnym kontaktem drużyny z organizatorem (§2 ust. 5). Slajdy może robić każdy, wysyła kapitanka |
-| awaryjne scalenie PR-a bez drugiej osoby | **kapitanka** (admin repo) | tylko admin może ominąć ochronę `main`, i tylko w awarii |
 | T05: **weryfikacja reguł** | **inna osoba niż ta, która je wypisała** | „4 oczy”: osoba wypisująca wartości nie może ich sama zatwierdzić (`verified_by` = 2 różne nicki) |
-| **przegląd i scalenie każdego PR-a** | **inna osoba niż autor** | wymusza to ochrona `main` |
 | T03: benchmark modelu | **właściciel najsłabszego laptopa** (najmniej RAM) albo ktokolwiek na tym laptopie | wynik ma odpowiadać „sprzętowi z ograniczoną pamięcią” |
 | T09: test w Air | autor + **druga osoba na swoim laptopie** (10 min) | sprawdzamy, że `acp.json` działa na innej maszynie, a nie tylko u autora |
 | **laptop demo** | decyzja kapitanki **do 18:00**: jeden laptop, na którym jury zobaczy demo | T25, T29 i próby pitchu robimy **na tym laptopie**: Ollama, model, Air, `acp.json` |
@@ -693,7 +695,7 @@ Na głównej ścieżce demo **nie ma** przycisków „wkrótce”. Funkcję nieg
 
 | Godzina | Stan, który ma być prawdziwy | Zadania |
 |---|---|---|
-| **16:00–18:00** | repo, ochrona `main` i Issues, kontrakt ogłoszony, **echo ACP działa w Air**, modele pobrane i w benchmarku, źródła pobrane, baza i seed | T01–T04, T09, T10, T14, T08 |
+| **16:00–18:00** | repo i Issues, kontrakt ogłoszony, **echo ACP działa w Air**, modele pobrane i w benchmarku, źródła pobrane, baza i seed | T01–T04, T09, T10, T14, T08 |
 | **18:00–22:00** | silnik: baza, ocena, planer; reguły z cytatami dla ≥ 2 produktów; pętla agenta z narzędziami; ACP ↔ agent; scenariusz demo | T05, T06, T18, T11, T15, T16, T20 |
 | **22:00 ★ pionowy przekrój** | w Air „przygotuj plan” → plan z prawdziwych reguł, ze źródłami (tag `v0.2-przekroj`) | — |
 | **22:00–01:00** | wykonanie i przeplanowanie, strażnik liczb, panel farmaceuty, centrala, komendy, zgoda operatora | T17, T21, T23, T24, T12, T13 |
@@ -787,4 +789,4 @@ Na głównej ścieżce demo **nie ma** przycisków „wkrótce”. Funkcję nieg
 3. **Zanim zaczniesz kodować, zajmij zadanie:** zaproponuj `python scripts/tablica.py biore TNN` (operacja zdalna, więc **zapytaj o zgodę**). Jeśli skrypt odpowie „STOP: zajęte”, zaproponuj inne wolne zadanie. Potem utwórz gałąź, którą podał skrypt.
 4. Przeczytaj sekcje tego promptu potrzebne do zadania (zawsze 6, a do interfejsu 4, do danych 8). Jeśli zależności nie są gotowe, pracuj na atrapach zgodnych z kontraktem.
 5. Pracuj małymi krokami: uruchom → przetestuj (`pytest -q`, a przy zmianach ACP `python scripts/acp_smoke.py`) → commit pod nazwiskiem operatora, bez dopisków o AI → 2–3 zdania wyjaśnienia dla operatora.
-6. Po zakończeniu: pokaż listę commitów i `git diff --stat`, **zapytaj o zgodę na push i otwarcie PR** (w opisie `Closes #<nr>`), potem `python scripts/tablica.py przeglad TNN`. Po zgodzie dopisz w issue notatkę przekazania i zaproponuj następne zadanie z tego samego pasa.
+6. Po zakończeniu: pokaż listę commitów i `git diff --stat`, **zapytaj jednym pytaniem o zgodę na push i scalenie** (5.2, punkt 4: push gałęzi → PR z `Closes #<nr>` → scalenie). Po zgodzie dopisz w issue notatkę przekazania i zaproponuj następne zadanie z tego samego pasa.
