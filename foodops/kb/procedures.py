@@ -92,7 +92,12 @@ def _prefix(word: str) -> str:
 
 # Odwołanie do procedury w zapytaniu, np. „PRC-CH-001 v1.2 §3.1” (tak cytuje agent i Hold.procedure_ref).
 _PROC_ID = re.compile(r"\bPRC-[A-Z]{2}-\d{3}\b", re.IGNORECASE)
-_SECTION_REF = re.compile(r"§\s*(\d+(?:\.\d+)?)")
+# Sekcja jako „§3.1” albo słowem: „sekcja 3”, „punkt 5.1”, „pkt 3.1”, „rozdział 4” (tak pisze model).
+_SECTION_REF = re.compile(
+    r"(?:§|\b(?:sekcj[a-ząęi]*|punk[tc][a-ząęiu]*|pkt|rozdzia[lł][a-ząęu]*|ust(?:[eę]p[a-ząęu]*)?)\.?)"
+    r"\s*(\d+(?:\.\d+)?)(?!\d)",
+    re.IGNORECASE,
+)
 _VERSION_REF = re.compile(r"\bv\.?\s?\d+(?:\.\d+)*\b", re.IGNORECASE)
 
 
@@ -125,14 +130,15 @@ def query_terms(query: str) -> list[str]:
 
 def _front_matter(lines: list[str], path: Path) -> tuple[dict, int]:
     """Zwraca (nagłówek YAML, indeks pierwszej linii treści). Brak nagłówka → ({}, 0)."""
-    if not lines or lines[0].strip() != "---":
+    first = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if first is None or lines[first].strip() != "---":
         return {}, 0
-    for i in range(1, len(lines)):
+    for i in range(first + 1, len(lines)):
         if lines[i].strip() == "---":
             try:
                 # BaseLoader: wszystkie wartości jako tekst, więc „version: 1.10” zostaje „1.10”
                 # (safe_load zrobiłby z tego liczbę 1.1). BaseLoader niczego nie wykonuje.
-                meta = yaml.load("\n".join(lines[1:i]), Loader=yaml.BaseLoader) or {}
+                meta = yaml.load("\n".join(lines[first + 1:i]), Loader=yaml.BaseLoader) or {}
             except yaml.YAMLError as e:
                 raise ProcedureFormatError(f"{path.name}: błędny nagłówek YAML ({e})") from e
             if not isinstance(meta, dict):
@@ -149,10 +155,14 @@ def parse_procedure(path: Path) -> list[Section]:
     lines = path.read_text(encoding="utf-8-sig").split("\n")
     meta, start = _front_matter(lines, path)
     if not meta.get("id"):
+        if path.name.upper().startswith("PRC-"):
+            # Plik wygląda na procedurę, ale nie ma nagłówka z id: nie znikamy go po cichu.
+            raise ProcedureFormatError(f"{path.name}: brak nagłówka z polem 'id'")
         return []
     if not meta.get("version"):
         raise ProcedureFormatError(f"{path.name}: brak pola 'version' w nagłówku")
-    pid, version, title = str(meta["id"]), str(meta["version"]), str(meta.get("title", ""))
+    pid = str(meta["id"]).strip().upper()
+    version, title = str(meta["version"]).strip(), str(meta.get("title", ""))
 
     sections: list[Section] = []
     current: Optional[dict] = None
@@ -190,6 +200,11 @@ def parse_procedure(path: Path) -> list[Section]:
     return sections
 
 
+def _version_key(version: str) -> tuple[int, ...]:
+    """„1.10” → (1, 10), więc 1.10 jest nowsze niż 1.9."""
+    return tuple(int(n) for n in re.findall(r"\d+", version))
+
+
 # ------------------------------------------------------------------ indeks FTS5
 
 class ProcedureIndex:
@@ -198,11 +213,27 @@ class ProcedureIndex:
     def __init__(self, directory: Path):
         self.directory = Path(directory).resolve()
         self.sections: list[Section] = []
+        # Ten sam id w dwóch plikach (np. stara kopia): zostaje tylko najnowsza wersja,
+        # żeby agent nie zacytował nieaktualnej procedury.
+        newest: dict[str, tuple[tuple[int, ...], Path, list[Section]]] = {}
         for path in sorted(self.directory.glob("*.md")):
             try:
-                self.sections.extend(parse_procedure(path))
+                parsed = parse_procedure(path)
             except ProcedureFormatError as e:
                 log.warning("Pomijam procedurę: %s", e)
+                continue
+            if not parsed:
+                continue
+            pid, key = parsed[0].procedure_id, _version_key(parsed[0].version)
+            if pid in newest:
+                old_key, old_path, _ = newest[pid]
+                keep, drop = (path, old_path) if key > old_key else (old_path, path)
+                log.warning("Procedura %s jest w dwóch plikach; używam %s, pomijam %s", pid, keep.name, drop.name)
+                if key <= old_key:
+                    continue
+            newest[pid] = (key, path, parsed)
+        for _, _, parsed in sorted(newest.values(), key=lambda v: v[1].name):
+            self.sections.extend(parsed)
         if not self.sections:
             log.warning("Brak procedur do przeszukania w katalogu %s", self.directory)
         # Jedno połączenie w pamięci dzielone między wątkami (np. serwer ACP), więc pod blokadą.
@@ -252,6 +283,8 @@ class ProcedureIndex:
     def search(self, query: str, procedure_id: Optional[str] = None, limit: int = DEFAULT_LIMIT) -> list[ProcedureHit]:
         if not isinstance(query, str) or limit < 1:
             return []
+        if procedure_id is not None and not isinstance(procedure_id, str):
+            return []  # błędny argument od modelu: lepiej pusto niż wyniki z niewłaściwej procedury
         text, query_pid, section = parse_query(query)
         pid = (procedure_id or query_pid or "").strip().upper() or None
         terms = query_terms(text)

@@ -199,3 +199,47 @@ def test_naglowek_w_bloku_kodu_to_nie_sekcja(tmp_path):
 def test_pusty_katalog_ostrzega(tmp_path, caplog):
     assert kb.search_procedures("awaria", directory=tmp_path) == []
     assert "Brak procedur" in caplog.text
+
+
+# ------------------------------------------------------------ druga runda przeglądu
+
+@pytest.mark.parametrize("query, expected", [
+    ("PRC-CH-001 sekcja 3", ["§3.1", "§3.2", "§3.3", "§3.4"]),
+    ("PRC-CH-001 punkt 5.1", ["§5.1"]),
+    ("procedura PRC-CH-001 pkt 3.1", ["§3.1"]),
+    ("w punkcie 2.3 PRC-ZG-001", ["§2.3"]),
+    ("rozdział 4 PRC-TR-001", ["§4.1", "§4.2", "§4.3"]),
+])
+def test_sekcja_podana_slowem(query, expected):
+    assert [h.section for h in api.search_procedures(query)] == expected
+
+
+def test_dwa_pliki_z_tym_samym_id_zostaje_najnowsza_wersja(tmp_path, caplog):
+    _write(tmp_path, "PRC-TT-001.md", PROC.replace('version: "2.0"', 'version: "1.10"'))
+    _write(tmp_path, "PRC-TT-001-kopia.md", PROC.replace('version: "2.0"', 'version: "1.9"'))
+    hits = kb.search_procedures("drzwi chłodni", directory=tmp_path)
+    assert [(h.version, Path(h.path).name) for h in hits] == [("1.10", "PRC-TT-001.md")]
+    assert "w dwóch plikach" in caplog.text
+
+
+def test_pusta_linia_przed_naglowkiem(tmp_path):
+    _write(tmp_path, "PRC-TT-001.md", "\n" + PROC)
+    hit = kb.search_procedures("drzwi chłodni", directory=tmp_path)[0]
+    assert (hit.procedure_id, hit.line) == ("PRC-TT-001", 11)
+
+
+def test_plik_prc_bez_naglowka_ostrzega(tmp_path, caplog):
+    _write(tmp_path, "PRC-TT-002.md", "## 1. Zakres\nTekst bez nagłówka.\n")
+    assert kb.search_procedures("tekst", directory=tmp_path) == []
+    assert "PRC-TT-002.md" in caplog.text
+
+
+def test_id_malymi_literami(tmp_path):
+    _write(tmp_path, "PRC-TT-001.md", PROC.replace("id: PRC-TT-001", "id: prc-tt-001"))
+    hits = kb.search_procedures("drzwi", "PRC-TT-001", directory=tmp_path)
+    assert hits and hits[0].procedure_id == "PRC-TT-001"
+
+
+@pytest.mark.parametrize("procedure_id", [123, ["PRC-CH-001"]])
+def test_bledny_typ_procedure_id_nie_wywala(procedure_id):
+    assert api.search_procedures("paliwo", procedure_id) == []
