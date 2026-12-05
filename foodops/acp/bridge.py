@@ -98,8 +98,20 @@ def plan_update(steps: list[dict]) -> s.AgentPlanUpdate:
         s.PlanEntry(content=st["content"], priority="medium", status=st["status"]) for st in steps])
 
 
+def for_ide(text: str) -> str:
+    """Air pokazuje odpowiedź jako Markdown: pojedynczy znak nowej linii znika, a wcięcia też.
+    Zachowujemy układ formatu 4.2: twarde łamanie linii i wcięcia jako spacje niełamiące."""
+    lines = []
+    for line in text.splitlines():
+        stripped = line.lstrip(" ")
+        indent = len(line) - len(stripped)
+        lines.append("\u00a0" * indent + stripped)
+    return "  \n".join(lines)
+
+
 def message(text: str) -> s.AgentMessageChunk:
-    return s.AgentMessageChunk(session_update="agent_message_chunk", content=s.TextContentBlock(type="text", text=text))
+    return s.AgentMessageChunk(session_update="agent_message_chunk",
+                               content=s.TextContentBlock(type="text", text=for_ide(text)))
 
 
 def interrupted_text(saved: list[str], cancelled: bool, error: Optional[str] = None) -> str:

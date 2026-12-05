@@ -141,3 +141,8 @@ def test_podsumowania_i_lokalizacje(tmp_path, monkeypatch):
     (tmp_path / "plan_v3.md").write_text("# plan", encoding="utf-8")
     saved = ToolOutcome(name="save_plan", args={}, ok=True, result=sample_plan(version=3))
     assert [l.path for l in bridge.locations(saved)] == [str((tmp_path / "plan_v3.md").resolve())]
+
+
+def test_uklad_4_2_w_markdown_air():
+    text = bridge.for_ide("PLAN v1\n\nKURSY\n  K1  V1\n      → Szpital")
+    assert text == "PLAN v1  \n  \nKURSY  \n\u00a0\u00a0K1  V1  \n\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0→ Szpital"

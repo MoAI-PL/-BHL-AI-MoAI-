@@ -144,8 +144,7 @@ class FoodOpsAgent(acp.Agent):
         await self._say(session_id, result.text)
 
     async def _say(self, session_id: str, text: str) -> None:
-        await self._update(session_id, s.AgentMessageChunk(
-            session_update="agent_message_chunk", content=s.TextContentBlock(type="text", text=text)))
+        await self._update(session_id, bridge.message(text))
 
     async def _update(self, session_id: str, update: Any) -> None:
         await self.conn.session_update(session_id=session_id, update=update)

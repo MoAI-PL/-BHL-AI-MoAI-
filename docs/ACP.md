@@ -90,6 +90,24 @@ aktualizacje ACP robi `foodops/acp/bridge.py`. Każda sesja ACP ma własną rozm
 - Testy: `tests/test_acp_bridge.py` (w procesie, atrapa modelu i podstawiony plan, w tym format 4.2, pytanie
   o termin, anulowanie, błąd) i `tests/test_acp_server.py` (prawdziwe stdio, tymczasowa baza demo).
 
+### Co faktycznie widać w Air (PyCharm 2026.3, Windows, 2026-12-05)
+
+Zrzut: `docs/img/acp-air-procedura.png`.
+
+| Wysyłamy | Air pokazuje | Co z tym zrobiliśmy |
+|---|---|---|
+| `tool_call` z `locations` | kartę **„Read PRC-CH-001.md”** z klikalnym plikiem; nasz tytuł („Szukam w procedurach”) zastępuje nazwą pliku | źródło jest też w tekście odpowiedzi (`PRC-CH-001.md:95`), klikalne |
+| odpowiedź tekstowa | renderuje jako **Markdown**: pojedyncze `
+` i wcięcia znikały, plan 4.2 zlewał się w jeden akapit | `bridge.for_ide()`: twarde łamanie linii i wcięcia ze spacji niełamiących (test) |
+| `plan` (kroki) | przy jednym narzędziu nie widać osobnej listy | kroki i tak widać jako karty narzędzi |
+
+**Przed pokazem:**
+- **Plik `.env` musi istnieć** (`cp .env.example .env`). Bez niego czas planu to zegar systemowy, a nie `FOODOPS_NOW`
+  z demo, więc wieczorem wszystkie terminy wychodzą jako „nieosiągalne” (`BRAK_CZASU_W_HORYZONCIE`).
+- **Air nie restartuje agenta przy nowej sesji.** Po zmianie kodu agenta trzeba zrestartować IDE (albo zamknąć
+  proces `foodops.acp_server`), inaczej odpowiada stara wersja.
+- `python scripts/reset_demo.py` przed pokazem, żeby wersje planu zaczynały się od v1.
+
 ## Zasady, których pilnuje kod i testy
 
 - **stdout należy wyłącznie do protokołu.** Żadnego `print()` w serwerze; logi na stderr i do `var/log/acp.log`.
