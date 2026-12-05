@@ -1,0 +1,9 @@
+id: C01
+why: Kurs do sklepu (85 km w jedną stronę) nie mieści się w paliwie V1 z rezerwą, więc plan nie może go zaplanować i musi podać przyczynę BRAK_PALIWA zamiast „jakoś dojechać”.
+prompt: Przygotuj plan wydań i dostaw na najbliższe 12 godzin.
+agent:
+  tools: [compute_plan]
+  args: {horizon_h: 12}
+engine:
+  shortages: {Z-010: BRAK_PALIWA, Z-011: BRAK_PALIWA}
+  no_trip_to: [R-SKL]
