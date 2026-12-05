@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **17** · ✅ gotowe: **16** · 🔨 w toku: **2** · 🟢 do wzięcia: **2**
+⏳ czeka: **17** · ✅ gotowe: **17** · 🔨 w toku: **2** · 🟢 do wzięcia: **1**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -21,7 +21,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T04 | ★ | 🔍 | Procedury lokalne | ✅ gotowe | @bianka-git | — | #82 |
 | T05 | ★ | 🔍 | Dane demo | ✅ gotowe | @kamil2143 | — | #83 |
 | T06 | P0 | 🔍 | Złote przypadki testowe | ✅ gotowe | @kamil2143 | — | #84 |
-| T07 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #85 |
+| T07 | P0 | 🔍 | Pytania do mentorów | ✅ gotowe | — | — | #85 |
 | T08 | ★ | 🛠️ | Minimalny agent ACP w Air | ✅ gotowe | @NadiaKlimek | — | #86 |
 | T09 | ★ | 🛠️ | Automatyczny test ACP | 🟢 do wzięcia | — | — | #87 |
 | T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09 | #88 |
@@ -45,12 +45,12 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T28 | ★ | 🔍 | `docs/DEMO.md` i nagranie zapasowe | ⏳ czeka | — | T24, T25 | #106 |
 | T29 | ★ | 🧭 | Prezentacja (maks. 8 slajdów, PDF) | ⏳ czeka | — | T21, T28 | #107 |
 | T30 | P0 | 🧭 | Próba pitchu ×3 z zegarkiem | ⏳ czeka | — | T29 | #109 |
-| T31 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (15 otwarte) | #110 |
-| T32 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (15 otwarte) | #111 |
-| T33 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (15 otwarte) | #112 |
-| T34 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (18 otwarte) | #113 |
-| T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (18 otwarte) | #114 |
-| T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (18 otwarte) | #115 |
+| T31 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (14 otwarte) | #110 |
+| T32 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (14 otwarte) | #111 |
+| T33 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (14 otwarte) | #112 |
+| T34 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (17 otwarte) | #113 |
+| T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (17 otwarte) | #114 |
+| T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (17 otwarte) | #115 |
 | T37 | P0 | 🧭 | Ponowne sprawdzenie pętli agenta na pełnym silniku | ⏳ czeka | — | T16 | #129 |
 <!-- TABLICA:END -->
 
