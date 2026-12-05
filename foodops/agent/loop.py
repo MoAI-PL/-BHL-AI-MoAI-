@@ -48,7 +48,7 @@ class AgentResult:
     saved: list[str] = field(default_factory=list)  # zmiany zapisane w tej turze
     plan: Optional[m.PlanVersion] = None
     diff: Optional[m.PlanDiff] = None
-    stop_reason: str = "end_turn"               # end_turn | missing_fields | max_steps | llm_error | bad_args
+    stop_reason: str = "end_turn"               # end_turn | missing_fields | rejected | max_steps | llm_error | bad_args
     error: str = ""
 
 
@@ -149,6 +149,10 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
                 if corrections > 1:
                     stop, error = "bad_args", out.error
                     break
+            if out.rejected:  # T12: operator odrzucił zapis; nie próbujemy innej drogi w tej turze
+                stop = "rejected"
+                intro = out.error
+                break
             if out.missing_fields:
                 stop = "missing_fields"
                 intro = missing_question(out.missing_fields)
@@ -157,7 +161,7 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
             break
 
     # Projekt policzony, ale model zapomniał go zapisać: zapisujemy sami (8.6: zapis = nowa wersja,
-    # bez zmiany stanu magazynu), bo porównanie wersji wymaga zapisanych wersji. Zgodę operatora dokłada T12.
+    # bez zmiany stanu magazynu), bo porównanie wersji wymaga zapisanych wersji. W ACP i tak pyta o zgodę (T12).
     draft = session.last_plan
     if (stop == "end_turn" and draft is not None and draft is not plan_before and draft.version is None
             and draft.draft_id and not draft.violations):
@@ -192,6 +196,10 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     elif stop == "bad_args":
         parts.append("Nie udało się poprawnie wywołać narzędzia: " + error)
         parts.append(_state(saved, plan))
+    elif stop == "rejected":
+        parts.append(intro)
+        if saved:
+            parts.append("Wcześniej w tej turze zapisano: " + ", ".join(saved) + ".")
     elif stop == "max_steps":
         parts.append(f"Przerwałem po {max_steps} krokach, żeby nie działać bez końca.")
         parts.append(_state(saved, plan))

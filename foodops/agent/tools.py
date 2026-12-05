@@ -10,7 +10,7 @@ import re
 from datetime import date, datetime, timedelta
 from enum import Enum
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from pydantic import BaseModel, ValidationError
 
@@ -124,6 +124,9 @@ class Session:
     last_plan: Optional[m.PlanVersion] = None
     last_diff: Optional[m.PlanDiff] = None
     saved: list[str] = field(default_factory=list)  # opisy zapisanych zmian, np. „zdarzenie E-003”
+    # T12: zgoda operatora przed zapisem (ACP: session/request_permission). None = bez pytania (CLI, testy).
+    # Dostaje nazwę narzędzia, argumenty po walidacji i podgląd zmiany; zwraca True = „Zapisz”.
+    approve: Optional[Callable[[str, dict, str], bool]] = None
 
 
 @dataclass
@@ -136,6 +139,7 @@ class ToolOutcome:
     model_text: str = ""            # to, co trafia do modelu jako wynik narzędzia
     missing_fields: list[str] = field(default_factory=list)
     validation_error: bool = False
+    rejected: bool = False          # T12: operator odrzucił zapis, nic nie zmieniono
     locations: list[dict] = field(default_factory=list)  # {"path", "line"} dla IDE
 
     @property
@@ -234,6 +238,14 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
                                model_text=f'{{"saved":true,"version":{draft.version},"uwaga":"ten projekt jest już zapisany"}}')
         call = {"plan": draft}
 
+    if name in MUTATING and session.approve is not None and _needs_approval(name, call):
+        preview = change_preview(name, call)
+        if not session.approve(name, call, preview):
+            audit.record("zgoda", name, args, ok=False, summary=f"operator odrzucił: {preview}", actor=session.operator)
+            return ToolOutcome(name, args, False, rejected=True,
+                               error="Operator odrzucił zapis. Niczego nie zmieniono.")
+        audit.record("zgoda", name, args, summary=f"operator zatwierdził: {preview}", actor=session.operator)
+
     try:
         result = getattr(api, name)(**call)
     except api.NotImplementedYet as e:
@@ -291,6 +303,31 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
             out.locations = [{"path": h.path, "line": h.line} for h in result]
         out.model_text = _compact(result)
     return out
+
+
+def _needs_approval(name: str, call: dict) -> bool:
+    """Nie pytamy o zgodę, gdy silnik i tak niczego nie zapisze (brak wymaganych pól => pytanie o dane, 8.7)."""
+    if name == "record_request":
+        return all(call.get(k) not in (None, "") for k in ("recipient_id", "qty", "due")) and             bool(call.get("product_id") or call.get("product_group"))
+    if name == "record_event":
+        return bool(call.get("kind")) and bool(call.get("target_id"))
+    return True
+
+
+def change_preview(name: str, call: dict) -> str:
+    """Podgląd zmiany po polsku dla prośby o zgodę. Wartości wyłącznie z argumentów i projektu planu."""
+    def v(x: Any) -> str:
+        x = getattr(x, "value", x)
+        return x.strftime("%Y-%m-%d %H:%M") if isinstance(x, datetime) else str(x)
+
+    if name == "save_plan":
+        plan = call["plan"]
+        return (f"Zapis projektu planu jako nowej wersji (kursy: {len(plan.trips)}, braki: {len(plan.shortages)}, "
+                f"wstrzymane partie: {len(plan.holds)}). Stan magazynu się nie zmienia.")
+    skip = {"idempotency_key"}
+    fields = ", ".join(f"{FIELD_PL.get(k, k)}: {v(x)}" for k, x in call.items() if x not in (None, "") and k not in skip)
+    what = "Zapis zdarzenia" if name == "record_event" else "Zapis zgłoszenia"
+    return f"{what}: {fields}."
 
 
 def missing_question(fields: list[str]) -> str:

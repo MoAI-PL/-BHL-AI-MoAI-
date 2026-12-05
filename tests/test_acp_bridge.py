@@ -15,17 +15,28 @@ from test_petla_agenta import POLECENIE_1, ScriptedLLM, call, draft_from, engine
 
 
 class FakeConn:
-    def __init__(self):
+    """Atrapa IDE: zapisuje aktualizacje i odpowiada na prośby o zgodę (T12) z listy `answers`."""
+
+    def __init__(self, answers=("zapisz",) * 10):
         self.updates = []
+        self.permissions = []
+        self.answers = list(answers)
 
     async def session_update(self, session_id, update, **kw):
         self.updates.append(update)
 
+    async def request_permission(self, session_id, tool_call, options, **kw):
+        self.permissions.append((tool_call, options))
+        answer = self.answers.pop(0)
+        if answer == "cancelled":
+            return s.RequestPermissionResponse(outcome=s.DeniedOutcome(outcome="cancelled"))
+        return s.RequestPermissionResponse(outcome=s.AllowedOutcome(outcome="selected", option_id=answer))
 
-def _agent(monkeypatch, llm):
+
+def _agent(monkeypatch, llm, answers=("zapisz",) * 10):
     monkeypatch.setattr(agent_loop, "OllamaLLM", lambda: llm)
     agent = acp_server.FoodOpsAgent()
-    conn = FakeConn()
+    conn = FakeConn(answers)
     agent.on_connect(conn)
     return agent, conn
 

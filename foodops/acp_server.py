@@ -15,7 +15,7 @@ from typing import Any
 import acp
 from acp import schema as s
 
-from foodops.acp import bridge
+from foodops.acp import bridge, permission
 from foodops.agent import loop as agent_loop
 from foodops.agent.tools import Session
 
@@ -108,7 +108,10 @@ class FoodOpsAgent(acp.Agent):
         aloop = asyncio.get_running_loop()
         turn = uuid.uuid4().hex[:6]
         steps: list[dict] = []
+        current = {"id": ""}
         saved_before = len(session.saved)
+        # T12: przed każdym zapisem prośba o zgodę w IDE („Zapisz” / „Odrzuć”), z podglądem zmiany.
+        session.approve = permission.make_approver(self.conn, session_id, aloop, lambda: current["id"])
 
         def send(update: Any) -> None:
             asyncio.run_coroutine_threadsafe(self._update(session_id, update), aloop).result(30)
@@ -118,6 +121,7 @@ class FoodOpsAgent(acp.Agent):
             if kind == "tool_start":
                 if session_id in self.cancelled:
                     raise bridge.Cancelled()  # nie zaczynamy kolejnego narzędzia po anulowaniu
+                current["id"] = call_id
                 steps.append({"id": call_id, "content": bridge.TITLES.get(data["name"], data["name"]),
                               "status": "in_progress"})
                 send(bridge.plan_update(steps))

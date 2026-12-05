@@ -66,8 +66,7 @@ Oba korzystają z tego samego pliku `~/.jetbrains/acp.json` (Windows: `%USERPROF
 | `session/prompt` | tylko w sesji z `session/new` | nieznana sesja = błąd `-32602` (test) |
 | `session/cancel` | tura kończy się `stopReason: cancelled` | test |
 
-Czego jeszcze **nie** ma (zaplanowane): komendy `available_commands_update`, zgoda `session/request_permission`
-(T12), tryby sesji (T36).
+Czego jeszcze **nie** ma (zaplanowane): komendy `available_commands_update`, tryby sesji (T36).
 
 ## ACP ↔ agent (T10)
 
@@ -89,6 +88,22 @@ aktualizacje ACP robi `foodops/acp/bridge.py`. Każda sesja ACP ma własną rozm
   z klikalnym źródłem i dosłowny cytat z ID, wersją i sekcją.
 - Testy: `tests/test_acp_bridge.py` (w procesie, atrapa modelu i podstawiony plan, w tym format 4.2, pytanie
   o termin, anulowanie, błąd) i `tests/test_acp_server.py` (prawdziwe stdio, tymczasowa baza demo).
+
+### Zgoda operatora przed zapisem (T12)
+
+Przed zapisem zdarzenia (`record_event`), zgłoszenia (`record_request`) i wersji planu (`save_plan`) agent wysyła
+`session/request_permission` (`foodops/acp/permission.py`) z opcjami **„Zapisz”** (`allow_once`) i **„Odrzuć”**
+(`reject_once`) oraz podglądem zmiany w karcie narzędzia, np. „Zapis zdarzenia: rodzaj zdarzenia: zone_failure,
+czego dotyczy: CH-02, kto zgłasza: operator.” albo „Zapis projektu planu jako nowej wersji (kursy: 4, braki: 4,
+wstrzymane partie: 0). Stan magazynu się nie zmienia.”
+
+- **Odrzuć** = silnik nie dostaje wywołania, baza bez zmian, wpis `zgoda` (ok = 0) w `audit_log`; tura kończy się
+  od razu („Operator odrzucił zapis. Niczego nie zmieniono.”) i agent mówi, co zapisał wcześniej w tej turze.
+- **Zapisz** = wpis `zgoda` (ok = 1) w dzienniku i zwykły zapis.
+- Anulowanie tury w czasie pytania albo brak odpowiedzi przez 15 min = odrzucenie (bezpiecznie: nic nie zapisujemy).
+- Gdy zapisu i tak nie będzie (np. zgłoszenie bez terminu), agent nie pyta o zgodę, tylko o brakujące dane.
+- CLI nie pyta: tam polecenie operatora (`awaria`, `zgloszenie`) jest już decyzją.
+- Testy: `tests/test_zgoda_operatora.py` (m.in. odrzucenie na prawdziwej bazie demo niczego nie zmienia).
 
 ### Co faktycznie widać w Air (PyCharm 2026.3, Windows, 2026-12-05)
 
