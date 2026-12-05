@@ -1,10 +1,16 @@
-"""T08: serwer ACP przez prawdziwe stdio (podproces), tak jak uruchamia go IDE."""
+"""T08/T10: serwer ACP przez prawdziwe stdio (podproces), tak jak uruchamia go IDE.
+
+Podprocesy dostają tymczasową bazę demo (FOODOPS_DB), żeby nigdy nie pisać do var/foodops.db.
+Pytanie o procedurę obsługuje kod bez modelu (T20), więc te testy nie potrzebują Ollamy.
+"""
 import asyncio
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 import acp
+import pytest
 from acp import schema as s
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +27,17 @@ def _launch() -> tuple[str, list[str], dict]:
     return str(LAUNCHER), [], {"PATH": "/usr/bin:/bin"}
 
 
+PROC_PROMPT = "Pokaż procedurę awarii chłodni"
+
+
+@pytest.fixture(scope="module")
+def demo_env(tmp_path_factory):
+    db = tmp_path_factory.mktemp("acp") / "foodops.db"
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "reset_demo.py")], check=True, capture_output=True,
+                   env={**os.environ, "FOODOPS_DB": str(db)})
+    return {"FOODOPS_DB": str(db), "FOODOPS_NOW": "2026-12-05T14:32:00", "PYTHONUTF8": "1"}
+
+
 class RecordingClient(acp.Client):
     def __init__(self):
         self.updates = []
@@ -32,26 +49,34 @@ class RecordingClient(acp.Client):
         return s.RequestPermissionResponse(outcome=s.DeniedOutcome(outcome="cancelled"))
 
 
-async def _conversation():
+async def _conversation(env):
     client = RecordingClient()
     async with acp.spawn_agent_process(lambda agent: client, sys.executable, "-m", "foodops.acp_server",
-                                       cwd=str(ROOT)) as (conn, proc):
-        init = await asyncio.wait_for(conn.initialize(protocol_version=acp.PROTOCOL_VERSION), 5)
+                                       cwd=str(ROOT), env=env) as (conn, proc):
+        init = await asyncio.wait_for(conn.initialize(protocol_version=acp.PROTOCOL_VERSION), 10)
         sess = await conn.new_session(cwd=str(ROOT), mcp_servers=[])
-        resp = await conn.prompt(session_id=sess.session_id,
-                                 prompt=[s.TextContentBlock(type="text", text="Zgłoś awarię CH-02")])
+        resp = await asyncio.wait_for(conn.prompt(
+            session_id=sess.session_id, prompt=[s.TextContentBlock(type="text", text=PROC_PROMPT)]), 60)
     return init, sess, resp, client.updates
 
 
-def test_rozmowa_acp_echo_i_narzedzie():
-    init, sess, resp, updates = asyncio.run(_conversation())
+def test_procedura_w_ide_polski_tytul_i_klikalne_zrodlo(demo_env):
+    """Kryterium T10: „pokaż procedurę awarii chłodni” → narzędzie z polskim tytułem i źródłem na linii."""
+    init, sess, resp, updates = asyncio.run(_conversation(demo_env))
     assert init.protocol_version == acp.PROTOCOL_VERSION and init.agent_info.title == "Offline FoodOps"
-    assert sess.session_id.startswith("sesja-")
-    assert resp.stop_reason == "end_turn"
+    assert sess.session_id.startswith("sesja-") and resp.stop_reason == "end_turn"
     kinds = [u.session_update for u in updates]
-    assert kinds == ["tool_call", "tool_call_update", "agent_message_chunk"]
-    assert updates[0].title.startswith("Odczyt zapasów") and updates[1].status == "completed"
-    assert "Zgłoś awarię CH-02" in updates[2].content.text
+    assert "plan" in kinds and kinds[-1] == "agent_message_chunk"
+    start = next(u for u in updates if u.session_update == "tool_call")
+    end = next(u for u in updates if u.session_update == "tool_call_update")
+    assert start.title == "Szukam w procedurach" and start.kind == "search" and start.raw_input == {"query": PROC_PROMPT}
+    assert end.status == "completed" and end.locations
+    loc = end.locations[0]
+    path = Path(loc.path)
+    assert path.is_absolute() and path.name.startswith("PRC-CH-001") and path.exists()
+    assert loc.line >= 1 and path.read_text(encoding="utf-8").splitlines()[loc.line - 1].strip()
+    assert "PRC-CH-001" in end.content[0].content.text
+    assert "PRC-CH-001" in updates[-1].content.text
 
 
 def test_stdout_tylko_dla_protokolu():
@@ -61,16 +86,17 @@ def test_stdout_tylko_dla_protokolu():
     assert not re.search(r"^\s*print\(", src, re.M)
 
 
-def test_start_przez_skrypt_z_innego_katalogu_bez_path(tmp_path):
+def test_start_przez_skrypt_z_innego_katalogu_bez_path(tmp_path, demo_env):
     """IDE uruchamia bin/foodops-acp z obcego katalogu i bez naszego PATH."""
     async def run():
         client = RecordingClient()
         command, args, env = _launch()
+        env = {**env, **demo_env}
         async with acp.spawn_agent_process(lambda agent: client, command, *args,
                                            cwd=str(tmp_path), env=env) as (conn, proc):
             init = await asyncio.wait_for(conn.initialize(protocol_version=acp.PROTOCOL_VERSION), 5)
             sess = await conn.new_session(cwd=str(tmp_path), mcp_servers=[])
-            resp = await conn.prompt(session_id=sess.session_id, prompt=[s.TextContentBlock(type="text", text="hej")])
+            resp = await conn.prompt(session_id=sess.session_id, prompt=[s.TextContentBlock(type="text", text=PROC_PROMPT)])
         return init, resp
     init, resp = asyncio.run(run())
     assert init.agent_info.title == "Offline FoodOps" and resp.stop_reason == "end_turn"
@@ -97,29 +123,11 @@ def test_instalacja_acp_json_dopisuje_i_robi_kopie(tmp_path, capsys):
     assert inst.main(["--plik", str(bad)]) == 1 and bad.read_text() == "{nie json"
 
 
-def test_anulowanie_konczy_ture_cancelled():
-    """session/cancel w trakcie narzędzia: tura kończy się stopReason cancelled, bez odpowiedzi końcowej."""
+def test_nieznana_sesja_to_blad_protokolu(demo_env):
     async def run():
         client = RecordingClient()
         async with acp.spawn_agent_process(lambda agent: client, sys.executable, "-m", "foodops.acp_server",
-                                           cwd=str(ROOT)) as (conn, proc):
-            await conn.initialize(protocol_version=acp.PROTOCOL_VERSION)
-            sess = await conn.new_session(cwd=str(ROOT), mcp_servers=[])
-            turn = asyncio.create_task(conn.prompt(session_id=sess.session_id,
-                                                   prompt=[s.TextContentBlock(type="text", text="plan")]))
-            await asyncio.sleep(0.05)
-            await conn.cancel(session_id=sess.session_id)
-            return await asyncio.wait_for(turn, 5), client.updates
-    resp, updates = asyncio.run(run())
-    assert resp.stop_reason == "cancelled"
-    assert "agent_message_chunk" not in [u.session_update for u in updates]
-
-
-def test_nieznana_sesja_to_blad_protokolu():
-    async def run():
-        client = RecordingClient()
-        async with acp.spawn_agent_process(lambda agent: client, sys.executable, "-m", "foodops.acp_server",
-                                           cwd=str(ROOT)) as (conn, proc):
+                                           cwd=str(ROOT), env=demo_env) as (conn, proc):
             init = await conn.initialize(protocol_version=acp.PROTOCOL_VERSION)
             try:
                 await conn.prompt(session_id="sesja-obca", prompt=[s.TextContentBlock(type="text", text="x")])

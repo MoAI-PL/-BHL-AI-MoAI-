@@ -66,8 +66,53 @@ Oba korzystają z tego samego pliku `~/.jetbrains/acp.json` (Windows: `%USERPROF
 | `session/prompt` | tylko w sesji z `session/new` | nieznana sesja = błąd `-32602` (test) |
 | `session/cancel` | tura kończy się `stopReason: cancelled` | test |
 
-Czego **nie** robimy w T08 (zaplanowane): `plan`, `locations` i klikane źródła (T10), komendy
-`available_commands_update` (T11/T10), zgoda `session/request_permission` (T12), tryby sesji (T36).
+Czego jeszcze **nie** ma (zaplanowane): komendy `available_commands_update`, zgoda `session/request_permission`
+(T12), tryby sesji (T36).
+
+## ACP ↔ agent (T10)
+
+`session/prompt` uruchamia pętlę agenta (`foodops/agent/loop.py`, T19) w osobnym wątku. Zamianę zdarzeń pętli na
+aktualizacje ACP robi `foodops/acp/bridge.py`. Każda sesja ACP ma własną rozmowę (`Session`: historia, ostatni plan).
+
+| Co robi agent | Aktualizacja ACP | Treść |
+|---|---|---|
+| zaczyna narzędzie | `tool_call` | polski `title` („Szukam w procedurach”, „Obliczenie planu”, „Zapis zdarzenia”…), `kind` `read` / `search` / `edit` / `think`, `rawInput` = argumenty po kontroli strażnika |
+| kończy narzędzie | `tool_call_update` | `completed` / `failed`, krótki wynik po polsku (np. „Plan v2: kursy: 3, braki: 2, wstrzymane partie: 4.”), `locations`: bezwzględna ścieżka + linia fragmentu procedury, a po zapisie planu `reports/plan_v<N>.md` (gdy raport T23 istnieje) |
+| kolejne kroki | `plan` | lista kroków (jeden krok = jedno narzędzie) z ich statusem |
+| odpowiedź | `agent_message_chunk` | tekst w formacie 4.2 z kodu (`render.py`), zdania modelu po kontroli strażnika (T20) |
+
+- **Anulowanie** (`session/cancel`): pętla nie zaczyna kolejnego narzędzia, tura kończy się `cancelled`, a agent
+  pisze, co zdążył zapisać („Przerwano na prośbę operatora. W tej turze nic nie zapisano.”). Narzędzie, które już
+  trwa, kończy się (zapis w SQLite jest jedną transakcją, nie przerywamy go w połowie).
+- **Błąd**: stan wykonania i lista zapisanych zmian zamiast wyjątku; model wyłączony → komunikat z podpowiedzią CLI.
+- **„Pokaż procedurę …”** i pytania o zasady obsługuje kod bez modelu (router T20): karta „Szukam w procedurach”
+  z klikalnym źródłem i dosłowny cytat z ID, wersją i sekcją.
+- Testy: `tests/test_acp_bridge.py` (w procesie, atrapa modelu i podstawiony plan, w tym format 4.2, pytanie
+  o termin, anulowanie, błąd) i `tests/test_acp_server.py` (prawdziwe stdio, tymczasowa baza demo).
+
+### Co faktycznie widać w Air (PyCharm 2026.3, Windows, 2026-12-05)
+
+Zrzuty: `docs/img/acp-air-procedura.png` (procedura), `docs/img/acp-air-plan.png` (plan 4.2).
+
+| Wysyłamy | Air pokazuje | Co z tym zrobiliśmy |
+|---|---|---|
+| `tool_call` z `locations` | kartę **„Read PRC-CH-001.md”** z klikalnym plikiem; nasz tytuł („Szukam w procedurach”) zastępuje nazwą pliku | źródło jest też w tekście odpowiedzi (`PRC-CH-001.md:95`), klikalne |
+| odpowiedź tekstowa | renderuje jako **Markdown**: pojedyncze `
+` i wcięcia znikały, plan 4.2 zlewał się w jeden akapit | `bridge.for_ide()`: twarde łamanie linii i wcięcia ze spacji niełamiących (test) |
+| `plan` (kroki) | nie widać osobnej listy; Air zwija karty narzędzi w jeden wiersz („Edited 1 file, used 1 tool”, rozwijany) | kroki są w kartach narzędzi, a wynik w tekście |
+| `kind: edit` (zapis wersji planu) | liczony jako „edited file” | bez zmian: to faktycznie zapis |
+
+**Przed pokazem:**
+- **Plik `.env` musi istnieć** (`cp .env.example .env`). Bez niego czas planu to zegar systemowy, a nie `FOODOPS_NOW`
+  z demo, więc wieczorem wszystkie terminy wychodzą jako „nieosiągalne” (`BRAK_CZASU_W_HORYZONCIE`).
+- **Air nie restartuje agenta przy nowej sesji.** Po zmianie kodu agenta trzeba zrestartować IDE (albo zamknąć
+  proces `foodops.acp_server`), inaczej odpowiada stara wersja.
+- **Po restarcie IDE otwórz nową sesję** (*New Session*), a nie starą kartę. Air próbuje wznowić starą rozmowę,
+  a my nie obsługujemy wznawiania (`loadSession: false`), więc pokazuje „The agent could not start”.
+- `python scripts/reset_demo.py` przed pokazem, żeby wersje planu zaczynały się od v1.
+- **Znane braki (T37):** raport pokazuje identyfikatory (R-SZP, P-JOG-400) zamiast nazw; zdanie modelu bez liczb
+  („braki nie zostały wykryte”) potrafi przeczyć planowi pod spodem, a strażnik T20 sprawdza tylko liczby,
+  identyfikatory i źródła.
 
 ## Zasady, których pilnuje kod i testy
 
@@ -94,8 +139,12 @@ Czego **nie** robimy w T08 (zaplanowane): `plan`, `locations` i klikane źródł
 .venv/bin/pytest -q tests/test_acp_server.py
 ```
 
-Oczekiwane w IDE po wpisaniu dowolnego polecenia: karta narzędzia „Odczyt zapasów (test połączenia)”
-przechodzi w *completed*, potem odpowiedź „Offline FoodOps działa lokalnie. Otrzymałem: …”.
+Oraz pełna rozmowa przez skrypt startowy, jak w IDE (kryterium odbioru 2):
+
+```bash
+python scripts/acp_smoke.py                                   # bez modelu: cytat z procedury
+python scripts/acp_smoke.py --prompt "Przygotuj plan wydań na 12 godzin"   # przez model
+```
 
 ## Gdy coś nie działa
 
