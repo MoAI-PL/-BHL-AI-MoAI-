@@ -44,6 +44,10 @@ W dane celowo wpisaliśmy **pułapki**, które agent i silnik muszą obsłużyć
 
 Pełny opis scenariusza i tabela przypadków: `data/demo/README.md`. Założenia, w tym te o danych: `docs/ZALOZENIA.md`.
 
+### Drugi magazyn demo w obcym formacie (`data/magazyny/poludnie/`, T39)
+
+Fikcyjny Magazyn „Południe” (DEMO): chłodnia, dwie mroźnie i magazyn suchy, trzy pojazdy (jeden bez podanej ładowności), czterech odbiorców (hospicjum, jadłodajnia, schronisko, gminny punkt pomocy). Eksport celowo wygląda jak z innego WMS-a: inne nazwy plików (`PARTIE_STAN.csv`, `ZAMOWIENIA.csv`), inne kolumny, statusy `DOSTEPNA`/`BLOKADA`, daty `DD.MM.RRRR`, wszystko w CSV. Plik `mapowanie.yaml` (T38) tłumaczy go na nasz format przed walidacją, więc nowy magazyn podłącza się bez programowania: `python scripts/reset_demo.py --source data/magazyny/poludnie`. Przypadki w danych (ogrzewająca się mroźnia, partia zablokowana, przeterminowana, rezerwacje, brak trasy, pojazd bez parametru) i założenia dla importu: `data/magazyny/poludnie/README.md`.
+
 ### Jak sprawdzamy poprawność
 
 - `tests/test_dane_demo.py`: spójność plików, np. każda partia ma istniejący produkt i lokalizację, a każdy odbiorca ma trasę albo świadomy jej brak. Test sprawdza też, że zbiór wczytuje prawdziwy loader T13.
