@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⬜ wolne: **35** · 🔨 w toku: **2**
+✅ gotowe: **1** · ⬜ wolne: **34** · 🔨 w toku: **2**
 
 **Biorę zadanie:** `python scripts/tablica.py biore T11` · **PR otwarty:** `python scripts/tablica.py przeglad T11` · **Oddaję:** `python scripts/tablica.py zwolnij T11` · **Gotowe:** PR z `Closes #<nr>` zamyka issue przy scaleniu.
 
@@ -15,15 +15,15 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 
 | ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue |
 |---|---|---|---|---|---|---|---|
-| T01 | ★ | 🧭 | Repo, zasady, ochrona `main` | 🔨 w toku | @NadiaKlimek | — | #1 |
-| T02 | ★ | 🧭 | Kontrakt w kodzie (modele, narzędzia, format reguł) | ⬜ wolne | — | T01 | #2 |
-| T03 | ★ | 🧭 | Model lokalny: pobranie + benchmark + wybór | ⬜ wolne | — | — | #3 |
+| T01 | ★ | 🧭 | Repo, zasady, ochrona `main` | ✅ gotowe | @NadiaKlimek | — | #1 |
+| T02 | ★ | 🧭 | Kontrakt w kodzie (modele, narzędzia, format reguł) | ⬜ wolne | — | — | #2 |
+| T03 | ★ | 🧭 | Model lokalny: pobranie + benchmark + wybór | 🔨 w toku | @kamil2143 | — | #3 |
 | T04 | ★ | 🔍 | Wybór produktów + pobranie źródeł + `sources.yaml` | 🔨 w toku | @bianka-git | — | #4 |
 | T05 | ★ | 🔍 | Reguły produktów z cytatami (weryfikacja 2 osoby) | ⬜ wolne | — | T04 | #5 |
 | T06 | ★ | 🔍 | Scenariusz demo `scenario.yaml` | ⬜ wolne | — | T05 | #6 |
 | T07 | P0 | 🔍 | 12 złotych przypadków testowych | ⬜ wolne | — | T06 | #7 |
 | T08 | P0 | 🔍 | Pytania do mentorów → `ZALOZENIA.md` | ⬜ wolne | — | — | #8 |
-| T09 | ★ | 🛠️ | Minimalny agent ACP w Air + instalator `acp.json` | ⬜ wolne | — | T01 | #9 |
+| T09 | ★ | 🛠️ | Minimalny agent ACP w Air + instalator `acp.json` | ⬜ wolne | — | — | #9 |
 | T10 | ★ | 🛠️ | Automatyczny test ACP `acp_smoke.py` | ⬜ wolne | — | T09 | #10 |
 | T11 | ★ | 🛠️ | ACP ↔ agent (tool calls, plan, `locations`) | ⬜ wolne | — | T09, T20 | #11 |
 | T12 | P0 | 🛠️ | Komendy `/…` i tryb bez modelu | ⬜ wolne | — | T11, T17 | #12 |
