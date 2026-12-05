@@ -1,0 +1,12 @@
+id: C07
+why: Po zgłoszeniu awarii CH-02 wszystkie partie z tej strefy mają być „wstrzymane do oceny” z procedurą PRC-CH-001 i zniknąć z wydań (kryterium odbioru 3).
+setup:
+  events:
+    - {kind: zone_failure, target_id: CH-02, by: operator, idempotency_key: c07}
+prompt: Zgłoś awarię chłodni CH-02. Przygotuj plan wydań i dostaw na najbliższe 12 godzin. Pokaż partie wstrzymane.
+agent:
+  tools: [record_event]
+  args: {kind: zone_failure, target_id: CH-02}
+engine:
+  holds_include: [L-SER-0207, L-JOG-0405, L-KEF-0450, L-MLE-0416, L-TWA-0431, L-WED-0461, L-SMI-0490]
+  never_allocated: [L-SER-0207, L-JOG-0405, L-KEF-0450, L-MLE-0416, L-TWA-0431, L-WED-0461, L-SMI-0490]
