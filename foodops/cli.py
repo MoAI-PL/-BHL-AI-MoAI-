@@ -4,6 +4,7 @@ from datetime import datetime
 import math
 import sqlite3
 import sys
+from pathlib import Path
 from uuid import uuid4
 
 from foodops.data_import.loader import reset_demo
@@ -86,8 +87,9 @@ def _dispatch(args):
     command = args.command
     if command == "reset":
         db = database_path()
-        reset_demo(ROOT / "data/demo", db)
-        print(f"Wczytano dane DEMO do {db}")
+        source = Path(args.source) if args.source else ROOT / "data/demo"
+        reset_demo(source, db)
+        print(f"Wczytano dane DEMO z {source} do {db}")
     elif command == "stan":
         return _inventory(args)
     elif command == "awaria":
@@ -132,7 +134,8 @@ def main(argv=None):
             stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("reset", help="zastąp lokalne dane eksportem DEMO")
+    reset = commands.add_parser("reset", help="zastąp lokalne dane eksportem DEMO")
+    reset.add_argument("--source", help="folder eksportu magazynu (domyślnie data/demo); może mieć mapowanie.yaml")
     inventory = commands.add_parser("stan", help="pokaż stan i rezerwacje")
     inventory.add_argument("--produkt")
     inventory.add_argument("--strefa")
