@@ -298,6 +298,12 @@ class InventoryResult(_Model):
     measurements: list[TemperatureReading] = []
     data_as_of: datetime = Field(description="czas eksportu WMS")
     plan_now: datetime = Field(description="czas planu FOODOPS_NOW (8.1)")
+    # Słowniki do czytelnego raportu (nazwy zamiast identyfikatorów, render 4.2). Opcjonalne, T13 je wypełnia.
+    products: list[Product] = []
+    recipients: list[Recipient] = []
+    vehicles: list[Vehicle] = []
+    routes: list[Route] = []
+    requests: list[Request] = []
 
 
 class ProcedureHit(_Model):
