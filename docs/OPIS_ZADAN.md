@@ -35,7 +35,7 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 ### T04 · Procedury lokalne ★
 - **O co chodzi:** 4 krótkie procedury magazynu w Markdownie: awaria chłodni, wydania, transport, przyjmowanie zgłoszeń. Fikcyjne (DEMO), ale oparte na prawdziwych zasadach (HACCP, temperatury z przepisów UE).
 - **Po co:** agent cytuje procedurę z numerem sekcji („PRC-CH-001 v1.2 §3”), więc operator wie, na jakiej podstawie coś się dzieje.
-- **Gotowe, gdy:** 4 pliki z numerowanymi sekcjami; druga osoba sprawdziła zgodność z regułami planowania.
+- **Gotowe, gdy:** 4 pliki z numerowanymi sekcjami, zgodne z regułami planowania.
 - **Czeka na:** T01.
 
 ### T05 · Dane demo ★ (tylko Kamil)
@@ -63,7 +63,7 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 ### T08 · Minimalny agent ACP w Air ★
 - **O co chodzi:** najprostszy agent, który łączy się z JetBrains Air przez ACP, odpowiada echem i pokazuje jedno udawane wywołanie narzędzia. Plus konfiguracja `~/.jetbrains/acp.json`.
 - **Po co:** ACP to wymóg partnera. Najpierw sprawdzamy, że połączenie w ogóle działa, zanim podepniemy prawdziwego agenta.
-- **Gotowe, gdy:** w Air widać agenta „Offline FoodOps”, odpowiada; działa na 2 laptopach; zrzut ekranu w `docs/img/`.
+- **Gotowe, gdy:** w Air widać agenta „Offline FoodOps”, odpowiada; działa na laptopie demo (Kamila); zrzut ekranu w `docs/img/`.
 - **Czeka na:** T01.
 
 ### T09 · Automatyczny test ACP ★
@@ -183,7 +183,7 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 ### T26 · `docs/DANE.md` ★ (tylko Kamil)
 - **O co chodzi:** opis danych: co jest fikcyjne, jak powstało, na jakich publicznych wzorcach, jaki model i biblioteki.
 - **Po co:** wymóg organizatorów.
-- **Gotowe, gdy:** druga osoba rozumie dokument bez pytań.
+- **Gotowe, gdy:** dokument jest kompletny.
 - **Czeka na:** T04, T05.
 
 ### T27 · README, ACP.md, ARCHITEKTURA.md ★

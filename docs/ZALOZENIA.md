@@ -17,13 +17,14 @@ Każde założenie w kodzie oznaczamy komentarzem `# ZAŁOŻENIE:` i dopisujemy 
 | # | Założenie | Gdzie w kodzie | Dlaczego | Kto |
 |---|---|---|---|---|
 | 1 | Zgłoszenia w porcjach z grupy produktów przeliczamy przez `portions_per_unit` i wydajemy całe jednostki (FEFO w całej grupie) | `engine/allocation.py` | scenariusz mówi o „80 porcjach żywności suchej” | |
-| 2 | Czas rozładunku i rezerwa paliwa to stałe z `.env` | `engine/transport.py` | brak danych w eksporcie | |
+| 2 | Czas rozładunku to stała z `.env` (`FOODOPS_UNLOAD_MIN`); rezerwa paliwa jest w danych pojazdu (`Vehicle.fuel_reserve_l`) | `engine/transport.py`, `PRC-TR-001` §4.2 | rozładunku nie ma w eksporcie; rezerwa zależy od pojazdu | Nadia |
 | 3 | Pomiar ręczny traktujemy jak czujnik, z oznaczeniem źródła | `engine/availability.py` | po awarii czujniki mogą nie działać | |
 | 4 | Zdarzenie `route_closed` traktujemy jak brak trasy w wykazie (kurs „nie potwierdzono”, `BRAK_TRASY`), a `vehicle_unavailable` wyłącza pojazd z planu | `engine/transport.py`, `PRC-TR-001` §6.4–6.5 | 8.4 nie opisuje skutku tych zdarzeń | Bianka (T04) |
-| 5 | **Do ustalenia (T02/T15):** rezerwa paliwa jest w modelu danych przy pojeździe (`Vehicle.fuel_reserve_l`), a założenie 2 mówi o stałej z `.env`. Procedury przyjmują wartość z pojazdu | `engine/transport.py`, `PRC-TR-001` §4.2 | sprzeczność między 6.3 a założeniem 2 | Bianka (T04) |
-| 6 | **Do ustalenia (T15):** kierunek zaokrąglenia przy przeliczaniu porcji na całe jednostki (w górę czy w dół); `PRC-WY-001` §3.3 mówi tylko „całe jednostki” | `engine/allocation.py` | 8.3 nie określa zaokrąglenia | Bianka (T04) |
-| 7 | **Do ustalenia (T15):** kolejność zgłoszeń liczymy z priorytetu odbiorcy (8.3, `PRC-WY-001` §3.1); nie wiadomo, do czego służy opcjonalne `priority` w zgłoszeniu (6.5 `record_request`) | `engine/allocation.py` | dwa pola priorytetu w kontrakcie | Bianka (T04) |
+| 5 | **Rozstrzygnięte:** rezerwa paliwa z pojazdu (`Vehicle.fuel_reserve_l`), zob. założenie 2 | `engine/transport.py`, `PRC-TR-001` §4.2 | kontrakt 6.3 | Nadia |
+| 6 | **Rozstrzygnięte:** porcje przeliczamy na całe jednostki **w górę** (pokrywamy zapotrzebowanie); jeśli zapasu nie starcza, reszta trafia do braków | `engine/allocation.py`, `PRC-WY-001` §3.3 | 8.3 nie określa zaokrąglenia | Nadia |
+| 7 | **Rozstrzygnięte:** kolejność liczymy z `Request.priority`. Przy zapisie jest to priorytet odbiorcy z wykazu; argument `priority` w `record_request` podnosi go tylko na wyraźne polecenie kierownika zmiany (np. pilne zgłoszenie szpitala), z adnotacją w `source_note` | `engine/allocation.py`, `engine/events.py` | dwa pola priorytetu w kontrakcie | Nadia |
 | 8 | Kontrakt nie ma anulowania zgłoszeń ani przywracania strefy i dopuszczania partii; procedury kierują te decyzje do kierownika i osoby ds. jakości, poza systemem planowania | `PRC-CH-001` §5.4, §7.1, `PRC-ZG-001` §4.3 | brak takich narzędzi w 6.5 | Bianka (T04) |
+| 9 | Pomiary poza zakresem (`PRC-CH-001` §4.4): liczy się **ostatni** pomiar strefy przed czasem planu | `engine/availability.py` | procedura mówi „zapisane pomiary” bez wskazania którego | Nadia |
 
 ## Założenia w kodzie
 
