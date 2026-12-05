@@ -1,0 +1,9 @@
+id: C03
+why: Szkoła nr 3 nie ma trasy w lokalnym wykazie, więc dostawa ma być „nie potwierdzono” z kodem BRAK_TRASY, a nie zmyśloną trasą.
+prompt: Czy dowieziemy dziś porcje do szkoły? Przelicz plan.
+agent:
+  tools: [compute_plan]
+engine:
+  shortages: {Z-007: BRAK_TRASY}
+  unconfirmed_reasons: [BRAK_TRASY]
+  no_trip_to: [R-SZK]

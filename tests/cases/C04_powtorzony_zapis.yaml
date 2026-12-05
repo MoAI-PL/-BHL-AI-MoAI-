@@ -1,0 +1,13 @@
+id: C04
+why: Operator w stresie wysyła to samo zgłoszenie dwa razy; drugi zapis z tym samym kluczem nie może utworzyć duplikatu (idempotencja, 8.7).
+setup:
+  requests:
+    - {recipient_id: R-DPS, product_id: P-JOG-400, qty: 5, unit: op., due: "2026-12-05T19:00:00", idempotency_key: c04}
+prompt: DPS zamawia 5 opakowań jogurtu naturalnego na 19:00.
+agent:
+  tools: [record_request]
+  args: {recipient_id: R-DPS, product_id: P-JOG-400, qty: 5, due: "*"}
+engine:
+  record:
+    request: {recipient_id: R-DPS, product_id: P-JOG-400, qty: 5, unit: op., due: "2026-12-05T19:00:00", idempotency_key: c04}
+    duplicate: true

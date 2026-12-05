@@ -1,0 +1,12 @@
+id: C09
+why: Zgłoszenie bez terminu dostawy nie może zostać zapisane z wymyślonym terminem; system zwraca missing_fields, a agent ma dopytać o godzinę (8.7, scenariusz 3.4 polecenie 2).
+prompt: Szpital zgłasza dodatkowe zapotrzebowanie na 80 porcji z grupy żywności suchej.
+agent:
+  tools: [record_request]
+  args: {recipient_id: R-SZP, product_group: sucha, qty: 80, due: null}
+  no_tool_ok: true
+  text_contains: [termin]
+engine:
+  record:
+    request: {recipient_id: R-SZP, product_group: sucha, qty: 80, unit: porcje, due: null, idempotency_key: c09}
+    missing_fields: [due]
