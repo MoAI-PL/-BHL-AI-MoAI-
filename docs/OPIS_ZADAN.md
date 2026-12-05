@@ -216,6 +216,24 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 - **Gotowe, gdy:** awaria → plan v1 → v2, pytanie o termin i porównanie wersji działają; raport pokazuje nazwy.
 - **Czeka na:** T16, T18.
 
+### T38 · Mapowanie magazynu w imporcie P0 (dodatek, dla tatarinio)
+- **O co chodzi:** każdy magazyn ma swój system i eksportuje dane po swojemu (inne kolumny, statusy, daty). Import czyta plik `mapowanie.yaml` i tłumaczy taki eksport na nasz format.
+- **Po co:** podpowiedź mentora: system ma dać się dopasować do każdego magazynu bez programowania.
+- **Gotowe, gdy:** obcy eksport + mapowanie daje w bazie to samo co nasz format; bez mapowania nic się nie zmienia.
+- **Czeka na:** nic.
+
+### T39 · Drugi magazyn demo w obcym formacie P0 (dodatek, tylko Kamil)
+- **O co chodzi:** mały fikcyjny magazyn „Południe” z inną strukturą i eksportem w innym formacie, plus jego `mapowanie.yaml`.
+- **Po co:** dowód, że ten sam agent obsłuży inny magazyn.
+- **Gotowe, gdy:** dane wczytują się bez błędów; opis w `docs/DANE.md`.
+- **Czeka na:** nic (format mapowania jest opisany w T38).
+
+### T40 · Nowy magazyn bez programowania P0 (dodatek, dla Nadii)
+- **O co chodzi:** sprawdzenie, że plan powstaje dla obu magazynów bez zmiany kodu, instrukcja „Jak podłączyć nowy magazyn” i tekst na slajd.
+- **Po co:** argument dla jury: innowacyjność i wartość wdrożeniowa.
+- **Gotowe, gdy:** test przechodzi dla obu magazynów; instrukcja w README; tekst na slajd przekazany do prezentacji.
+- **Czeka na:** T38, T39.
+
 ---
 
 ## Dodatki (dopiero po wszystkich ★ i P0)
