@@ -1,6 +1,6 @@
 name: Tablica zadań
-# Odświeża tylko przypięte issue „📋 Tablica zadań”. Celowo NIE commituje do repo
-# (commity bota zaśmiecały historię i blokowały scalanie PR-ów). docs/ZADANIA.md: `python3 scripts/tablica.py plik` ręcznie.
+# Przy każdej zmianie issue: przepisuje przypięte issue „📋 Tablica zadań” i tabelę w docs/ZADANIA.md.
+# Commit z tabelą podpisuje osoba, która zmieniła status (np. `tablica.py biore`, scalenie PR-a), a nie github-actions[bot].
 
 on:
   issues:
@@ -9,7 +9,7 @@ on:
 
 permissions:
   issues: write
-  contents: read
+  contents: write
 
 concurrency:
   group: tablica
@@ -27,3 +27,25 @@ jobs:
         run: python3 scripts/tablica.py odswiez
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Wpisz tablicę (status, kto) do docs/ZADANIA.md
+        run: python3 scripts/tablica.py plik
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Commit pod nazwiskiem osoby, która zmieniła status
+        env:
+          KTO: ${{ github.event.sender.login }}
+          KTO_ID: ${{ github.event.sender.id }}
+          KTO_TYP: ${{ github.event.sender.type }}
+        run: |
+          if git diff --quiet docs/ZADANIA.md; then echo "Bez zmian."; exit 0; fi
+          if [ "$KTO_TYP" = "User" ] && [ -n "$KTO" ]; then
+            git config user.name "$KTO"
+            git config user.email "${KTO_ID}+${KTO}@users.noreply.github.com"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fi
+          git add docs/ZADANIA.md
+          git commit -m "chore(tablica): statusy zadań (zmiana: @${KTO:-automat})"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1

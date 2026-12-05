@@ -10,7 +10,7 @@ Użycie (z katalogu repo, wymaga zalogowanego `gh`):
   python scripts/tablica.py synchronizuj    # po zmianie MASTER_PROMPT.md: opisy wolnych zadań + „Zależy od” wszystkich
   python scripts/tablica.py przebuduj       # przepisuje tytuły, opisy i etykiety WSZYSTKICH zadań według MASTER_PROMPT.md
   python scripts/tablica.py odswiez         # przepisz przypięte issue „📋 Tablica zadań” (robi to też GitHub Action)
-  python scripts/tablica.py plik            # wpisz tabelę do docs/ZADANIA.md (ręcznie, raz na koniec; Action już tego nie robi)
+  python scripts/tablica.py plik            # wpisz tabelę do docs/ZADANIA.md (robi to też GitHub Action, pod nazwiskiem osoby)
   python scripts/tablica.py utworz          # jednorazowo: etykiety + issues z MASTER_PROMPT.md i docs/ZADANIA.md
 
 Zadanie jest „gotowe”, gdy jego issue jest zamknięte (PR z „Closes #<nr>” zamyka je przy scaleniu).
@@ -115,7 +115,7 @@ def render(issues, with_time=True):
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1))).strftime("%d.%m %H:%M")
     summary = " · ".join(f"{k}: **{v}**" for k, v in sorted(counts.items()))
     head = f"_Aktualizowane automatycznie przy każdej zmianie issue. Ostatnio: {now} (CET)._" if with_time else \
-        "_Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._"
+        "_Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue; commit podpisuje osoba, która zmieniła status. Nie edytuj jej ręcznie._"
     return "\n".join([
         head,
         "",

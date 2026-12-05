@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from foodops.db.connection import connect, database_path
 from foodops.domain import models as m
+from foodops.engine.report import write_report
 from foodops.engine.validate import validate_plan
 
 
@@ -93,4 +94,5 @@ def save_plan(plan, as_of):
         snapshot = plan.model_copy(update={"version": version})
         diff = compare(_read(db, previous), snapshot) if previous else None
         db.execute("INSERT INTO plan_versions VALUES (?, ?)", (version, snapshot.model_dump_json()))
+        write_report(db, snapshot, diff)
         return m.SavePlanResult(saved=True, version=version, diff=diff)

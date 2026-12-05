@@ -7,7 +7,11 @@ z SDK `agent-client-protocol` i sprawdza:
   3. session/prompt: przychodzą aktualizacje, w tym `tool_call`, a tura kończy się `stopReason: end_turn`;
   4. stdout agenta zawiera wyłącznie wiadomości JSON-RPC 2.0 (każda linia to obiekt JSON z "jsonrpc": "2.0").
 
-Użycie:  python scripts/acp_smoke.py [--prompt "Pokaż stan magazynu"] [--timeout 180]
+Agent dostaje tymczasową bazę demo (FOODOPS_DB), więc test niczego nie zmienia w var/foodops.db.
+Domyślne polecenie („Pokaż procedurę awarii chłodni”) obsługuje kod bez modelu, więc test działa też bez Ollamy.
+Z `--prompt "Przygotuj plan wydań na 12 godzin"` sprawdza całą drogę przez model.
+
+Użycie:  python scripts/acp_smoke.py [--prompt "..."] [--timeout 180]
 Kod wyjścia 0 = wszystko w porządku, 1 = któryś warunek nie przeszedł (wypisuje który).
 """
 from __future__ import annotations
@@ -16,6 +20,7 @@ import argparse
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -76,6 +81,13 @@ def stdout_problems(lines: list[bytes]) -> list[str]:
     return problems
 
 
+def demo_env(directory: str) -> dict[str, str]:
+    db = Path(directory) / "foodops.db"
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "reset_demo.py")], check=True, capture_output=True,
+                   env={**os.environ, "FOODOPS_DB": str(db)})
+    return {"FOODOPS_DB": str(db), "FOODOPS_NOW": "2026-12-05T14:32:00"}
+
+
 async def run(prompt: str, timeout: float) -> list[str]:
     """Zwraca listę niespełnionych warunków (pusta = sukces)."""
     failures: list[str] = []
@@ -83,7 +95,8 @@ async def run(prompt: str, timeout: float) -> list[str]:
     lines: list[bytes] = []
     command, args = launch_command()
     with tempfile.TemporaryDirectory() as cwd:  # IDE startuje agenta z katalogu projektu użytkownika, nie naszego
-        async with acp.spawn_stdio_transport(command, *args, cwd=cwd) as (reader, writer, proc):
+        env = demo_env(cwd)
+        async with acp.spawn_stdio_transport(command, *args, cwd=cwd, env=env) as (reader, writer, proc):
             tee = asyncio.StreamReader(limit=2 ** 24)
             pump = asyncio.create_task(_tee(reader, tee, lines))
             conn = acp.connect_to_agent(client, writer, tee)
@@ -128,7 +141,7 @@ def main() -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--prompt", default="Pokaż stan magazynu")
+    ap.add_argument("--prompt", default="Pokaż procedurę awarii chłodni")
     ap.add_argument("--timeout", type=float, default=180.0, help="sekundy na odpowiedź (pierwszy start modelu trwa)")
     a = ap.parse_args()
     if not LAUNCHER.exists():

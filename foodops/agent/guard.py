@@ -94,8 +94,14 @@ _STATE_WORDS = re.compile(r"\bile\s+(mamy|jest|zostal|litr|kg|sztuk|opak|porcj)|
                           r"zostal[oa]?\b|pokaz|\bplan\w*|wersj|dostepn\w*\s+po|temperatura\s+(jest|teraz)|teraz\b")
 
 
+# Prośba o pokazanie procedury („Pokaż procedurę awarii chłodni”, T10): też cytat z kodu.
+_SHOW_PROCEDURE = re.compile(r"^\s*(pokaz|wyswietl|otworz|znajdz|zacytuj|przeczytaj|podaj)\w*\s+(mi\s+)?(\S+\s+)?procedur")
+
+
 def is_procedure_question(prompt: str) -> bool:
     t = norm(prompt)
+    if _SHOW_PROCEDURE.search(t):
+        return True
     question = "?" in t or bool(_QUESTION_START.search(t))
     return question and bool(_RULE_WORDS.search(t)) and not _STATE_WORDS.search(t)
 
