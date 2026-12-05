@@ -1,0 +1,10 @@
+# Python 3.12 (działa 3.11–3.13). Instalacja: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Licencje: wszystkie permisywne (Apache-2.0 / MIT / BSD). Nowa paczka tylko po ogłoszeniu zespołowi.
+agent-client-protocol==1.1.0   # ACP po stdio (Apache-2.0) – API zmienia się między wersjami, nie podnosimy bez testu
+ollama==0.6.5                  # klient lokalnego modelu (MIT)
+pydantic==2.14.4               # kontrakt danych i walidacja argumentów narzędzi (MIT)
+pyyaml==6.0.4                  # reguły produktów i scenariusz demo (MIT)
+pypdf==7.2.0                   # PDF -> tekst z markerami stron (BSD); NIE PyMuPDF (AGPL)
+streamlit==1.68.0              # panel farmaceuty i centrali (Apache-2.0)
+python-dotenv==1.2.4           # konfiguracja z .env (BSD)
+pytest==9.2.0                  # testy (MIT)

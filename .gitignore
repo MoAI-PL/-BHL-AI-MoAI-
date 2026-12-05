@@ -1,10 +1,20 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
+# Stan lokalny (bazy, logi, kopie zapasowe)
 var/
-.env
 *.db
+*.db-wal
+*.db-shm
+# Sekrety
+.env
+# Generowane
+reports/*.md
+# System / IDE
 .DS_Store
-
+.idea/
+.vscode/
 # Źródła z prawami autorskimi producenta: tylko kopia lokalna (patrz data/sources.yaml, in_repo: false)
 data/sources/liebherr-*.pdf
