@@ -21,7 +21,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T04 | ★ | 🔍 | Procedury lokalne | ✅ gotowe | @bianka-git | — | #82 |
 | T05 | ★ | 🔍 | Dane demo | ✅ gotowe | @kamil2143 | — | #83 |
 | T06 | P0 | 🔍 | Złote przypadki testowe | 🔨 w toku | @kamil2143 | — | #84 |
-| T07 | P0 | 🔍 | Pytania do mentorów | 🔨 w toku | @bianka-git | — | #85 |
+| T07 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #85 |
 | T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🔨 w toku | @NadiaKlimek | — | #86 |
 | T09 | ★ | 🛠️ | Automatyczny test ACP | ⏳ czeka | — | T08 | #87 |
 | T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09 | #88 |
@@ -36,7 +36,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T19 | ★ | 🧭 | Pętla agenta | ✅ gotowe | @NadiaKlimek | — | #97 |
 | T20 | ★ | 🧭 | Strażnik liczb i źródeł | ✅ gotowe | @kamil2143 | — | #98 |
 | T21 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T06, T16 | #99 |
-| T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | 🟢 do wzięcia | — | — | #100 |
+| T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | 🔨 w toku | @bianka-git | — | #100 |
 | T23 | ★ | 🧠 | Raport planu | ⏳ czeka | — | T16 | #101 |
 | T24 | ★ | 🔍 | Test offline end-to-end | ⏳ czeka | — | T10, T11, T23 | #102 |
 | T25 | ★ | 🔍 | Testy akceptacyjne | ⏳ czeka | — | T16, T23 | #103 |
