@@ -18,12 +18,12 @@ def demo(tmp_path):
         "zones.csv": "zone_id,type\nZ,sucha\nX,sucha\n",
         "locations.csv": "location_id,zone_id,rack\nL,Z,R1\n",
         "lots.csv": "lot_id,product_id,qty,unit,best_before,location_id,zone_id\nA,P,8,kg,2027-01-01,L,Z\n",
-        "routes.csv": "route_id,from,to,distance_km,drive_min,valid_as_of\n",
+        "routes.csv": "route_id,from,to,distance_km,drive_min,valid_as_of\nTR,Magazyn,Odbiorca,12,25,2026-12-05\n",
         "recipients.yaml": "- {recipient_id: R, name: DEMO, priority: 1, route_id: BRAK}\n",
         "reservations.csv": "reservation_id,lot_id,qty,for_recipient_id\nRE,A,3,R\n",
         "temperatures.csv": "zone_id,ts,temp_c,source\nZ,2026-12-05T13:45:00,10,czujnik\nX,2026-12-05T13:45:00,12,czujnik\n",
-        "requests.yaml": "[]\n",
-        "vehicles.yaml": "[]\n",
+        "requests.yaml": "- {request_id: Q, recipient_id: R, product_id: P, qty: 2, unit: kg, priority: 1, due: 2026-12-05T16:00:00, created_at: 2026-12-05T13:00:00, idempotency_key: DEMO-Q}\n",
+        "vehicles.yaml": "- {vehicle_id: V, refrigerated: true, available_from: 2026-12-05T13:00:00, available_to: 2026-12-05T18:00:00}\n",
     }
     for name, value in files.items():
         (tmp_path / name).write_text(value, encoding="utf-8")
@@ -46,11 +46,15 @@ def test_reset_script_and_filtered_inventory(demo, monkeypatch):
     assert [row.zone_id for row in result.measurements] == ["Z"]
     assert get_inventory(zone_id="X").lots == []
     assert get_inventory().measurements == []
+    reset_demo(demo, db)
     with sqlite3.connect(db) as connection:
         assert connection.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert connection.execute('SELECT "from" FROM routes').fetchall() == [("Magazyn",)]
+        assert connection.execute("SELECT idempotency_key FROM requests").fetchall() == [("DEMO-Q",)]
+        assert connection.execute("SELECT refrigerated, capacity_kg FROM vehicles").fetchall() == [(1, None)]
 
 
-@pytest.mark.parametrize("bad_value", ["błąd", "9"])
+@pytest.mark.parametrize("bad_value", ["błąd", "9", "inf"])
 def test_failed_reset_preserves_previous_export(demo, monkeypatch, bad_value):
     db = demo / "foodops.db"
     monkeypatch.setenv("FOODOPS_DB", str(db))

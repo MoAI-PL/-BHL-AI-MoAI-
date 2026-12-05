@@ -1,6 +1,7 @@
 """Walidacja i import fikcyjnego eksportu WMS."""
 import csv
 from datetime import datetime
+from math import isfinite
 from pathlib import Path
 import sqlite3
 from typing import Literal
@@ -43,6 +44,8 @@ def validate(model, row, location):
         for field, value in record:
             if isinstance(value, datetime) and value.utcoffset() is not None:
                 raise ValueError(f"{field}: podaj czas lokalny bez strefy")
+            if isinstance(value, float) and not isfinite(value):
+                raise ValueError(f"{field}: podaj skończoną liczbę")
         return record.model_dump(mode="json", by_alias=True)
     except ValidationError as error:
         details = "; ".join(
@@ -68,7 +71,7 @@ def records(path: Path, model):
                     location = f"{path.name}, wiersz {reader.line_num}"
                     if None in row or None in row.values():
                         raise ImportError(f"{location}: liczba kolumn nie zgadza się z nagłówkiem")
-                    values = {key: value for key, value in row.items() if value != ""}
+                    values = {key: value.strip() for key, value in row.items() if value.strip()}
                     yield location, validate(model, values, location)
             else:
                 rows = yaml.safe_load(stream)
