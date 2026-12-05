@@ -1,0 +1,31 @@
+product_id,name,group,unit,unit_mass_kg,portions_per_unit,storage_temp_min_c,storage_temp_max_c,transport_requirement
+P-MAK-500,makaron świderki 500 g,sucha,op.,0.5,5,5,25,ambient
+P-RYZ-1KG,ryż biały 1 kg,sucha,op.,1.0,10,5,25,ambient
+P-KAS-1KG,kasza gryczana 1 kg,sucha,op.,1.0,10,5,25,ambient
+P-PLA-500,płatki owsiane 500 g,sucha,op.,0.5,10,5,25,ambient
+P-SUC-200,sucharki 200 g,sucha,op.,0.2,4,5,25,ambient
+P-KMI-300,konserwa mięsna 300 g,sucha,szt.,0.33,2,0,25,ambient
+P-KRY-170,konserwa rybna 170 g,sucha,szt.,0.19,1,0,25,ambient
+P-FAS-400,fasola w puszce 400 g,sucha,szt.,0.45,2,0,25,ambient
+P-ZUP-65,zupa instant 65 g,sucha,szt.,0.07,1,5,25,ambient
+P-MKA-1KG,mąka pszenna 1 kg,sucha,op.,1.0,,5,25,ambient
+P-CUK-1KG,cukier biały 1 kg,sucha,op.,1.0,,5,25,ambient
+P-OLE-1L,olej rzepakowy 1 l,sucha,l,0.92,,5,25,ambient
+P-WOD-6X15,"woda mineralna 6 × 1,5 l (zgrzewka)",sucha,op.,9.2,,0,25,ambient
+P-HER-100,herbata ekspresowa 100 torebek,sucha,op.,0.2,,5,25,ambient
+P-JOG-400,jogurt naturalny 400 g,chlodzona,op.,0.42,2,0,4,chilled
+P-SER-1KG,ser żółty 1 kg,chlodzona,op.,1.0,10,0,4,chilled
+P-MLE-2,mleko 2% 1 l,chlodzona,l,1.03,4,0,4,chilled
+P-TWA-250,twaróg półtłusty 250 g,chlodzona,op.,0.26,2,0,4,chilled
+P-MAS-200,masło 200 g,chlodzona,op.,0.2,,0,4,chilled
+P-KEF-400,kefir 400 g,chlodzona,op.,0.42,2,0,4,chilled
+P-WED-KG,szynka gotowana,chlodzona,kg,1.0,10,0,4,chilled
+P-KIE-KG,kiełbasa zwyczajna,chlodzona,kg,1.0,8,0,4,chilled
+P-JAJ-10,jaja kurze 10 szt.,chlodzona,op.,0.65,5,2,8,chilled
+P-SMI-400,śmietana 18% 400 g,chlodzona,op.,0.42,,0,4,chilled
+P-SOK-1L,sok jabłkowy tłoczony 1 l,chlodzona,l,1.05,4,0,4,chilled
+P-PIE-1KG,pierogi ruskie mrożone 1 kg,mrozona,op.,1.0,4,-30,-18,frozen
+P-WAR-450,mieszanka warzywna mrożona 450 g,mrozona,op.,0.45,3,-30,-18,frozen
+P-RYB-1KG,filet z mintaja mrożony 1 kg,mrozona,op.,1.0,5,-30,-18,frozen
+P-FRY-2500,"frytki mrożone 2,5 kg",mrozona,op.,2.5,10,-30,-18,frozen
+P-KUR-1KG,filet z kurczaka mrożony 1 kg,mrozona,op.,1.0,5,-30,-18,frozen

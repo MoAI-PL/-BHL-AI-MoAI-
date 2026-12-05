@@ -25,6 +25,10 @@ Każde założenie w kodzie oznaczamy komentarzem `# ZAŁOŻENIE:` i dopisujemy 
 | 7 | **Rozstrzygnięte:** kolejność liczymy z `Request.priority`. Przy zapisie jest to priorytet odbiorcy z wykazu; argument `priority` w `record_request` podnosi go tylko na wyraźne polecenie kierownika zmiany (np. pilne zgłoszenie szpitala), z adnotacją w `source_note` | `engine/allocation.py`, `engine/events.py` | dwa pola priorytetu w kontrakcie | Nadia |
 | 8 | Kontrakt nie ma anulowania zgłoszeń ani przywracania strefy i dopuszczania partii; procedury kierują te decyzje do kierownika i osoby ds. jakości, poza systemem planowania | `PRC-CH-001` §5.4, §7.1, `PRC-ZG-001` §4.3 | brak takich narzędzi w 6.5 | Bianka (T04) |
 | 9 | Pomiary poza zakresem (`PRC-CH-001` §4.4): liczy się **ostatni** pomiar strefy przed czasem planu | `engine/availability.py` | procedura mówi „zapisane pomiary” bez wskazania którego | Nadia |
+| 10 | Do zgłoszeń w porcjach z grupy liczą się tylko produkty z wypełnionym `portions_per_unit`; produkty bez porcji (mąka, cukier, olej, woda, herbata, masło, śmietana) wydajemy tylko na zgłoszenia z `product_id` | `engine/allocation.py`, `data/demo/products.csv` | nie da się ich przeliczyć na porcje bez zgadywania | Kamil (T05) |
+| 11 | Partia przeterminowana może mieć w eksporcie status `available` (WMS jej nie oznaczył); silnik wyklucza ją po dacie `best_before` (`PRZETERMINOWANA`) | `engine/availability.py`, `data/demo/lots.csv` (`L-KRY-0101`) | 8.1 każe wykluczać po terminie, nie po statusie | Kamil (T05) |
+| 12 | Awarii CH-02 nie ma w eksporcie (strefa `operational: true`, ostatni pomiar 3,9 °C w zakresie); awarię wprowadza operatorka zdarzeniem `zone_failure` w poleceniu 1, więc plan bazowy wydaje partie z CH-02 | `data/demo/zones.csv`, `temperatures.csv` | kryterium odbioru 3: partie z CH-02 mają zniknąć z wydań dopiero po awarii | Kamil (T05) |
+| 13 | Trasy w wykazie: `from` = `MAG-PN` (magazyn), `to` = `recipient_id`; odbiorca wskazuje trasę przez `route_id` | `data/demo/routes.csv`, `recipients.yaml` | kontrakt nie ustala identyfikatora magazynu | Kamil (T05) |
 
 ## Założenia w kodzie
 

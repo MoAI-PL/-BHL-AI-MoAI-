@@ -1,0 +1,22 @@
+# DEMO: fikcyjni odbiorcy. Priorytet 1 = najwyższy (PRC-ZG-001 §5).
+# R-SZK celowo nie ma trasy w lokalnym wykazie (route_id: null) => kurs „nie potwierdzono”, BRAK_TRASY.
+- recipient_id: R-SZP
+  name: Szpital Miejski (DEMO)
+  priority: 1
+  route_id: RT-SZP
+- recipient_id: R-DPS
+  name: DPS „Pod Lipami” (DEMO)
+  priority: 2
+  route_id: RT-DPS
+- recipient_id: R-SZK
+  name: Szkoła Podstawowa nr 3 – punkt pomocy (DEMO)
+  priority: 3
+  route_id: null
+- recipient_id: R-BANK
+  name: Bank Żywności „Północ” (DEMO)
+  priority: 3
+  route_id: RT-BANK
+- recipient_id: R-SKL
+  name: Sklep „Pod Kasztanem” (DEMO)
+  priority: 4
+  route_id: RT-SKL
