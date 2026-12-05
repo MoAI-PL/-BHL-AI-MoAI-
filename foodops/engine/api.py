@@ -119,7 +119,9 @@ def get_inventory(
 
 def search_procedures(query: str, procedure_id: Optional[str] = None) -> list[ProcedureHit]:
     """Fragmenty procedur (FTS5) z ID, wersją, sekcją, ścieżką i linią. Bez zmian stanu. Właściciel: T17."""
-    raise NotImplementedYet("search_procedures", "T17")
+    from foodops.kb.procedures import search_procedures as _search
+
+    return _search(query, procedure_id)
 
 
 # ------------------------------------------------------------ zapis zdarzeń i zgłoszeń
@@ -165,7 +167,8 @@ def compute_plan(horizon_h: float = 12) -> PlanVersion:
 
     Nic nie zapisuje. Ustawia `draft_id` (np. skrót treści planu), po którym agent zapisuje projekt. Plan z naruszeniami ma niepuste `violations`. Właściciel: T15 (walidacja: T16).
     """
-    raise NotImplementedYet("compute_plan", "T15")
+    from foodops.engine.allocation import build_plan
+    return build_plan(horizon_h, now())
 
 
 # ------------------------------------------------------------ zapis i porównanie

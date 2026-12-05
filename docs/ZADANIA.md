@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **21** · ✅ gotowe: **5** · 🔨 w toku: **2** · 🟢 do wzięcia: **8**
+⏳ czeka: **20** · ✅ gotowe: **9** · 🔨 w toku: **2** · 🟢 do wzięcia: **6**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -17,24 +17,24 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 |---|---|---|---|---|---|---|---|
 | T01 | ★ | 🧭 | Repo i zasady | ✅ gotowe | @NadiaKlimek | — | #1 |
 | T02 | ★ | 🧭 | Kontrakt w kodzie | ✅ gotowe | @NadiaKlimek | — | #80 |
-| T03 | ★ | 🧭 | Model lokalny | 🟢 do wzięcia | — | — | #81 |
+| T03 | ★ | 🧭 | Model lokalny | 🔨 w toku | @kamil2143 | — | #81 |
 | T04 | ★ | 🔍 | Procedury lokalne | ✅ gotowe | @bianka-git | — | #82 |
 | T05 | ★ | 🔍 | Dane demo | ✅ gotowe | @kamil2143 | — | #83 |
 | T06 | P0 | 🔍 | Złote przypadki testowe | 🟢 do wzięcia | — | — | #84 |
 | T07 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #85 |
 | T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🟢 do wzięcia | — | — | #86 |
 | T09 | ★ | 🛠️ | Automatyczny test ACP | ⏳ czeka | — | T08 | #87 |
-| T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09, T17, T19 | #88 |
+| T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09 | #88 |
 | T11 | ★ | 🛠️ | CLI | 🟢 do wzięcia | — | — | #89 |
 | T12 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T10, T16 | #90 |
 | T13 | ★ | 🧠 | Baza i import | ✅ gotowe | @tatarinio | — | #91 |
-| T14 | ★ | 🧠 | Dostępność partii | 🟢 do wzięcia | — | — | #92 |
-| T15 | ★ | 🧠 | Przydział i transport | ⏳ czeka | — | T14 | #93 |
-| T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T15, T18 | #94 |
-| T17 | ★ | 🧭 | Wyszukiwanie w procedurach | 🔨 w toku | @bianka-git | — | #95 |
-| T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | 🟢 do wzięcia | — | — | #96 |
-| T19 | ★ | 🧭 | Pętla agenta | 🔨 w toku | @NadiaKlimek | — | #97 |
-| T20 | ★ | 🧭 | Strażnik liczb i źródeł | ⏳ czeka | — | T19 | #98 |
+| T14 | ★ | 🧠 | Dostępność partii | ✅ gotowe | @tatarinio | — | #92 |
+| T15 | ★ | 🧠 | Przydział i transport | ✅ gotowe | @tatarinio | — | #93 |
+| T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T18 | #94 |
+| T17 | ★ | 🧭 | Wyszukiwanie w procedurach | ✅ gotowe | @bianka-git | — | #95 |
+| T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | 🔨 w toku | @bianka-git | — | #96 |
+| T19 | ★ | 🧭 | Pętla agenta | ✅ gotowe | @NadiaKlimek | — | #97 |
+| T20 | ★ | 🧭 | Strażnik liczb i źródeł | 🟢 do wzięcia | — | — | #98 |
 | T21 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T06, T16, T20 | #99 |
 | T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ⏳ czeka | — | T18 | #100 |
 | T23 | ★ | 🧠 | Raport planu | ⏳ czeka | — | T16 | #101 |
@@ -45,12 +45,13 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T28 | ★ | 🔍 | `docs/DEMO.md` i nagranie zapasowe | ⏳ czeka | — | T24, T25 | #106 |
 | T29 | ★ | 🧭 | Prezentacja (maks. 8 slajdów, PDF) | ⏳ czeka | — | T21, T28 | #107 |
 | T30 | P0 | 🧭 | Próba pitchu ×3 z zegarkiem | ⏳ czeka | — | T29 | #109 |
-| T31 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (25 otwarte) | #110 |
-| T32 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (25 otwarte) | #111 |
-| T33 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (25 otwarte) | #112 |
-| T34 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (28 otwarte) | #113 |
-| T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (28 otwarte) | #114 |
-| T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (28 otwarte) | #115 |
+| T31 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (22 otwarte) | #110 |
+| T32 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (22 otwarte) | #111 |
+| T33 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (22 otwarte) | #112 |
+| T34 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (25 otwarte) | #113 |
+| T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (25 otwarte) | #114 |
+| T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (25 otwarte) | #115 |
+| T37 | P0 | 🧭 | Ponowne sprawdzenie pętli agenta na pełnym silniku | ⏳ czeka | — | T16, T18 | #129 |
 <!-- TABLICA:END -->
 
 ## Drzemki i przerwy (zawsze ≥ 2 osoby przytomne)

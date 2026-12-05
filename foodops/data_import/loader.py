@@ -85,6 +85,10 @@ def records(path: Path, model):
 
 
 def insert(db, table, row, location):
+    if table == "lots":
+        product = db.execute("SELECT unit FROM products WHERE product_id = ?", (row["product_id"],)).fetchone()
+        if product and product["unit"] != row["unit"]:
+            raise ImportError(f"{location}: jednostka partii różni się od jednostki produktu")
     columns = ", ".join(f'"{key}"' for key in row)
     placeholders = ", ".join("?" for _ in row)
     try:
