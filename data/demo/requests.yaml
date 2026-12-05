@@ -1,0 +1,113 @@
+# DEMO: zgłoszenia odbiorców przyjęte przed utratą łączności (z eksportu WMS).
+# priority = priorytet odbiorcy z wykazu (docs/ZALOZENIA.md, założenie 7).
+# Zgłoszenie ma product_id ALBO product_group (porcje z grupy, PRC-WY-001 §3.3).
+- request_id: Z-001
+  recipient_id: R-SZP
+  product_id: P-JOG-400
+  qty: 40
+  unit: op.
+  priority: 1
+  due: 2026-12-05T18:00:00
+  created_at: 2026-12-05T11:20:00
+  idempotency_key: wms-Z-001
+  source_note: zamówienie stałe – kuchnia szpitalna
+- request_id: Z-002
+  recipient_id: R-SZP
+  product_id: P-SER-1KG
+  qty: 10
+  unit: op.
+  priority: 1
+  due: 2026-12-05T18:00:00
+  created_at: 2026-12-05T11:20:00
+  idempotency_key: wms-Z-002
+  source_note: zamówienie stałe – kuchnia szpitalna
+- request_id: Z-003
+  recipient_id: R-SZP
+  product_id: P-TWA-250
+  qty: 20
+  unit: op.
+  priority: 1
+  due: 2026-12-05T18:00:00
+  created_at: 2026-12-05T11:22:00
+  idempotency_key: wms-Z-003
+  source_note: zamówienie stałe – kuchnia szpitalna
+- request_id: Z-004
+  recipient_id: R-DPS
+  product_id: P-MLE-2
+  qty: 30
+  unit: l
+  priority: 2
+  due: 2026-12-05T19:00:00
+  created_at: 2026-12-05T11:40:00
+  idempotency_key: wms-Z-004
+  source_note: kolacja i śniadanie dla mieszkańców
+- request_id: Z-005
+  recipient_id: R-DPS
+  product_id: P-KEF-400
+  qty: 12
+  unit: op.
+  priority: 2
+  due: 2026-12-05T19:00:00
+  created_at: 2026-12-05T11:41:00
+  idempotency_key: wms-Z-005
+  source_note: kolacja dla mieszkańców
+- request_id: Z-006
+  recipient_id: R-DPS
+  product_id: P-PIE-1KG
+  qty: 10
+  unit: op.
+  priority: 2
+  due: 2026-12-05T20:00:00
+  created_at: 2026-12-05T11:45:00
+  idempotency_key: wms-Z-006
+  source_note: obiad na 6.12
+- request_id: Z-007
+  recipient_id: R-SZK
+  product_group: sucha
+  qty: 120
+  unit: porcje
+  priority: 3
+  due: 2026-12-05T19:30:00
+  created_at: 2026-12-05T12:05:00
+  idempotency_key: wms-Z-007
+  source_note: punkt pomocy po burzy – posiłki dla mieszkańców bez prądu
+- request_id: Z-008
+  recipient_id: R-BANK
+  product_group: sucha
+  qty: 200
+  unit: porcje
+  priority: 3
+  due: 2026-12-05T21:00:00
+  created_at: 2026-12-05T12:30:00
+  idempotency_key: wms-Z-008
+  source_note: paczki dla rodzin – dystrybucja jutro rano
+- request_id: Z-009
+  recipient_id: R-BANK
+  product_id: P-WOD-6X15
+  qty: 150
+  unit: op.
+  priority: 3
+  due: 2026-12-05T21:00:00
+  created_at: 2026-12-05T12:31:00
+  idempotency_key: wms-Z-009
+  source_note: woda pitna – w części osiedli nie działa wodociąg
+- request_id: Z-010
+  recipient_id: R-SKL
+  product_id: P-RYB-1KG
+  qty: 10
+  unit: op.
+  priority: 4
+  due: 2026-12-05T22:00:00
+  created_at: 2026-12-05T13:10:00
+  idempotency_key: wms-Z-010
+  source_note: zamówienie tygodniowe
+- request_id: Z-011
+  recipient_id: R-SKL
+  product_id: P-WAR-450
+  qty: 20
+  unit: op.
+  priority: 4
+  due: 2026-12-05T22:00:00
+  created_at: 2026-12-05T13:10:00
+  idempotency_key: wms-Z-011
+  source_note: zamówienie tygodniowe
