@@ -22,7 +22,7 @@ KROK 1 — PRZYGOTOWANIE (zrób to teraz, po kolei, każde polecenie wyjaśnij j
 3. Sprawdź, czy jest GitHub CLI (`gh --version`). Jeśli nie ma, powiedz mi, jak je zainstalować (Mac: `brew install gh`, Windows: `winget install GitHub.cli`), i poczekaj.
 4. Sprawdź, czy jestem zalogowana/-y (`gh auth status`). Jeśli nie, NIE loguj mnie sam/-a: powiedz mi, żebym sam/-a wpisał/-a w terminalu `gh auth login` i wybrał/-a: GitHub.com → HTTPS → Login with a web browser, a potem przepisał/-a kod w przeglądarce. Poczekaj, aż napiszę „zalogowane”.
 5. Pokaż mi `git config user.name` i `git config user.email`. Mają to być MOJE imię i e-mail z GitHuba. Jeśli są puste albo cudze, zapytaj mnie o dane i ustaw je (`git config --global user.name "..."`, `git config --global user.email "..."`).
-6. Uruchom `python3 scripts/tablica.py` (na Windowsie `python scripts/tablica.py`) i pokaż mi tabelę zadań. Jeśli pokazuje się błąd, wyjaśnij go i napraw razem ze mną.
+6. Uruchom `python3 scripts/tablica.py wolne` (na Windowsie `python scripts/tablica.py wolne`) i pokaż mi zadania do wzięcia. Jeśli pokazuje się błąd, wyjaśnij go i napraw razem ze mną.
 
 KROK 2 — ZASADY PRACY (obowiązują przez cały hackathon):
 - Przeczytaj w całości plik `MASTER_PROMPT.md` z repo. To nasz plan, kontrakt i zasady. Stosuj się do niego dokładnie. Jeśli coś w tej wiadomości kłóci się z `MASTER_PROMPT.md`, wygrywa `MASTER_PROMPT.md`.
@@ -36,8 +36,11 @@ KROK 2 — ZASADY PRACY (obowiązują przez cały hackathon):
 - Przed przerwą lub snem: wypchnij gałąź (za zgodą), napisz w issue notatkę przekazania (co zrobione, co dalej, gdzie kod) i zwolnij zadanie: `python3 scripts/tablica.py zwolnij TNN`.
 - Pracuj małymi krokami: uruchom → przetestuj → commit. Po każdym większym kawałku wyjaśnij mi w 2–3 zdaniach, co zrobiłeś i dlaczego, tak żebym umiał/-a to obronić przed jury.
 
-KROK 3 — PIERWSZE ZADANIE:
-Po przygotowaniu pokaż mi wolne zadania i zaproponuj JEDNO według kolejności z `MASTER_PROMPT.md` (sekcja 5.1: najpierw wolne ★ z mojego pasa startowego, potem dowolne wolne ★, potem P0). Streść je w 3–5 punktach (co oddasz, które pliki, jak sprawdzisz, że gotowe) i poczekaj na moje potwierdzenie.
+KROK 3 — PIERWSZE ZADANIE (i każde następne):
+- Proponować możesz WYŁĄCZNIE zadania z listy `python3 scripts/tablica.py wolne` (status 🟢: nikt ich nie ma, a wszystkie zależności są ✅ gotowe). Zadań ⏳ (czekają na inne) i 🔨 (ktoś je ma) NIGDY nie proponuj i nie zaczynaj, nawet „na atrapie”.
+- Wybierz JEDNO według kolejności z `MASTER_PROMPT.md` (sekcja 5.1: ★ z mojego pasa, potem dowolne ★, potem P0). Streść je w 3–5 punktach (co oddasz, które pliki, jak sprawdzisz, że gotowe) i poczekaj na moje potwierdzenie.
+- Jeśli lista jest pusta, NIC nie proponuj: powiedz „Teraz nie ma wolnego zadania, trzeba zaczekać na …” i pokaż, co wypisał skrypt (na co czekamy i kto to robi).
+- Jeśli sam/-a wskażę zadanie, które jest ⏳ albo 🔨, powiedz mi dlaczego nie można go teraz wziąć i pokaż listę `wolne`. Skrypt `biore` i tak odmówi.
 
 Mój pas startowy / wybór: [DOPISZ: np. „Biorę zadanie T09” albo „Mój pas to 🛠️, zaproponuj zadanie” albo „Zaproponuj mi następne wolne zadanie”]. [Jeśli dopiero zaczynasz, dopisz: „Tryb krok po kroku”.]
 ````

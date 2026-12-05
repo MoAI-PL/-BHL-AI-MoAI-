@@ -6,6 +6,8 @@ Użycie (z katalogu repo, wymaga zalogowanego `gh`):
   python scripts/tablica.py biore T11       # zajmij zadanie: przypisanie do Ciebie + etykieta „w toku”
   python scripts/tablica.py przeglad T11    # oznacz „do przeglądu” (PR otwarty)
   python scripts/tablica.py zwolnij T11     # oddaj zadanie (np. przed snem, gdy ktoś ma przejąć)
+  python scripts/tablica.py wolne [🛠️]      # TYLKO zadania do wzięcia (🟢); pusto = trzeba czekać
+  python scripts/tablica.py synchronizuj    # przepisz „Zależy od” w issues z MASTER_PROMPT.md
   python scripts/tablica.py odswiez         # przepisz przypięte issue „📋 Tablica zadań” (robi to też GitHub Action)
   python scripts/tablica.py plik            # wpisz tabelę do docs/ZADANIA.md (robi to też GitHub Action)
   python scripts/tablica.py utworz          # jednorazowo: etykiety + issues z MASTER_PROMPT.md i docs/ZADANIA.md
@@ -64,7 +66,24 @@ def deps_of(body):
     return sorted(set(out))
 
 
-def status(issue):
+def prio_of(issue):
+    labels = {l["name"] for l in issue["labels"]}
+    return "★" if "★ krytyczne" in labels else next((p for p in ("P0", "P1", "P2") if p in labels), "P0")
+
+
+def blockers(issue, ts):
+    """Co blokuje zadanie: niegotowe zależności + bramka priorytetów (P1 po ★ i P0, P2 po P1)."""
+    by_id = {task_id(i): i for i in ts}
+    out = [d for d in deps_of(issue["body"]) if d in by_id and by_id[d]["state"] != "CLOSED"]
+    pr = prio_of(issue)
+    need = {"P1": ("★", "P0"), "P2": ("★", "P0", "P1")}.get(pr, ())
+    open_gate = [task_id(i) for i in ts if prio_of(i) in need and i["state"] != "CLOSED"]
+    if open_gate:
+        out.append(f"wszystkie {'/'.join(need)} ({len(open_gate)} otwarte)")
+    return out
+
+
+def status(issue, ts=None):
     labels = {l["name"] for l in issue["labels"]}
     if issue["state"] == "CLOSED":
         return "✅ gotowe"
@@ -72,7 +91,9 @@ def status(issue):
         return "👀 do przeglądu"
     if issue["assignees"] or "w toku" in labels:
         return "🔨 w toku"
-    return "⬜ wolne"
+    if ts is not None and blockers(issue, ts):
+        return "⏳ czeka"
+    return "🟢 do wzięcia"
 
 
 def render(issues, with_time=True):
@@ -80,14 +101,14 @@ def render(issues, with_time=True):
     by_id = {task_id(i): i for i in ts}
     rows, counts = [], {}
     for i in ts:
-        st = status(i)
+        st = status(i, ts)
         counts[st] = counts.get(st, 0) + 1
         labels = {l["name"] for l in i["labels"]}
         lane = next((k for k, v in LANES.items() if v in labels), "")
-        prio = "★" if "★ krytyczne" in labels else next((p for p in ("P0", "P1", "P2") if p in labels), "")
+        prio = prio_of(i)
         who = ", ".join("@" + a["login"] for a in i["assignees"]) or "—"
-        waiting = [d for d in deps_of(i["body"]) if d in by_id and by_id[d]["state"] != "CLOSED"]
-        wait = ", ".join(waiting) if (waiting and st != "✅ gotowe") else "—"
+        waiting = blockers(i, ts) if st in ("⏳ czeka",) else []
+        wait = ", ".join(waiting) or "—"
         name = TASK_RE.sub("", i["title"])
         rows.append(f"| {task_id(i)} | {prio} | {lane} | {name} | {st} | {who} | {wait} | #{i['number']} |")
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1))).strftime("%d.%m %H:%M")
@@ -99,10 +120,11 @@ def render(issues, with_time=True):
         "",
         summary,
         "",
-        "**Biorę zadanie:** `python scripts/tablica.py biore T11` · **PR otwarty:** `python scripts/tablica.py przeglad T11` · "
-        "**Oddaję:** `python scripts/tablica.py zwolnij T11` · **Gotowe:** PR z `Closes #<nr>` zamyka issue przy scaleniu.",
+        "**Biorę zadanie:** `python3 scripts/tablica.py biore T11` · **Oddaję:** `python3 scripts/tablica.py zwolnij T11` · "
+        "**Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.",
         "",
-        "„Czeka na” = zależności jeszcze niegotowe. Można zacząć na atrapie zgodnej z kontraktem (MASTER_PROMPT.md, 5.1).",
+        "**Do wzięcia są tylko zadania 🟢.** ⏳ = czeka na zadania z kolumny „Czeka na” (muszą być ✅), nie zaczynamy go. "
+        "Lista wolnych: `python3 scripts/tablica.py wolne`.",
         "",
         "| ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue |",
         "|---|---|---|---|---|---|---|---|",
@@ -128,7 +150,12 @@ def cmd_biore(tid):
         sys.exit(f"{tid} jest już gotowe (issue zamknięte).")
     others = [a["login"] for a in i["assignees"] if a["login"] != login]
     if others:
-        sys.exit(f"STOP: {tid} jest już zajęte przez @{', @'.join(others)}. Weź inne wolne zadanie.")
+        sys.exit(f"STOP: {tid} jest już zajęte przez @{', @'.join(others)}. Wolne zadania: python3 scripts/tablica.py wolne")
+    ts = tasks(all_issues())
+    blk = blockers(i, ts)
+    if blk:
+        sys.exit(f"STOP: {tid} jeszcze czeka na: {', '.join(blk)}. Tego zadania nie zaczynamy, dopóki zależności nie są ✅.\n"
+                 f"Wolne zadania: python3 scripts/tablica.py wolne")
     n = str(i["number"])
     gh("issue", "edit", n, "-R", REPO, "--add-assignee", "@me", "--add-label", "w toku")
     # Ochrona przed wyścigiem: jeśli w tej samej chwili zajął je ktoś inny, ustępujemy.
@@ -152,6 +179,38 @@ def cmd_zwolnij(tid):
     i = find(tid)
     gh("issue", "edit", str(i["number"]), "-R", REPO, "--remove-assignee", "@me", "--remove-label", "w toku")
     print(f"OK: {tid} zwolnione. Dopisz w issue notatkę przekazania: co zrobione, co dalej, gdzie kod.")
+
+
+ORDER = {"★": 0, "P0": 1, "P1": 2, "P2": 3}
+
+
+def cmd_wolne(lane=None):
+    """Tylko zadania 🟢 (wolne i z gotowymi zależnościami), w kolejności brania. Pusta lista = trzeba czekać."""
+    ts = tasks(all_issues())
+    aliases = {"rdzen": "🧭", "rdzeń": "🧭", "agent": "🧭", "acp": "🛠️", "interfejs": "🛠️", "ui": "🛠️",
+               "silnik": "🧠", "dane": "🔍", "testy": "🔍", "materialy": "🔍", "materiały": "🔍"}
+    mine = aliases.get((lane or "").lower(), lane) if lane else None
+    def lane_of(i):
+        return next((k for k, v in LANES.items() if v in {l["name"] for l in i["labels"]}), "")
+    ready = [i for i in ts if status(i, ts) == "🟢 do wzięcia"]
+    ready.sort(key=lambda i: (0 if mine and lane_of(i) == mine else 1, ORDER[prio_of(i)], task_id(i)))
+    if ready:
+        print("Zadania 🟢 do wzięcia (w kolejności; najpierw Twój pas, jeśli go podałeś):")
+        for i in ready:
+            print(f"  {task_id(i)}  {prio_of(i):2} {lane_of(i)}  {TASK_RE.sub('', i['title'])}  (#{i['number']})")
+        print("\nZajęcie: python3 scripts/tablica.py biore TNN")
+        return
+    print("Teraz NIE MA zadania do wzięcia. Trzeba zaczekać.")
+    waiting = [i for i in ts if status(i, ts) == "⏳ czeka"]
+    def who(d):
+        x = next((t for t in ts if task_id(t) == d), None)
+        if not x:
+            return d
+        w = ", ".join("@" + a["login"] for a in x["assignees"])
+        return f"{d} ({'🔨 ' + w if w else status(x, ts)})"
+    waiting.sort(key=lambda i: (len(blockers(i, ts)), ORDER[prio_of(i)]))
+    for i in waiting[:5]:
+        print(f"  {task_id(i)} {TASK_RE.sub('', i['title'])} – czeka na: {', '.join(who(d) if d.startswith('T') else d for d in blockers(i, ts))}")
 
 
 def cmd_odswiez():
@@ -187,7 +246,7 @@ def parse_prompt():
     """Zadania z MASTER_PROMPT.md (5.3) + krótkie nazwy z docs/ZADANIA.md."""
     short = {}
     for line in (ROOT / "docs" / "ZADANIA.md").read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\| ★?(T\d{2}) \| [^|]+ \| ([^|]+) \|", line)
+        m = re.match(r"^\| (T\d{2}) \| [^|]+ \| [^|]+ \| ([^|]+) \|", line)
         if m:
             short[m.group(1)] = m.group(2).strip()
     out = []
@@ -205,6 +264,19 @@ def parse_prompt():
         out.append(dict(id=tid, lane=lane, prio=prio, desc=desc, dep=dep, time=time, done=done,
                         name=short.get(tid, re.sub(r"\*\*", "", desc)[:60])))
     return out
+
+
+def cmd_synchronizuj():
+    """Przepisuje linię „Zależy od” w każdym issue z MASTER_PROMPT.md (po zmianie zależności w prompcie)."""
+    deps = {t["id"]: t["dep"] for t in parse_prompt()}
+    for i in tasks(all_issues()):
+        tid = task_id(i)
+        if tid not in deps:
+            continue
+        new = re.sub(r"^\*\*Zależy od:\*\* .*$", f"**Zależy od:** {deps[tid]}", i["body"], count=1, flags=re.M)
+        if new != i["body"]:
+            gh("issue", "edit", str(i["number"]), "-R", REPO, "--body-file", "-", stdin=new)
+            print(f"{tid}: Zależy od → {deps[tid]}")
 
 
 def cmd_utworz():
@@ -233,6 +305,10 @@ if __name__ == "__main__":
         print(render(all_issues()))
     elif a[0] in cmds and len(a) == 2:
         cmds[a[0]](a[1])
+    elif a[0] == "wolne":
+        cmd_wolne(a[1] if len(a) > 1 else None)
+    elif a[0] == "synchronizuj":
+        cmd_synchronizuj()
     elif a[0] == "odswiez":
         cmd_odswiez()
     elif a[0] == "plik":
