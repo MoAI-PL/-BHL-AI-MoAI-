@@ -1,8 +1,8 @@
 ---
 id: PRC-ZG-001
 title: Przyjmowanie zgłoszeń offline
-version: "1.0"
-valid_from: 2026-10-01
+version: "1.1"
+valid_from: 2026-12-01
 owner: Kierownik magazynu (DEMO)
 demo: true
 ---
@@ -72,8 +72,11 @@ Priorytet odbiorcy to liczba całkowita; **1 oznacza najwyższy priorytet**. Pri
 
 Obowiązuje priorytet zapisany w wykazie odbiorców; tabela jest wzorcem dla nowych odbiorców.
 
-### 5.3 Kolejność realizacji
-Kolejność realizacji zgłoszeń (priorytet, termin, czas przyjęcia, numer) opisuje `PRC-WY-001` §3.1.
+### 5.3 Priorytet zgłoszenia
+Zgłoszenie otrzymuje przy zapisie priorytet odbiorcy z wykazu. Podnieść priorytet pojedynczego zgłoszenia (np. pilne zapotrzebowanie szpitala) można **tylko na wyraźne polecenie kierownika zmiany**; w notatce zgłoszenia zapisuje się, kto i dlaczego podniósł priorytet.
+
+### 5.4 Kolejność realizacji
+Kolejność realizacji zgłoszeń (priorytet zgłoszenia, termin, czas przyjęcia, numer) opisuje `PRC-WY-001` §3.1.
 
 ## 6. Zapis papierowy w razie awarii laptopa
 
