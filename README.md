@@ -136,7 +136,7 @@ Te same operacje co w Air, ale bez modelu. Działa, nawet gdy Ollama jest wyłą
 
 | Polecenie | Co robi |
 |---|---|
-| `python -m foodops.cli reset` | wczytuje od nowa dane DEMO (wersje planu zaczynają się od v1) |
+| `python -m foodops.cli reset` | wczytuje od nowa dane DEMO (wersje planu zaczynają się od v1); `--source data/magazyny/poludnie` wczytuje inny magazyn |
 | `python -m foodops.cli stan` | stan partii i rezerwacje (`--strefa CH-02`, `--produkt …`, `--pomiary`) |
 | `python -m foodops.cli awaria CH-02` | zapisuje awarię strefy |
 | `python -m foodops.cli zgloszenie R-SZP 80 porcje sucha 2026-12-05T18:00` | zapisuje zgłoszenie odbiorcy |
@@ -147,6 +147,8 @@ Te same operacje co w Air, ale bez modelu. Działa, nawet gdy Ollama jest wyłą
 | `python -m foodops.cli zapytaj "Pokaż stan magazynu"` | to samo co w Air, przez lokalnego agenta (wymaga Ollamy) |
 
 Każda zapisana wersja planu trafia też do `reports/plan_v<N>.md` i `reports/plan_v<N>.json`.
+
+**Nowy magazyn bez programowania:** eksport z dowolnego WMS-a + `meta.yaml` + `mapowanie.yaml` (nazwy plików, kolumn, wartości i formaty dat) w osobnym folderze, potem `reset --source <folder>`. Przykład w obcym formacie: `data/magazyny/poludnie/`. Instrukcja: [`docs/NOWY_MAGAZYN.md`](docs/NOWY_MAGAZYN.md).
 
 ## 5. Kolejność demo
 
@@ -189,9 +191,10 @@ foodops/acp/                most agent ↔ ACP i zgoda operatora
 foodops/cli.py              terminal
 foodops/domain/models.py    model danych (kontrakt)
 data/demo/                  fikcyjny eksport WMS (DEMO)
+data/magazyny/poludnie/     drugi magazyn DEMO w obcym formacie + mapowanie.yaml
 data/procedures/            procedury Markdown z ID i wersją
 scripts/                    reset danych, instalacja ACP, testy ACP i offline, benchmark i ewaluacja modelu
-docs/                       ARCHITEKTURA, ACP, AI, DANE, TESTY, KONTRAKT, ZALOZENIA
+docs/                       ARCHITEKTURA, ACP, AI, DANE, NOWY_MAGAZYN, TESTY, KONTRAKT, ZALOZENIA
 ```
 
 Jak to działa razem (schemat i przepływ jednego polecenia): [`docs/ARCHITEKTURA.md`](docs/ARCHITEKTURA.md).

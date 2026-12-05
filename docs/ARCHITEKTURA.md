@@ -88,12 +88,16 @@ Pomiary modelu, ewaluacja i błędy, które łapie kod: [`AI.md`](AI.md).
 
 - **Wejście:** fikcyjny „ostatni eksport WMS” w `data/demo/` (CSV i YAML): produkty, strefy, lokalizacje, partie,
   rezerwacje, pomiary temperatury, odbiorcy, zgłoszenia, pojazdy, trasy. Opis: [`DANE.md`](DANE.md).
+- **Import z innego WMS-a:** opcjonalny `mapowanie.yaml` w folderze magazynu tłumaczy pliki, kolumny, wartości i daty
+  na nasz format przed walidacją; `meta.yaml` podaje magazyn startowy tras i procedurę awarii chłodni. Przykład:
+  `data/magazyny/poludnie/`.
 - **Baza:** SQLite `var/foodops.db` (poza gitem). `python scripts/reset_demo.py` wczytuje eksport od nowa.
 - **Procedury:** pliki Markdown w `data/procedures/` z ID, wersją i sekcjami; indeks pełnotekstowy FTS5.
 - **Wyjście:** wersje planu w bazie i w `reports/plan_v<N>.md` + `.json`.
 
 ## Jak rozbudować
 
+- **Nowy magazyn:** eksport + `meta.yaml` + `mapowanie.yaml`, bez zmiany kodu: [`NOWY_MAGAZYN.md`](NOWY_MAGAZYN.md).
 - **Nowa procedura:** plik Markdown w `data/procedures/` z ID i wersją. Wyszukiwanie zobaczy ją po `reset_demo.py`.
 - **Nowe narzędzie:** funkcja w `engine/api.py` + schemat argumentów w `agent/tools_spec.py`. Air pokaże je
   automatycznie jako kartę narzędzia.
