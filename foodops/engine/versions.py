@@ -28,6 +28,10 @@ def _entries(plan):
 
 def compare(before, after):
     left, right = _entries(before), _entries(after)
+    shifts = defaultdict(lambda: defaultdict(float))
+    for sign, plan in ((-1, before), (1, after)):
+        for line in plan.picks:
+            shifts[line.lot_id][line.request_id] += sign * line.qty
     exclusions = {e.lot_id: e.reason_text for e in after.exclusions}
     shortages = {s.request_id: s.reason_text for s in after.shortages}
     changes = []
@@ -37,7 +41,12 @@ def compare(before, after):
             continue
         category, ref, *lot = key
         if category == "Przydział":
-            reason = exclusions.get(lot[0]) or shortages.get(ref) or f"Przeliczono przydział dla {ref} według dostępności i kolejności zgłoszeń."
+            moves = shifts[lot[0]]
+            other = sorted(request for request, delta in moves.items() if delta * moves[ref] < 0)
+            reason = exclusions.get(lot[0])
+            if not reason and other:
+                reason = "Zmiana podziału tej partii między zgłoszenia: " + ", ".join(sorted([ref, *other])) + "."
+            reason = reason or shortages.get(ref) or f"Przeliczono przydział dla {ref} według dostępności i kolejności zgłoszeń."
         elif category == "Wstrzymanie":
             reason = exclusions.get(ref, "Zmiana statusu partii w planie.")
         elif category == "Brak":

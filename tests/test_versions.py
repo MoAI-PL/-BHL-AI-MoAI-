@@ -2,7 +2,9 @@ import pytest
 
 from foodops.data_import.loader import reset_demo
 from foodops.db.connection import ROOT
-from foodops.domain.models import EventKind
+from datetime import timedelta
+
+from foodops.domain.models import EventKind, ProductGroup, Unit
 from foodops.engine import api
 
 
@@ -32,6 +34,13 @@ def test_versions_after_failure(database):
     assert any("L-JOG-0405" in c.what and "Awaria" in c.reason for c in result.diff.changes)
     assert all(c.reason and c.before != c.after for c in result.diff.changes)
     assert not api.diff_plans(2, 2).changes
+    request = api.record_request("R-SZP", 80, Unit.PORCJE, api.now() + timedelta(hours=3),
+                                 "pilne-test", product_group=ProductGroup.SUCHA)
+    assert request.saved
+    third = api.save_plan(api.compute_plan())
+    assert third.version == 3
+    assert any(request.record_id in change.what for change in third.diff.changes)
+    assert api.get_inventory().lots == inventory.lots
     reset_demo(ROOT / "data/demo", database)
     with pytest.raises(ValueError, match="Brak zapisanych"):
         api.get_plan()
