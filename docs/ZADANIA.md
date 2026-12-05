@@ -1,8 +1,8 @@
-# Tablica zadań – COLDLINE
+# Tablica zadań – Offline FoodOps
 
-Pasy: 🧭 Rdzeń i agent · 🛠️ ACP i interfejs · 🧠 Silnik · 🔍 Dane, źródła, testy i materiały. Statusy: 🟢 do wzięcia · ⏳ czeka (zależności niegotowe, nie zaczynamy) · 🔨 w toku · ✅ gotowe. Lista zadań do wzięcia: `python3 scripts/tablica.py wolne`.
+Pasy: 🧭 Rdzeń i agent · 🛠️ ACP i CLI · 🧠 Silnik planowania · 🔍 Dane, procedury, testy i materiały. Statusy: 🟢 do wzięcia · ⏳ czeka (zależności niegotowe, nie zaczynamy) · 🔨 w toku · ✅ gotowe. Lista zadań do wzięcia: `python3 scripts/tablica.py wolne`.
 
-Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde issue.
+Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde issue. T04 to archiwum starej koncepcji.
 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._

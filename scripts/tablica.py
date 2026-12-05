@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tablica zadań COLDLINE na GitHub Issues (jedno issue = jedno zadanie).
+"""Tablica zadań Offline FoodOps na GitHub Issues (jedno issue = jedno zadanie).
 
 Użycie (z katalogu repo, wymaga zalogowanego `gh`):
   python scripts/tablica.py                 # pokaż tablicę w terminalu
@@ -7,7 +7,8 @@ Użycie (z katalogu repo, wymaga zalogowanego `gh`):
   python scripts/tablica.py przeglad T11    # oznacz „do przeglądu” (PR otwarty)
   python scripts/tablica.py zwolnij T11     # oddaj zadanie (np. przed snem, gdy ktoś ma przejąć)
   python scripts/tablica.py wolne [🛠️]      # TYLKO zadania do wzięcia (🟢); pusto = trzeba czekać
-  python scripts/tablica.py synchronizuj    # przepisz „Zależy od” w issues z MASTER_PROMPT.md
+  python scripts/tablica.py synchronizuj    # po zmianie MASTER_PROMPT.md: opisy wolnych zadań + „Zależy od” wszystkich
+  python scripts/tablica.py przebuduj       # zmiana koncepcji: tytuły, opisy i etykiety WSZYSTKICH zadań (także w toku)
   python scripts/tablica.py odswiez         # przepisz przypięte issue „📋 Tablica zadań” (robi to też GitHub Action)
   python scripts/tablica.py plik            # wpisz tabelę do docs/ZADANIA.md (robi to też GitHub Action)
   python scripts/tablica.py utworz          # jednorazowo: etykiety + issues z MASTER_PROMPT.md i docs/ZADANIA.md
@@ -247,12 +248,7 @@ def cmd_plik():
 
 
 def parse_prompt():
-    """Zadania z MASTER_PROMPT.md (5.3) + krótkie nazwy z docs/ZADANIA.md."""
-    short = {}
-    for line in (ROOT / "docs" / "ZADANIA.md").read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\| (T\d{2}) \| [^|]+ \| [^|]+ \| ([^|]+) \|", line)
-        if m:
-            short[m.group(1)] = m.group(2).strip()
+    """Zadania z MASTER_PROMPT.md (5.3). Nazwa zadania = pogrubiony początek opisu („**Nazwa.**”)."""
     out = []
     for line in (ROOT / "MASTER_PROMPT.md").read_text(encoding="utf-8").splitlines():
         if not re.match(r"^\| ★?T\d{2} \|", line):
@@ -266,8 +262,46 @@ def parse_prompt():
         else:
             desc, dep, time, done, prio = cells[2], "★ i P0 zamknięte", "—", "—", cells[3]
         out.append(dict(id=tid, lane=lane, prio=prio, desc=desc, dep=dep, time=time, done=done,
-                        name=short.get(tid, re.sub(r"\*\*", "", desc)[:60])))
+                        name=short_name(desc)))
     return out
+
+
+def short_name(desc):
+    m = re.match(r"\*\*(.+?)\*\*", desc)
+    name = (m.group(1) if m else re.sub(r"\*\*", "", desc)[:60]).strip()
+    return name.rstrip(".:").strip()
+
+
+def prio_label(prio):
+    return "★ krytyczne" if prio == "★" else prio
+
+
+def cmd_przebuduj():
+    """Zmiana koncepcji: każde zadanie z MASTER_PROMPT.md dostaje nowy tytuł, opis i etykiety pasa i priorytetu.
+    Przypisania i stan (otwarte / zamknięte) zostają. Zadania, których nie ma w prompcie, trafiają do archiwum."""
+    spec = {t["id"]: t for t in parse_prompt()}
+    managed = set(LANES.values()) | {"★ krytyczne", "P0", "P1", "P2"}
+    for i in tasks(all_issues()):
+        tid, n = task_id(i), str(i["number"])
+        have = {l["name"] for l in i["labels"]}
+        if tid not in spec:
+            if not i["title"].startswith(f"{tid} · Archiwum"):
+                title = f"{tid} · Archiwum: {TASK_RE.sub('', i['title'])}"
+                body = ("> **Archiwum:** zadanie ze starej koncepcji (apteka). Nie dotyczy Offline FoodOps.\n\n"
+                        + (i["body"] or ""))
+                gh("issue", "edit", n, "-R", REPO, "--title", title, "--body-file", "-", stdin=body)
+                print(f"{tid}: przeniesione do archiwum")
+            continue
+        t = spec[tid]
+        want = {LANES[t["lane"]], prio_label(t["prio"])}
+        args = ["issue", "edit", n, "-R", REPO, "--title", f"{tid} · {t['name']}", "--body-file", "-"]
+        for l in sorted(want - have):
+            args += ["--add-label", l]
+        for l in sorted((have & managed) - want):
+            args += ["--remove-label", l]
+        gh(*args, stdin=make_body(t))
+        print(f"{tid}: {t['name']}")
+    cmd_odswiez()
 
 
 def make_body(t):
@@ -323,6 +357,8 @@ if __name__ == "__main__":
         cmd_wolne(a[1] if len(a) > 1 else None)
     elif a[0] == "synchronizuj":
         cmd_synchronizuj()
+    elif a[0] == "przebuduj":
+        cmd_przebuduj()
     elif a[0] == "odswiez":
         cmd_odswiez()
     elif a[0] == "plik":
