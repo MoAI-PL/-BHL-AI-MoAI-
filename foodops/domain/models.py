@@ -257,6 +257,7 @@ class Violation(_Model):
 
 class PlanVersion(_Model):
     version: Optional[int] = Field(None, description="nadawany przy zapisie (save_plan)")
+    draft_id: Optional[str] = Field(None, description="identyfikator projektu z compute_plan; model podaje go do save_plan zamiast przepisywać plan")
     created_at: datetime
     data_as_of: datetime = Field(description="czas eksportu WMS")
     horizon_h: float = Field(gt=0)

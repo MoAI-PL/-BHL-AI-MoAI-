@@ -95,7 +95,7 @@ def record_request(
 def compute_plan(horizon_h: float = 12) -> PlanVersion:
     """Projekt planu (kursy, kompletacja, wstrzymania, braki, niepotwierdzone) po walidacji 8.5.
 
-    Nic nie zapisuje. Plan z naruszeniami ma niepuste `violations`. Właściciel: T15 (walidacja: T16).
+    Nic nie zapisuje. Ustawia `draft_id` (np. skrót treści planu), po którym agent zapisuje projekt. Plan z naruszeniami ma niepuste `violations`. Właściciel: T15 (walidacja: T16).
     """
     raise NotImplementedYet("compute_plan", "T15")
 

@@ -19,13 +19,21 @@ def test_narzedzia_z_sekcji_6_5():
 
 @pytest.mark.parametrize("spec", tools_spec.TOOLS, ids=lambda t: t.name)
 def test_argumenty_narzedzia_zgadzaja_sie_z_api(spec):
+    if spec.name in tools_spec.AGENT_MAPPED:
+        pytest.skip("argumenty tłumaczy pętla agenta")
     params = set(inspect.signature(getattr(api, spec.name)).parameters)
     assert params == set(spec.args.model_fields), spec.name
+
+
+def test_save_plan_nie_kaze_modelowi_przepisywac_planu():
+    assert set(tools_spec.SavePlanArgs.model_fields) == {"draft_id"}
+    assert "draft_id" in m.PlanVersion.model_fields
 
 
 def test_format_ollama():
     tools = tools_spec.ollama_tools()
     assert all(t["type"] == "function" and t["function"]["parameters"]["type"] == "object" for t in tools)
+    assert "$ref" not in str(tools), "schematy mają być płaskie dla małych modeli"
 
 
 def test_niezaimplementowane_podaje_wlasciciela():

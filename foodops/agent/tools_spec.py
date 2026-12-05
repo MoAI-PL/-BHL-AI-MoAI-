@@ -56,7 +56,9 @@ class ComputePlanArgs(_Args):
 
 
 class SavePlanArgs(_Args):
-    plan: m.PlanVersion = Field(description="wynik compute_plan bez zmian")
+    draft_id: str = Field(description="draft_id z wyniku compute_plan")
+    # Model NIE przepisuje planu (ryzyko zmienionych liczb). Pętla agenta (T19) trzyma projekty
+    # z compute_plan w sesji i woła api.save_plan(plan) z oryginalnym obiektem.
 
 
 class GetPlanArgs(_Args):
@@ -95,7 +97,7 @@ TOOLS: list[ToolSpec] = [
              description="Obliczenie projektu planu wydań i dostaw (kursy, kompletacja, wstrzymania, braki, "
                          "niepotwierdzone) z walidacją całości. Niczego nie zapisuje."),
     ToolSpec(name="save_plan", args=SavePlanArgs, result=m.SavePlanResult, mutates=True, owner="T16",
-             description="Zapis projektu planu jako nowej wersji i różnice względem poprzedniej. "
+             description="Zapis projektu planu (po draft_id z compute_plan) jako nowej wersji i różnice względem poprzedniej. "
                          "Nie zmienia stanu magazynu. Plan z naruszeniami nie zostanie zapisany."),
     ToolSpec(name="get_plan", args=GetPlanArgs, result=m.PlanVersion, mutates=False, owner="T16",
              description="Odczyt zapisanej wersji planu (domyślnie ostatniej)."),
@@ -105,11 +107,30 @@ TOOLS: list[ToolSpec] = [
 
 TOOLS_BY_NAME: dict[str, ToolSpec] = {t.name: t for t in TOOLS}
 
+# Narzędzia, których argumenty celowo różnią się od api (pętla agenta tłumaczy je sama).
+AGENT_MAPPED: dict[str, str] = {"save_plan": "draft_id -> PlanVersion z pamięci sesji"}
+
+
+def _inline(schema: dict) -> dict:
+    """Rozwija $ref/$defs i usuwa tytuły: małe modele lokalne lepiej rozumieją płaski schemat."""
+    defs = schema.pop("$defs", {})
+
+    def walk(node):
+        if isinstance(node, dict):
+            if "$ref" in node:
+                return walk(dict(defs[node["$ref"].rsplit("/", 1)[-1]]))
+            return {k: walk(v) for k, v in node.items() if k != "title"}
+        if isinstance(node, list):
+            return [walk(x) for x in node]
+        return node
+
+    return walk(schema)
+
 
 def ollama_tools() -> list[dict]:
     """Definicje narzędzi w formacie Ollama (`tools=` w ollama.chat)."""
     return [
         {"type": "function",
-         "function": {"name": t.name, "description": t.description, "parameters": t.args.model_json_schema()}}
+         "function": {"name": t.name, "description": t.description, "parameters": _inline(t.args.model_json_schema())}}
         for t in TOOLS
     ]
