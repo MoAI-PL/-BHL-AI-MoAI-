@@ -205,7 +205,6 @@ Jak to działa razem (schemat i przepływ jednego polecenia): [`docs/ARCHITEKTUR
 - Air: agent nie wznawia starych rozmów (zawsze nowa sesja); listy kroków (`plan`) Air nie pokazuje osobno.
 - Mały model lokalny potrafi napisać zdanie wstępu, które nie pasuje do planu pod spodem. Liczby i plan zawsze
   pochodzą z kodu, a strażnik pilnuje liczb, identyfikatorów i źródeł, ale nie każdego sformułowania.
-- Raport pokazuje identyfikatory (np. R-SZP, P-JOG-400) zamiast pełnych nazw.
 
 ## 9. Źródła i licencje
 
