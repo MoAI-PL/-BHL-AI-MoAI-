@@ -153,7 +153,8 @@ def _save(
                                 message=f"{what} {record_id} było już zapisane tym kluczem; nic nie zdublowano")
         outcome = build(db)
         if isinstance(outcome, RecordResult):
-            log.info("%s odrzucone (klucz %r): %s", what, key, outcome.message)
+            log.info("%s %s (klucz %r): %s", what, "już zapisane" if outcome.saved else "odrzucone", key,
+                     outcome.message)
             return outcome
         record_id = _next_id(db, table, id_column, prefix)
         row = {id_column: record_id, **outcome, "idempotency_key": key}
@@ -212,6 +213,18 @@ def record_event(
         found = _find(db, table, column, target)
         if found is None:
             return _rejected(f"nie ma {label} „{target}” w lokalnym wykazie; znane: {_known(db, table, column)}")
+        # Ta sama awaria zgłoszona drugi raz innymi słowami (inny klucz) to nadal powtórzenie (PRC-ZG-001 §4.2):
+        # zdarzenia nie mają „końca”, więc drugi wpis niczego nie zmienia. Wyjątek: wcześniejszy czas zdarzenia
+        # to nowa informacja (plan uwzględni zdarzenie od wcześniejszej chwili), więc wtedy zapisujemy.
+        for event_id, ts_text, author_before in db.execute(
+                'SELECT event_id, ts, "by" FROM events WHERE kind = ? AND target_id = ? ORDER BY ts, event_id',
+                (kind.value, found)):
+            if datetime.fromisoformat(ts_text) <= when:
+                return RecordResult(
+                    saved=True, record_id=event_id, duplicate=True,
+                    message=f"to zdarzenie ({kind.value}, {found}) jest już zapisane jako {event_id} "
+                            f"(od {datetime.fromisoformat(ts_text):%Y-%m-%d %H:%M}, zgłosił: {author_before}); "
+                            f"nic nie zdublowano")
         return {"kind": kind, "target_id": found, "ts": when, "by": author, "note": note}
 
     result = _save(database, "events", "event_id", "E-", key, build, "zdarzenie")

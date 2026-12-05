@@ -1,4 +1,5 @@
 """T18: zapis zdarzeń i zgłoszeń (MASTER_PROMPT 8.7, PRC-ZG-001)."""
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import logging
 import sqlite3
@@ -25,7 +26,7 @@ def db(tmp_path, monkeypatch):
 
 
 def rows(path, sql, params=()):
-    with sqlite3.connect(path) as con:
+    with closing(sqlite3.connect(path)) as con:
         con.row_factory = sqlite3.Row
         return [dict(r) for r in con.execute(sql, params)]
 
@@ -413,3 +414,22 @@ def test_agent_poprawia_nieznanego_odbiorce(db):
     res = loop.run("Szpital prosi o 40 op. jogurtu na 18:00, 5 grudnia.", llm=llm)
     assert res.stop_reason == "end_turn" and len(res.saved) == 1
     assert rows(db, "SELECT recipient_id FROM requests WHERE request_id = 'Z-012'") == [{"recipient_id": "R-SZP"}]
+
+
+
+def test_ta_sama_awaria_innym_kluczem_nie_dubluje(db):
+    first = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "telefon-1", ts=datetime(2026, 12, 5, 14, 0))
+    again = api.record_event(EventKind.ZONE_FAILURE, "ch-02", "kierownik", "telefon-2")
+    assert again.saved and again.duplicate and again.record_id == first.record_id
+    assert "E-001" in again.message and "operator" in again.message
+    assert len(rows(db, "SELECT * FROM events")) == 1
+    # inny obiekt albo inny rodzaj to osobne zdarzenia
+    assert not api.record_event(EventKind.ZONE_FAILURE, "CH-01", "operator", "telefon-3").duplicate
+    assert not api.record_event(EventKind.VEHICLE_UNAVAILABLE, "V1", "operator", "telefon-4").duplicate
+
+
+def test_wczesniejszy_czas_tej_samej_awarii_jest_zapisany(db):
+    api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")  # 14:32 (czas planu)
+    earlier = api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k2", ts=datetime(2026, 12, 5, 13, 0))
+    assert earlier.saved and not earlier.duplicate
+    assert len(rows(db, "SELECT * FROM events")) == 2
