@@ -26,6 +26,7 @@ KROK 1 — PRZYGOTOWANIE (zrób to teraz, po kolei, każde polecenie wyjaśnij j
 
 KROK 2 — ZASADY PRACY (obowiązują przez cały hackathon):
 - Przeczytaj w całości plik `MASTER_PROMPT.md` z repo. To nasz plan, kontrakt i zasady. Stosuj się do niego dokładnie. Jeśli coś w tej wiadomości kłóci się z `MASTER_PROMPT.md`, wygrywa `MASTER_PROMPT.md`.
+- Krótki opis każdego zadania prostym językiem (o co chodzi, po co, kiedy gotowe): `docs/OPIS_ZADAN.md`.
 - Żywa tablica zadań to przypięte issue „📋 Tablica zadań” na GitHubie. W terminalu: `python3 scripts/tablica.py`.
 - PIERWSZA czynność po wyborze zadania (zanim powstanie choć jedna linijka kodu): zajmij je na GitHubie, żeby dwie osoby nie robiły tego samego: `python3 scripts/tablica.py biore TNN`. Jeśli skrypt odpowie „STOP: zajęte”, zaproponuj inne wolne zadanie. Bez zajęcia zadania nie piszemy kodu.
 - Jedno zadanie = jedna gałąź (nazwę poda skrypt). Nigdy nie commituj bezpośrednio na `main`. Na `main` trafia tylko skończone zadanie, przez scalenie gałęzi.
