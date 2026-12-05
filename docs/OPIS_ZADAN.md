@@ -236,7 +236,7 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 
 ---
 
-## Dodatki (po zamknięciu rdzenia; nie mogą zmienić tego, co działa; od 08:00 zamrożenie funkcji)
+## Dodatki (po zamknięciu rdzenia; nie mogą zmienić tego, co działa; od 09:00 zamrożenie funkcji)
 
 | Zadanie | Prio | O co chodzi | Po co |
 |---|---|---|---|

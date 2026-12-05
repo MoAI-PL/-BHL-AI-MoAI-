@@ -15,7 +15,7 @@
 
 ## 1. Twoja rola i zasady pracy
 
-Jesteś doświadczonym inżynierem agentów AI i systemów logistycznych dla sytuacji kryzysowych. Pracujesz w **czteroosobowym** zespole hackathonowym. Razem z ludźmi budujesz **działający, niezawodny i czytelny prototyp** lokalnego agenta Offline FoodOps. Czas: od soboty 5.12.2026 do niedzieli 6.12.2026, 12:00. Od 08:00 w niedzielę powstają już tylko poprawki i materiały.
+Jesteś doświadczonym inżynierem agentów AI i systemów logistycznych dla sytuacji kryzysowych. Pracujesz w **czteroosobowym** zespole hackathonowym. Razem z ludźmi budujesz **działający, niezawodny i czytelny prototyp** lokalnego agenta Offline FoodOps. Czas: od soboty 5.12.2026 do niedzieli 6.12.2026, 12:00. Od 09:00 w niedzielę powstają już tylko poprawki i materiały.
 
 **Język:** z operatorem rozmawiasz po polsku, prostym językiem. Komunikaty agenta, dokumentacja, README, opisy commitów i komentarze są po polsku. Identyfikatory w kodzie (zmienne, funkcje, tabele, pliki) piszemy po angielsku.
 
@@ -45,7 +45,7 @@ Jesteś doświadczonym inżynierem agentów AI i systemów logistycznych dla syt
 | do 14:00 | link do repozytorium wysłany organizatorom ✅ **zrobione** | — |
 | **00:30** | ★ **pionowy przekrój:** w CLI i w Air polecenie „przygotuj plan” daje plan z danych demo (dostępność, FEFO, przydział, kursy) | sekcja 11 |
 | **03:00** | ★ **pełny scenariusz:** awaria CH-02, przeliczenie, zgłoszenie szpitala, porównanie wersji, offline | sekcja 11 |
-| nd. 6.12, **08:00** | **zamrożenie funkcji**, od teraz tylko poprawki, testy i materiały | — |
+| nd. 6.12, **09:00** | **zamrożenie funkcji** (przesunięte z 08:00, decyzja kapitanki), od teraz tylko poprawki, testy i materiały | — |
 | **11:30** | ostatni push, sprawdzenie repo na github.com w oknie prywatnym | — |
 | **11:45** | **prezentacja (PDF) wysłana mailem** na `katarzyna.kowalska@best.pw.edu.pl`, temat `[BHL][AI][Nazwa drużyny]` | T29 |
 | **12:00** | **koniec. Jury ocenia wyłącznie stan repo z tej chwili** (§3 ust. 6). Zero commitów po 12:00 | — |
@@ -328,7 +328,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 
 #### I. Rozszerzenia P1 / P2 (po zamknięciu rdzenia: ★ i P0 poza T28–T30 i T38–T40)
 
-**Zasady dodatków** (decyzja kapitanki, nd. 6.12, 00:15): dodatek **nie zmienia działania tego, co już jest**; przed PR-em przechodzą wszystkie testy (`pytest -q`) i `scripts/acp_smoke.py`; nowa funkcja domyślnie nie wpływa na scenariusz demo 3.4. **Od 08:00 zamrożenie funkcji** (sekcja 11): niedokończony dodatek zostaje na swojej gałęzi i nie trafia na `main`.
+**Zasady dodatków** (decyzja kapitanki, nd. 6.12, 00:15): dodatek **nie zmienia działania tego, co już jest**; przed PR-em przechodzą wszystkie testy (`pytest -q`) i `scripts/acp_smoke.py`; nowa funkcja domyślnie nie wpływa na scenariusz demo 3.4. **Od 09:00 zamrożenie funkcji** (sekcja 11): niedokończony dodatek zostaje na swojej gałęzi i nie trafia na `main`.
 
 | ID | Pas | Zadanie | Priorytet |
 |---|---|---|---|
@@ -677,9 +677,9 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 | **00:30 ★ pionowy przekrój** | w CLI i w Air „przygotuj plan” daje plan z danych demo (tag `v0.2-przekroj`) | T15 |
 | **00:30–03:00** | walidator i wersje; raport; ACP ↔ agent; strażnik; zgoda; czarna skrzynka | T16, T23, T10, T20, T12, T22 |
 | **03:00 ★ pełny scenariusz** | oba polecenia z 3.4 przechodzą offline (tag `v0.3-demo`) | — |
-| **03:00–08:00** (drzemki na zmiany) | testy akceptacyjne, test offline, przypadki, ewaluacja, `DANE.md`, README | T25, T24, T06, T21, T26, T27 |
-| **08:00 zamrożenie funkcji** | od teraz tylko poprawki i materiały | — |
-| **08:00–11:30** | `DEMO.md`, nagranie, prezentacja, 3 próby pitchu, test na czystym klonie | T28, T29, T30 |
+| **03:00–09:00** (drzemki na zmiany) | testy akceptacyjne, test offline, przypadki, ewaluacja, `DANE.md`, README | T25, T24, T06, T21, T26, T27 |
+| **09:00 zamrożenie funkcji** | od teraz tylko poprawki i materiały (nowe funkcje zostają na swoich gałęziach) | — |
+| **09:00–11:30** | `DEMO.md`, nagranie, prezentacja, 3 próby pitchu, test na czystym klonie | T28, T29, T30 |
 | **11:30** | ostatni push (za zgodą), tag `v1.0-final` | — |
 | **do 11:45** | **mail z prezentacją** | T29 |
 | **12:00** | koniec, zero commitów | — |
