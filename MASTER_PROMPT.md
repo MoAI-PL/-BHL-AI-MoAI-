@@ -291,7 +291,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 
 | ID | Pas | Zadanie | Zależy od | Czas | Kryterium gotowości |
 |---|---|---|---|---|---|
-| ★T14 | 🧠 | **Baza i import.** `foodops/db/` (SQLite, tryb WAL, `busy_timeout=5000`, `schema.sql` według 6.3), `foodops/data_import/loader.py` (wczytanie eksportu z 6.6 z walidacją pydantic i czytelnymi błędami, zapis czasu eksportu), `scripts/reset_demo.py` (reset i wczytanie danych demo; na testy własny mały zestaw w `tests/`). **Wypełnia w `api.py`:** `get_inventory` | T02 | 1 h | `python scripts/reset_demo.py` tworzy `var/foodops.db`; `get_inventory` zwraca partie, rezerwacje, pomiary i czas danych; test: błędny rekord daje komunikat z numerem wiersza |
+| ★T14 | 🧠 | **Baza i import.** `foodops/db/` (SQLite, tryb WAL, `busy_timeout=5000`, `schema.sql` według 6.3), `foodops/data_import/loader.py` (wczytanie eksportu z 6.6 z walidacją pydantic i czytelnymi błędami, zapis czasu eksportu), `scripts/reset_demo.py` (reset i wczytanie danych demo; na testy własny mały zestaw w `tests/`), funkcja `now()` czytająca `FOODOPS_NOW` (8.1). **Wypełnia w `api.py`:** `get_inventory` | T02 | 1 h | `python scripts/reset_demo.py` tworzy `var/foodops.db`; `get_inventory` zwraca partie, rezerwacje, pomiary i czas danych; test: błędny rekord daje komunikat z numerem wiersza |
 | ★T15 | 🧠 | **Dostępność partii** `foodops/engine/availability.py` według 8.1–8.2: ilość dostępna = stan − rezerwacje; wykluczenia z powodem (przeterminowana, wstrzymana, warunki przechowywania niespełnione według zapisanych pomiarów); wstrzymanie partii ze strefy objętej awarią, z pomiarami i odnośnikiem do procedury; kolejność FEFO w obrębie produktu | T14 | 1 h | testy: rezerwacja odjęta; przeterminowana i wstrzymana wykluczone z powodem; FEFO zachowane |
 | ★T16 | 🧠 | **Przydział i transport** `foodops/engine/allocation.py` + `transport.py` według 8.3–8.4: kolejność zgłoszeń (priorytet, termin, jednoznaczny remis), przydział FEFO z częściową realizacją, przeliczenie porcji, kursy (ładowność, chłodzenie, paliwo na kurs z powrotem z rezerwą, czas przejazdu w obie strony w horyzoncie), kolejny kurs tylko gdy jest czas i paliwo, braki z kodem przyczyny z 8.8, „nie potwierdzono” przy brakującej trasie lub parametrze. **Wypełnia w `api.py`:** `compute_plan` | T15 | 2 h | testy: suma wydań ≤ dostępny zapas; za ciężki ładunek dzielony albo odrzucony z powodem; brak paliwa → brak kursu z kodem; brak trasy → „nie potwierdzono”; chłodzone tylko pojazdem chłodzonym |
 | ★T17 | 🧠 | **Walidator, wersje i różnice** `foodops/engine/validate.py` + `versions.py` według 8.5–8.6: niezmienniki całego planu (jednostka zapasu u jednego odbiorcy, kursy pojazdu się nie nakładają, ładunek w wykonalnym kursie, sumy ≤ dostępność); zapis projektu planu jako nowej wersji **bez zmiany stanu magazynowego**; różnice między wersjami z powodem każdej zmiany. **Wypełnia w `api.py`:** `save_plan`, `get_plan`, `diff_plans` | T16, T19 | 1,5 h | testy: plan z naruszeniem jest odrzucany z opisem; stan magazynu po zapisie planu bez zmian; diff v1→v2 pokazuje zmienione przydziały i powód |
@@ -548,7 +548,7 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 
 ### 6.7 Konfiguracja (`.env`)
 
-`FOODOPS_MODEL`, `FOODOPS_MODEL_FALLBACK`, `OLLAMA_HOST=http://127.0.0.1:11434`, `FOODOPS_DB=var/foodops.db`, `FOODOPS_BACKUP_DIR=var/backups`, `FOODOPS_HORIZON_H=12`, `FOODOPS_MAX_STEPS=6`, `FOODOPS_LLM_TIMEOUT_S=60`, `FOODOPS_DEMO=true`.
+`FOODOPS_MODEL`, `FOODOPS_MODEL_FALLBACK`, `OLLAMA_HOST=http://127.0.0.1:11434`, `FOODOPS_DB=var/foodops.db`, `FOODOPS_BACKUP_DIR=var/backups`, `FOODOPS_HORIZON_H=12`, `FOODOPS_NOW` (stały czas planu w demo i testach; puste = zegar systemowy), `FOODOPS_MAX_STEPS=6`, `FOODOPS_LLM_TIMEOUT_S=60`, `FOODOPS_DEMO=true`.
 
 ------------------------------------------------------------------------
 
@@ -564,7 +564,8 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 
 ### 8.1 Dostępność
 - Ilość dostępna partii = stan − rezerwacje.
-- Z planu wyłączamy partie **przeterminowane**, **wstrzymane** oraz takie, które **według zapisanych danych nie spełniają warunków planowanego wydania** (np. pomiary strefy poza zakresem produktu). Każde wyłączenie ma kod i opis.
+- **Czas planu jest jawny:** silnik liczy od `FOODOPS_NOW` (w demo: czas eksportu + 47 min), a nie od zegara systemowego, żeby wyniki i testy były powtarzalne.
+- Z planu wyłączamy partie **przeterminowane** (także takie, którym termin minie przed planowaną dostawą), **wstrzymane** oraz takie, które **według zapisanych danych nie spełniają warunków planowanego wydania** (np. pomiary strefy poza zakresem produktu). Każde wyłączenie ma kod i opis.
 
 ### 8.2 Wstrzymania przy awarii
 - Po zdarzeniu `zone_failure` dla CH-02 wszystkie partie z CH-02 dostają status **wstrzymane do oceny**. Raport pokazuje ich identyfikatory, dostępne pomiary i fragment `PRC-CH-001` (ID, wersja, sekcja).
