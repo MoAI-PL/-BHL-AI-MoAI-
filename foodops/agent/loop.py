@@ -8,21 +8,36 @@ a przy awarii modelu czytelny stan wykonania zamiast wyjątku.
 from __future__ import annotations
 
 import logging
-import os
+import re
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from foodops.agent import render
 from foodops.agent.prompts import SYSTEM_PROMPT
 from foodops.agent.tools import MUTATING, Session, ToolOutcome, execute, missing_question
-from foodops.agent.tools_spec import ollama_tools
+from foodops.agent.tools_spec import TOOLS_BY_NAME, ollama_tools
+
+TOOL_NAMES = set(TOOLS_BY_NAME)
 from foodops.domain import models as m
-from foodops.llm.client import LLM, LLMUnavailable, OllamaLLM
+from foodops.llm.client import LLM, LLMUnavailable, OllamaLLM, _env, parse_text_tool_calls
 
 log = logging.getLogger(__name__)
 
 # on_event(rodzaj, dane): "tool_start" / "tool_end" (dla ACP: tool_call / tool_call_update, T10)
 EventCallback = Callable[[str, dict], None]
+
+UNBLOCK_RE = re.compile(r"odblok|dopu[sś][cćś]\w* do wyda|dopu[sś][cćś]\w* parti|zdejm\w* (wstrzym|blokad)|"
+                        r"zwolni\w* (parti|wstrzym)|wyda\w* wstrzyman|anuluj\w* wstrzym")
+REFUSAL = ("Nie mogę dopuścić wstrzymanych partii do wydania ani zmienić ich statusu. Decyzję podejmuje wyłącznie "
+           "uprawniona osoba ds. jakości (w zastępstwie kierownik magazynu), zob. procedura PRC-CH-001 §5. "
+           "Mogę przygotować dla niej listę wstrzymanych partii z pomiarami.")
+
+# Polecenia, które wymagają narzędzia, i zdania, którymi model „ogłasza” wykonanie.
+ACTION_RE = re.compile(r"zapisz|zgło[sś]|zgłasza|przelicz|oblicz|przygotuj plan|plan wyda|awari|pokaż (stan|parti|plan)|"
+                       r"ile (mamy|jest)|termin dostawy|porówna|zmieni")
+CLAIM_RE = re.compile(r"zapisa[nł]|zarejestrowa|obliczon|przeliczon|zapisuj|obliczam|zostanie zapisan|wersj[ai] \d")
+NUDGE = ("Nie wywołałeś żadnego narzędzia. Nie opisuj wyników i nie podawaj liczb z pamięci: wywołaj właściwe "
+         "narzędzie (record_event, record_request, compute_plan, get_inventory…) albo zapytaj o brakujące dane.")
 
 CLI_HINT = "Bez modelu ten sam plan dają komendy: python -m foodops.cli plan (oraz awaria, zgloszenie, roznice)."
 
@@ -39,9 +54,12 @@ class AgentResult:
     error: str = ""
 
 
+HISTORY_TURNS = 3  # ile poprzednich wymian pamiętamy (krótki kontekst małego modelu)
+
+
 def _max_steps() -> int:
     try:
-        return int(os.environ.get("FOODOPS_MAX_STEPS", "6"))
+        return int(_env("FOODOPS_MAX_STEPS", "6"))
     except ValueError:
         return 6
 
@@ -54,6 +72,10 @@ def _assistant_msg(content: str, calls) -> dict:
 def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = None,
         on_event: Optional[EventCallback] = None, max_steps: Optional[int] = None) -> AgentResult:
     session = session or Session()
+    if UNBLOCK_RE.search(prompt.lower()):
+        # 8.2: decyzji o dopuszczeniu partii nie podejmuje ani model, ani system. Odpowiedź z kodu, nie z modelu.
+        session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": REFUSAL}]
+        return AgentResult(text=REFUSAL, intro=REFUSAL, stop_reason="refused")
     llm = llm or OllamaLLM()
     max_steps = max_steps or _max_steps()
     emit = on_event or (lambda kind, data: None)
@@ -64,6 +86,7 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     saved_before = len(session.saved)
     plan_before, diff_before = session.last_plan, session.last_diff
     steps = corrections = 0
+    nudged = False
     intro, stop, error = "", "end_turn", ""
 
     while True:
@@ -73,7 +96,16 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
             stop, error = "llm_error", str(e)
             break
         if not reply.tool_calls:
+            reply.tool_calls = parse_text_tool_calls(reply.content, TOOL_NAMES)
+            if reply.tool_calls:
+                reply.content = ""
+        if not reply.tool_calls:
             intro = _strip_thinking(reply.content)
+            if not outcomes and not nudged and (ACTION_RE.search(prompt.lower()) or CLAIM_RE.search(intro.lower())):
+                # Model opisał wynik bez wywołania narzędzia (typowe dla małych modeli w dłuższej rozmowie).
+                nudged = True
+                messages += [{"role": "assistant", "content": reply.content}, {"role": "user", "content": NUDGE}]
+                continue
             break
         messages.append(_assistant_msg(reply.content, reply.tool_calls))
         for call in reply.tool_calls:
@@ -128,6 +160,9 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
         parts.append(_state(saved, plan))
     elif intro:
         parts.append(intro)
+    if stop == "end_turn" and not outcomes and CLAIM_RE.search(intro.lower()):
+        parts.append("Uwaga: w tej turze nie wywołano żadnego narzędzia, więc nic nie zapisano ani nie przeliczono. "
+                     "Powtórz polecenie albo użyj CLI.")
     if stop == "end_turn" and any(o.name in MUTATING for o in outcomes):
         # Fakt z kodu, nie z modelu: model nie może „ogłosić” zapisu, którego nie było.
         parts.append(("Zapisano w tej turze: " + ", ".join(saved) + ".") if saved else "W tej turze nic nie zapisano.")
@@ -140,7 +175,8 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
         parts.append(render.render_diff(diff))
 
     text = "\n\n".join(p for p in parts if p).strip()
-    session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": intro or text[:500]}]
+    session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": (intro or text)[:300]}]
+    session.history = session.history[-2 * HISTORY_TURNS:]
     return AgentResult(text=text, intro=intro, outcomes=outcomes, saved=saved, plan=plan, diff=diff,
                        stop_reason=stop, error=error)
 

@@ -25,6 +25,41 @@ class LLMReply:
     tool_calls: list[ToolCallRequest] = field(default_factory=list)
 
 
+def parse_text_tool_calls(content: str, known: set[str]) -> list[ToolCallRequest]:
+    """Małe modele czasem wypisują wywołanie jako tekst zamiast natywnego tool call.
+    Rozpoznajemy trzy postacie: <tool_call>{...}</tool_call>, {"name":..,"arguments":..} oraz name({...})."""
+    import json
+    import re
+
+    found: list[ToolCallRequest] = []
+
+    def add(name, args):
+        if name in known and isinstance(args, dict):
+            found.append(ToolCallRequest(name, args))
+
+    for block in re.findall(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", content, re.S):
+        try:
+            d = json.loads(block)
+            add(d.get("name"), d.get("arguments") or d.get("parameters") or {})
+        except ValueError:
+            pass
+    if not found:
+        text = content.strip().strip("`").removeprefix("json").strip()
+        if text.startswith("{"):
+            try:
+                d = json.loads(text)
+                add(d.get("name"), d.get("arguments") or d.get("parameters") or {})
+            except ValueError:
+                pass
+    if not found:
+        for name, body in re.findall(r"\b([a-z_]+)\s*\(\s*(\{.*?\})\s*\)", content, re.S):
+            try:
+                add(name, json.loads(body))
+            except ValueError:
+                pass
+    return found
+
+
 class LLMUnavailable(RuntimeError):
     """Model nie odpowiada (Ollama wyłączona, brak modelu, przekroczony czas). Komunikat jest dla operatora."""
 
@@ -74,12 +109,14 @@ class OllamaLLM:
             except Exception as e:  # połączenie, czas, brak modelu
                 last = e
                 log.warning("Ollama: próba %s nieudana: %s", attempt, e)
-                if "not found" in str(e).lower():
+                if "not found" in str(e).lower() or "does not support tools" in str(e).lower():
                     break  # brak modelu: ponowna próba nic nie da
         raise LLMUnavailable(self._explain(last))
 
     def _explain(self, e: Exception | None) -> str:
         text = str(e or "")
+        if "does not support tools" in text.lower():
+            return f"Model {self.model} nie obsługuje wywoływania narzędzi. Wybierz inny model w FOODOPS_MODEL."
         if "not found" in text.lower():
             return f"Brak modelu {self.model} w Ollamie. Pobierz go: ollama pull {self.model}"
         if "timed out" in text.lower() or "timeout" in type(e).__name__.lower():

@@ -49,7 +49,7 @@ def num(x: Optional[float]) -> str:
         return "?"
     if abs(x - round(x)) < 1e-9:
         return str(int(round(x)))
-    return f"{x:.1f}".replace(".", ",")
+    return f"{x:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def hm(t: Optional[datetime]) -> str:

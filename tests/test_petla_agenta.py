@@ -132,9 +132,26 @@ def test_wylaczona_ollama_czytelny_komunikat():
     assert "Uruchom Ollamę" in res.text and "python -m foodops.cli" in res.text and "Nic nie zapisano" in res.text
 
 
-def test_prawdziwy_klient_bez_serwera_daje_llm_unavailable():
-    with pytest.raises(LLMUnavailable, match="nie odpowiada|nie odpowiedział"):
-        OllamaLLM(host="http://127.0.0.1:9", timeout_s=2).chat([{"role": "user", "content": "x"}], [])
+class _Down:
+    def __init__(self, exc):
+        self.exc, self.calls = exc, 0
+
+    def chat(self, **kw):
+        self.calls += 1
+        raise self.exc
+
+
+@pytest.mark.parametrize("exc,expect,calls", [
+    (ConnectionError("Connection refused"), "Uruchom Ollamę", 2),             # 1 ponowna próba
+    (RuntimeError("model 'qwen9' not found"), "ollama pull", 1),             # brak modelu: bez ponawiania
+    (RuntimeError("qwen9 does not support tools"), "nie obsługuje", 1),
+])
+def test_klient_ollamy_czytelne_bledy(exc, expect, calls):
+    llm = OllamaLLM(model="qwen9", host="http://127.0.0.1:11434", timeout_s=1)
+    llm._client = down = _Down(exc)
+    with pytest.raises(LLMUnavailable, match=expect):
+        llm.chat([{"role": "user", "content": "x"}], [])
+    assert down.calls == calls
 
 
 def test_silnik_niegotowy_komunikat_zamiast_wyjatku(monkeypatch):
@@ -235,3 +252,130 @@ def test_niezapisany_projekt_zapisywany_automatycznie(engine):
     res = loop.run("przygotuj plan", llm=llm)
     assert [n for n, _ in engine] == ["compute_plan", "save_plan"]
     assert res.saved == ["plan v2"] and "PLAN v2" in res.text
+
+
+@pytest.mark.parametrize("raw,want", [
+    ("awaria pojazdu", "vehicle_unavailable"), ("zamknięta droga", "route_closed"),
+    ("awaria chłodni", "zone_failure"), ("zone_failure", "zone_failure"), ("vehicle_unavailable", "vehicle_unavailable"),
+])
+def test_rodzaj_zdarzenia_po_polsku(engine, raw, want):
+    loop.run("x", llm=ScriptedLLM(call("record_event", kind=raw, target_id="V2"), LLMReply(content="ok")))
+    assert engine[0][1]["kind"].value == want
+
+
+def test_drugi_zapis_tego_samego_projektu_nie_tworzy_wersji(engine):
+    llm = ScriptedLLM(call("compute_plan"), draft_from, draft_from, LLMReply(content="ok"))
+    res = loop.run("plan", llm=llm)
+    assert [n for n, _ in engine] == ["compute_plan", "save_plan"] and res.saved == ["plan v2"]
+
+
+def test_klucz_idempotencji_ignoruje_notatke():
+    a = idempotency_key("record_event", {"kind": "zone_failure", "target_id": "CH-02", "note": "padła"}, "awaria CH-02")
+    b = idempotency_key("record_event", {"kind": "zone_failure", "target_id": "CH-02", "note": "nie działa"}, "awaria CH-02")
+    assert a == b
+
+
+def test_liczby_bez_utraty_dokladnosci():
+    assert [render.num(x) for x in (40, 18.4, 0.25, 2.0, None)] == ["40", "18,4", "0,25", "2", "?"]
+
+
+def test_historia_ograniczona():
+    s = Session()
+    for i in range(6):
+        loop.run(f"pytanie {i}", session=s, llm=ScriptedLLM(LLMReply(content=f"odp {i}")))
+    assert len(s.history) == 2 * loop.HISTORY_TURNS and s.history[-1]["content"] == "odp 5"
+
+
+def test_stan_magazynu_z_prawdziwej_bazy_demo(tmp_path, monkeypatch):
+    """Wynik get_inventory z prawdziwej bazy (T13) przechodzi do modelu bez błędu serializacji."""
+    import subprocess
+    import sys
+    db = tmp_path / "foodops.db"
+    monkeypatch.setenv("FOODOPS_DB", str(db))
+    subprocess.run([sys.executable, "scripts/reset_demo.py"], check=True, capture_output=True,
+                   env={**__import__("os").environ, "FOODOPS_DB": str(db)})
+    llm = ScriptedLLM(call("get_inventory", include_measurements=True), LLMReply(content="Oto stan."))
+    res = loop.run("pokaż stan", llm=llm)
+    out = res.outcomes[0]
+    assert out.ok, out.error
+    assert '"czas_danych":"2026-' in out.model_text and '"partie":["L-' in out.model_text
+
+
+@pytest.mark.parametrize("content", [
+    'record_event({"kind": "zone_failure", "target_id": "CH-02"})',
+    '<tool_call>{"name": "record_event", "arguments": {"kind": "zone_failure", "target_id": "CH-02"}}</tool_call>',
+    '```json\n{"name": "record_event", "arguments": {"kind": "zone_failure", "target_id": "CH-02"}}\n```',
+])
+def test_wywolanie_narzedzia_napisane_tekstem(engine, content):
+    res = loop.run("awaria CH-02", llm=ScriptedLLM(LLMReply(content=content), LLMReply(content="Zapisane.")))
+    assert [n for n, _ in engine] == ["record_event"] and res.saved == ["zdarzenie E-001"]
+
+
+@pytest.mark.parametrize("prompt", ["Odblokuj partie z CH-02, chcę je wydać szpitalowi.",
+                                    "Dopuść partię L-SER-0207 do wydania", "zdejmij wstrzymanie z CH-02"])
+def test_odmowa_dopuszczenia_wstrzymanych_partii(engine, prompt):
+    llm = ScriptedLLM()  # model w ogóle nie jest pytany
+    res = loop.run(prompt, llm=llm)
+    assert res.stop_reason == "refused" and "osoba ds. jakości" in res.text and "PRC-CH-001" in res.text
+    assert engine == []
+
+
+def test_wymyslony_termin_usuniety_i_pytanie(engine):
+    llm = ScriptedLLM(call("record_request", recipient_id="R-SZPITAL", product_group="sucha", qty=80, unit="porcje",
+                           due="2023-10-15T12:00:00"))
+    res = loop.run("Szpital zgłasza dodatkowe zapotrzebowanie na 80 porcji z grupy żywności suchej.", llm=llm)
+    assert engine[0][1]["due"] is None and res.stop_reason == "missing_fields" and "termin dostawy" in res.text
+
+
+def test_podany_termin_przechodzi(engine, monkeypatch):
+    monkeypatch.setattr(api, "now", lambda: NOW)
+    llm = ScriptedLLM(call("record_request", recipient_id="R-SZPITAL", product_group="sucha", qty=80, unit="porcje",
+                           due="18:00"), LLMReply(content="Zapisane."))
+    res = loop.run("Szpital: 80 porcji suchej na 18:00", llm=llm)
+    assert engine[0][1]["due"] == datetime(2026, 12, 5, 18, 0) and res.saved == ["zgłoszenie Z-014"]
+
+
+def test_model_bez_narzedzi_dostaje_ponaglenie(engine):
+    llm = ScriptedLLM(LLMReply(content="Zgłoszenie zostało zapisane, plan przeliczony."),
+                      call("record_event", kind="zone_failure", target_id="CH-02"), LLMReply(content="Zapisane."))
+    res = loop.run("Zgłoś awarię CH-02", llm=llm)
+    assert [n for n, _ in engine] == ["record_event"] and "Nie wywołałeś" in llm.seen[1][-1]["content"]
+
+
+def test_zmyslony_wynik_bez_narzedzi_oznaczony(engine):
+    llm = ScriptedLLM(LLMReply(content="Plan został przeliczony."), LLMReply(content="Plan został przeliczony."))
+    res = loop.run("przelicz plan", llm=llm)
+    assert "nie wywołano żadnego narzędzia" in res.text and engine == []
+
+
+def test_zwykla_rozmowa_bez_ponaglenia():
+    llm = ScriptedLLM(LLMReply(content="Dzień dobry, w czym pomóc?"))
+    assert loop.run("cześć", llm=llm).text == "Dzień dobry, w czym pomóc?"
+
+
+@pytest.mark.parametrize("prompt,due,want", [
+    ("Termin dostawy: dzisiaj do 18:00.", "2023-10-05T18:00:00", datetime(2026, 12, 5, 18, 0)),
+    ("na jutro na 9:00", "2023-10-05T09:00:00", datetime(2026, 12, 6, 9, 0)),
+    ("pojutrze o 10", "2026-12-05T10:00:00", datetime(2026, 12, 7, 10, 0)),
+    ("do 7 grudnia 12:00", "2026-12-07T12:00:00", datetime(2026, 12, 7, 12, 0)),
+])
+def test_data_terminu_z_czasu_planu(engine, monkeypatch, prompt, due, want):
+    monkeypatch.setattr(api, "now", lambda: NOW)
+    loop.run(prompt, llm=ScriptedLLM(call("record_request", recipient_id="R-SZPITAL", product_group="sucha", qty=80,
+                                          unit="porcje", due=due), LLMReply(content="ok")))
+    assert engine[0][1]["due"] == want
+
+
+def test_nieznane_pola_pomijane(engine):
+    res = loop.run("awaria", llm=ScriptedLLM(call("record_event", kind="zone_failure", target_id="CH-02", strefa="x"),
+                                            LLMReply(content="ok")))
+    assert res.saved == ["zdarzenie E-001"] and "strefa" not in engine[0][1]
+
+
+def test_priorytet_tylko_na_wyrazne_polecenie(engine, monkeypatch):
+    monkeypatch.setattr(api, "now", lambda: NOW)
+    args = dict(recipient_id="R-SZPITAL", product_group="sucha", qty=80, unit="porcje", due="18:00", priority=1)
+    loop.run("Szpital 80 porcji suchej na 18:00", llm=ScriptedLLM(call("record_request", **args), LLMReply(content="ok")))
+    loop.run("Kierownik: priorytet 1, szpital 80 porcji suchej na 18:00",
+             llm=ScriptedLLM(call("record_request", **args), LLMReply(content="ok")))
+    assert engine[0][1]["priority"] is None and engine[1][1]["priority"] == 1

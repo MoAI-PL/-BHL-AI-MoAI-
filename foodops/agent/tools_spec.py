@@ -20,8 +20,9 @@ class _Args(BaseModel):
 
 
 class GetInventoryArgs(_Args):
-    product_id: Optional[str] = Field(None, description="identyfikator produktu, np. P-JOG-400")
-    zone_id: Optional[str] = Field(None, description="strefa, np. CH-02")
+    product_id: Optional[str] = Field(None, description="identyfikator produktu z wcześniejszego wyniku; "
+                                                       "nie zgaduj go, zostaw puste = wszystkie produkty")
+    zone_id: Optional[str] = Field(None, description="tylko gdy operator pyta o konkretną strefę; puste = cały magazyn")
     include_measurements: bool = Field(False, description="czy dołączyć pomiary temperatury")
 
 
