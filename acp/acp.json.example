@@ -1,0 +1,15 @@
+{
+  "default_mcp_settings": {},
+  "agent_servers": {
+    "Offline FoodOps": {
+      "command": "/ABSOLUTNA/ŚCIEŻKA/do/repo/bin/foodops-acp",
+      "args": [],
+      "use_idea_mcp": false,
+      "use_custom_mcp": false,
+      "env": {
+        "FOODOPS_DB": "/ABSOLUTNA/ŚCIEŻKA/do/repo/var/foodops.db",
+        "OLLAMA_HOST": "http://127.0.0.1:11434"
+      }
+    }
+  }
+}
