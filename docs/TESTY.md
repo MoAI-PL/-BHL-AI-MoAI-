@@ -11,7 +11,7 @@ Wszystko poza punktami „wymaga IDE” uruchamia jedno polecenie: `pytest -q` (
 | 3 | Plan bazowy → awaria CH-02 → partie z CH-02 znikają z wydań, raport wskazuje procedurę i wstrzymania | `tests/test_akceptacja.py::test_k3_*` | silnik, bez modelu | ✅ |
 | 4 | Zgłoszenie szpitala: zmiana przydziału albo uzasadnienie + porównanie wersji | `tests/test_akceptacja.py::test_k4_*` | silnik, bez modelu | ✅ |
 | 5 | Brak paliwa, za ciężki ładunek, brak trasy, powtórzony zapis, suma wydań ≤ zapas | `tests/test_akceptacja.py::test_k5_*`, złote przypadki `tests/test_zlote_przypadki.py` (T06) | silnik, bez modelu | ✅ |
-| 6 | README po polsku, konfiguracja Air, kolejność poleceń demo | T27 | dokumentacja | ⏳ T27 |
+| 6 | README po polsku, konfiguracja Air, kolejność poleceń demo | `README.md` przećwiczony od zera na czystej kopii repo (macOS): instalacja, `.env`, dane demo, `pytest`, CLI, `acp_smoke.py`, instalator `acp.json` | dokumentacja + przebieg | ✅ |
 
 ### Szczegóły kryteriów 3–5 (`tests/test_akceptacja.py`, świeża baza demo, czas planu 14:32)
 

@@ -1,4 +1,7 @@
-# Offline FoodOps w JetBrains Air (ACP), T08
+# Offline FoodOps w JetBrains Air (ACP)
+
+Szybki start jest w [`README.md`](../README.md), sekcja 3. Tu są szczegóły: co jest w repo, jak to działa, co
+widać w Air i co robić, gdy coś nie działa.
 
 IDE uruchamia nasz agent jako proces i rozmawia z nim JSON-RPC przez stdin/stdout
 (Agent Client Protocol, SDK `agent-client-protocol==1.1.0`, `PROTOCOL_VERSION=1`).
@@ -8,7 +11,8 @@ Agent działa lokalnie: bez internetu, bez kluczy, bez konta u dostawcy modelu.
 
 | Plik | Po co |
 |---|---|
-| `foodops/acp_server.py` | serwer ACP: `initialize`, `session/new`, `session/prompt`, `session/cancel`. W T08 echo + jedno udawane narzędzie; T10 podepnie pętlę agenta. |
+| `foodops/acp_server.py` | serwer ACP: `initialize`, `session/new`, `session/prompt`, `session/cancel`; polecenie trafia do pętli agenta (T10). |
+| `foodops/acp/bridge.py`, `foodops/acp/permission.py` | zamiana zdarzeń pętli agenta na aktualizacje ACP (T10) i prośba o zgodę przed zapisem (T12). |
 | `bin/foodops-acp`, `bin/foodops-acp.cmd` | skrypt startowy dla IDE: przechodzi do repo, używa `.venv`, działa z dowolnego katalogu i bez naszego `PATH`. |
 | `acp/acp.json.example` | wzór wpisu do konfiguracji IDE. |
 | `scripts/install_acp_config.py` | dopisuje nasz wpis do `~/.jetbrains/acp.json` (kopia zapasowa, inne agenty nietknięte, pokazuje różnicę). |
@@ -16,10 +20,18 @@ Agent działa lokalnie: bez internetu, bez kluczy, bez konta u dostawcy modelu.
 
 ## Konfiguracja (laptop demo)
 
+Najpierw instalacja z [`README.md`](../README.md) (sekcja 2: `.venv`, `.env`, model, dane demo). Potem:
+
+Windows:
+```powershell
+.venv\Scripts\python scripts\install_acp_config.py --sprawdz   # pokaże, co dopisze
+.venv\Scripts\python scripts\install_acp_config.py             # zapis + kopia acp.json.bak-<data>
+```
+
+macOS/Linux:
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # jeśli nie ma .venv
-.venv/bin/python scripts/install_acp_config.py --sprawdz            # pokaże, co dopisze
-.venv/bin/python scripts/install_acp_config.py                      # zapis + kopia acp.json.bak-<data>
+.venv/bin/python scripts/install_acp_config.py --sprawdz
+.venv/bin/python scripts/install_acp_config.py
 ```
 
 Potem **restart IDE** i wybór agenta:
@@ -177,11 +189,17 @@ python scripts/acp_smoke.py --prompt "Przygotuj plan wydań na 12 godzin"   # pr
 - **Agent nie startuje:** `var/log/acp.log` (jest `start` i `initialize`?), prawo wykonania
   `chmod +x bin/foodops-acp`, czy istnieje `.venv`. Logi po stronie IDE: akcja *Get ACP Logs*
   (Help → Find Action).
-- **Windows:** w `command` podać `bin\foodops-acp.cmd`; jeśli IDE nie uruchamia pliku `.cmd` bezpośrednio,
-  ustawić `"command": "cmd.exe"`, `"args": ["/c", "C:\\...\\bin\\foodops-acp.cmd"]`. Pokaz idzie na macOS/Linux.
+- **Windows:** instalator wpisuje `bin\foodops-acp.cmd` (sprawdzone w PyCharm 2026.3 na Windows 11). Gdyby IDE
+  nie uruchamiało pliku `.cmd` bezpośrednio: `"command": "cmd.exe"`, `"args": ["/c", "C:\\...\\bin\\foodops-acp.cmd"]`.
+  **Pokaz idzie na Windowsie.**
 - **Brak IDE lub Air w czasie demo:** ten sam przepływ daje CLI (`python -m foodops.cli`).
 
-## Do zrobienia ręcznie (zespół)
+## Zrzuty ekranu
 
-Test w Air na laptopie demo Kamila i zrzut ekranu do `docs/img/acp-air.png`. Pytanie do mentorów (T07):
-jaka wersja IDE i Air jest na sali i czy jury testuje na naszym laptopie.
+| Plik | Co pokazuje |
+|---|---|
+| `docs/img/acp-pycharm-wybor-agenta.jpg` | agent na liście agentów (PyCharm 2026.2.3, macOS) |
+| `docs/img/acp-air-procedura.png` | cytat procedury z klikalnym źródłem (Windows) |
+| `docs/img/acp-air-plan.png` | plan w formacie 4.2 (Windows) |
+| `docs/img/acp-air-zgoda.png` | prośba o zgodę przed zapisem: Zapisz / Odrzuć |
+| `docs/img/acp-air-odrzucone.png` | po „Odrzuć”: nic nie zapisano |
