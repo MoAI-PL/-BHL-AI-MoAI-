@@ -32,6 +32,8 @@ Każde założenie w kodzie oznaczamy komentarzem `# ZAŁOŻENIE:` i dopisujemy 
 
 ## Założenia w kodzie
 
+T14: partie o tym samym terminie sortujemy po identyfikatorze, aby wynik FEFO był powtarzalny.
+
 | # | Założenie | Gdzie w kodzie | Dlaczego | Kto |
 |---|---|---|---|---|
 | | | | | |
