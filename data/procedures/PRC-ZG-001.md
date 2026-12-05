@@ -30,7 +30,7 @@ Zgłoszenie musi zawierać:
 Dodatkowo zapisuje się czas przyjęcia, notatkę o źródle (kto, jaką drogą zgłosił) i klucz zgłoszenia (§4.1).
 
 ### 2.2 Zdarzenie
-Zdarzenie musi zawierać: rodzaj zdarzenia, czego dotyczy (strefa, pojazd, trasa), czas oraz osobę zgłaszającą.
+Zdarzenie musi zawierać: rodzaj zdarzenia, czego dotyczy (strefa, pojazd, trasa) oraz osobę zgłaszającą. Czas zdarzenia podaje się, jeśli jest znany; w przeciwnym razie przyjmuje się chwilę zapisu.
 
 ### 2.3 Braki w zgłoszeniu
 Zgłoszenia z brakującym polem z §2.1 lub §2.2 **nie zapisuje się i nie zgaduje brakującej wartości**. Operator dopytuje zgłaszającego o konkretne brakujące pole (np. „Podaj termin dostawy dla zgłoszenia szpitala”).
@@ -54,8 +54,8 @@ Każde zgłoszenie i zdarzenie ma klucz (identyfikator idempotencji), który jed
 ### 4.2 Powtórzenia
 Ponowne przekazanie tego samego zgłoszenia lub zdarzenia (z tym samym kluczem) **nie tworzy nowego zapisu**: operator otrzymuje wynik pierwszego zapisu. Dotyczy to np. ponownego telefonu w tej samej sprawie albo dwukrotnego zgłoszenia tej samej awarii.
 
-### 4.3 Zmiana zgłoszenia
-Zmiana ilości lub terminu jest nowym zgłoszeniem z nowym kluczem i notatką, które zgłoszenie zastępuje.
+### 4.3 Dodatkowe zapotrzebowanie i korekty
+Dodatkowe zapotrzebowanie odbiorcy zapisuje się jako **osobne zgłoszenie na dodatkową ilość**, z nowym kluczem; wcześniejsze zgłoszenie pozostaje bez zmian. Zmniejszenie lub anulowanie zapisanego zgłoszenia zatwierdza kierownik zmiany; w trybie awaryjnym nie wykonuje go operator samodzielnie.
 
 ## 5. Priorytety odbiorców
 

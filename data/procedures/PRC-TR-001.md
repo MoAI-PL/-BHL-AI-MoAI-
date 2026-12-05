@@ -55,7 +55,7 @@ Produkty wymagające przewozu w chłodzie (`chilled`) lub zamrożone (`frozen`) 
 ### 5.2 Produkty suche
 Produkty suche (`ambient`) można przewozić każdym pojazdem.
 
-## 6. Brakujące dane
+## 6. Brakujące dane i zdarzenia transportowe
 
 ### 6.1 Brak trasy
 Jeśli odbiorcy nie ma w lokalnym wykazie tras, **nie zgaduje się dystansu**. Kurs oznacza się jako „nie potwierdzono” z informacją, której trasy brakuje (kod `BRAK_TRASY`).
@@ -65,6 +65,12 @@ Jeśli w wykazie brakuje parametru pojazdu potrzebnego do obliczeń (np. ładown
 
 ### 6.3 Oznaczenie źródła informacji o drogach
 Każda informacja o drodze w planie jest oznaczona jako pochodząca **z lokalnego wykazu tras**, z datą aktualności wykazu. Kierowca potwierdza przejezdność na miejscu.
+
+### 6.4 Pojazd niedostępny
+Po zapisaniu zdarzenia „pojazd niedostępny” (`vehicle_unavailable`) pojazdu nie planuje się do kursów.
+
+### 6.5 Droga zamknięta
+Po zapisaniu zdarzenia „droga zamknięta” (`route_closed`) trasę traktuje się jak nieobecną w lokalnym wykazie (§6.1): kurs „nie potwierdzono”, kod `BRAK_TRASY`.
 
 ## 7. Kody przyczyn transportowych
 | Kod | Znaczenie |

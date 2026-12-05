@@ -69,7 +69,7 @@ Operator informuje odbiorcę, ile zabrakło i dlaczego, zanim pojazd wyjedzie.
 Kompletuje się według listy z planu: zgłoszenie, partia, lokalizacja (strefa i regał), ilość i jednostka, kurs pojazdu.
 
 ### 5.2 Zgodność z planem
-Nie podmienia się partii podczas kompletacji. Jeśli partii nie ma na miejscu albo jest uszkodzona, operator wstrzymuje tę pozycję i przelicza plan.
+Nie podmienia się partii podczas kompletacji. Jeśli partii nie ma na miejscu albo jest uszkodzona, operator nie kompletuje tej pozycji, zgłasza rozbieżność kierownikowi zmiany i przelicza plan.
 
 ### 5.3 Jedna ilość, jeden odbiorca
 Ta sama ilość z partii nie może być przypisana dwóm odbiorcom. Suma wydań z partii nie przekracza jej ilości dostępnej (§2.1).
@@ -77,7 +77,7 @@ Ta sama ilość z partii nie może być przypisana dwóm odbiorcom. Suma wydań 
 ## 6. Zatwierdzenie i wersje planu
 
 ### 6.1 Zatwierdzenie
-Plan zatwierdza operator lub kierownik zmiany. Plan z naruszeniem zasad z §5.3 albo `PRC-TR-001` nie jest zatwierdzany.
+Plan zatwierdza operator lub kierownik zmiany. Plan, który narusza zasady z §5.3 albo `PRC-TR-001` (np. nakładające się kursy pojazdu, ładunek w niewykonalnym kursie), **nie jest zapisywany ani zatwierdzany**; operator otrzymuje listę naruszeń.
 
 ### 6.2 Wersje
-Każde przeliczenie zapisuje nową wersję planu; poprzednie wersje zostają. Przy zmianie operator sprawdza, które przydziały, kursy i braki się zmieniły oraz dlaczego.
+Przeliczenie planu niczego nie zapisuje. Dopiero zapis planu tworzy nową wersję; poprzednie wersje zostają. Przy nowej wersji operator sprawdza, które przydziały, kursy, wstrzymania i braki się zmieniły, jak było, jak jest i dlaczego.

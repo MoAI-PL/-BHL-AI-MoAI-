@@ -77,7 +77,7 @@ Operator ani system planowania (w tym agent Offline FoodOps) **nie dopuszczają*
 Operator przekazuje: listę wstrzymanych partii (identyfikator, produkt, ilość, termin przydatności, lokalizacja), wszystkie pomiary ze strefy od ostatniego prawidłowego odczytu oraz czas stwierdzenia awarii.
 
 ### 5.4 Zapis decyzji
-Decyzję zapisuje osoba z §5.1, z identyfikatorami partii, uzasadnieniem, datą i podpisem. Dopiero po tym zapisie partia może wrócić do planowania.
+Decyzję zapisuje osoba z §5.1 w dokumentacji jakości magazynu, z identyfikatorami partii, uzasadnieniem, datą i podpisem. Zmiany statusu partii po decyzji wprowadza się w systemie magazynowym; system planowania jej nie wprowadza. Do tego czasu partia pozostaje wstrzymana.
 
 ## 6. Przewóz chłodzony
 
@@ -90,7 +90,7 @@ Partii wstrzymanych nie ładuje się na pojazdy w celu wydania. Przeniesienie do
 ## 7. Zakończenie awarii
 
 ### 7.1 Przywrócenie strefy
-Strefę uznaje się za sprawną, gdy dwa kolejne pomiary w odstępie co najmniej 30 minut są w zakresie z §1.3. Operator zapisuje przywrócenie strefy.
+Strefę uznaje się za sprawną, gdy dwa kolejne pomiary w odstępie co najmniej 30 minut są w zakresie z §1.3. O przywróceniu strefy do pracy decyduje kierownik magazynu i odnotowuje to w dzienniku zmiany. W trybie awaryjnym system planowania nie przywraca strefy samodzielnie.
 
 ### 7.2 Partie po awarii
 Przywrócenie strefy **nie zdejmuje** wstrzymania z partii, które były w niej w czasie awarii. O każdej z nich decyduje osoba z §5.1.

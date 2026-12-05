@@ -16,7 +16,7 @@ Reguły planowania w procedurach są celowo zgodne 1:1 z regułami silnika (`MAS
 | 6 | Komunikat Komisji – Wytyczne UE w sprawie przekazywania żywności (Dz.U. UE C 361 z 25.10.2017) | identyfikowalność partii, przekazywanie żywności organizacjom pomocowym, rola terminów przydatności | `PRC-WY-001`, `PRC-ZG-001` |
 | 7 | Umowa ATP (UNECE) o międzynarodowych przewozach szybko psujących się artykułów żywnościowych i o specjalnych środkach transportu przeznaczonych do tych przewozów | przewóz żywności chłodzonej i mrożonej wyłącznie środkami transportu z urządzeniem chłodniczym | `PRC-CH-001` §6, `PRC-TR-001` §5 |
 | 8 | Codex Alimentarius, CXC 1-1969 *General Principles of Food Hygiene* (FAO/WHO) | zasady HACCP, działania korygujące, weryfikacja i dokumentacja | `PRC-CH-001` |
-| 9 | Ustawa z dnia 25 sierpnia 2006 r. o bezpieczeństwie żywności i żywienia | krajowe ramy odpowiedzialności podmiotu za bezpieczeństwo żywności; decyzja o partii należy do osoby uprawnionej | `PRC-CH-001` §5 |
+| 9 | Ustawa z dnia 25 sierpnia 2006 r. o bezpieczeństwie żywności i żywienia | krajowe ramy odpowiedzialności podmiotu działającego na rynku spożywczym za bezpieczeństwo żywności (rolę „uprawnionej osoby ds. jakości” przyjęliśmy jako rozwiązanie DEMO) | `PRC-CH-001` §5 |
 
 Zasada FEFO („first expired, first out”) i FIFO to ogólnie przyjęte praktyki magazynowe, nie konkretny dokument.
 
