@@ -321,6 +321,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 | ★T28 | 🔍 | **`docs/DEMO.md` i nagranie zapasowe:** scenariusz z sekcji 13, dokładne polecenia, oczekiwany efekt; reset przed każdą próbą; **nagranie wideo** całego demo (do 3 min) jako zapas | T24, T25 | 1 h + nagranie | demo przechodzi 3 razy z rzędu z resetu; wideo w repo albo linkowane |
 | ★T29 | 🧭 | **Prezentacja (maks. 8 slajdów, PDF)** według sekcji 12 i **wysłanie mailem do 11:45** na `katarzyna.kowalska@best.pw.edu.pl`, temat `[BHL][AI][Nazwa drużyny]` | T21, T28 | 2 h | PDF wysłany najpóźniej o 11:30 (bufor) |
 | T30 | 🧭 | **Próba pitchu ×3 z zegarkiem** + pytania jury (sekcja 13): kto co mówi i kto broni której części | T29 | 45 min | pitch ≤ 4:45, każdy umie odpowiedzieć na pytania o swoją część |
+| T37 | 🧭 | **Ponowne sprawdzenie pętli agenta na pełnym silniku** (powrót do T19): po scaleniu T16 i T18 polecenia 1 i 2 ze scenariusza 3.4 przez `foodops/agent/loop.py` na prawdziwym silniku i modelu z `.env` (`qwen3:4b-instruct`); uzupełnienie słowników w `get_inventory` (`products`, `recipients`, `vehicles`, `routes`, `requests`), żeby raport 4.2 pokazywał nazwy zamiast identyfikatorów; poprawki w `foodops/agent/` | T16, T18 | 45 min | oba polecenia przechodzą na prawdziwym silniku (zapis awarii, plan v1 → v2, pytanie o termin, porównanie wersji); raport z nazwami odbiorców i produktów |
 
 #### I. Rozszerzenia P1 / P2 (tylko po zamknięciu wszystkich ★ i P0)
 

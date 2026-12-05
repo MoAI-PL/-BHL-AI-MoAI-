@@ -156,6 +156,10 @@ def test_klient_ollamy_czytelne_bledy(exc, expect, calls):
 
 def test_silnik_niegotowy_komunikat_zamiast_wyjatku(monkeypatch):
     monkeypatch.setattr(render, "context_from_engine", lambda: render.RenderContext())
+
+    def not_ready(**kw):
+        raise api.NotImplementedYet("compute_plan", "T15")
+    monkeypatch.setattr(api, "compute_plan", not_ready)
     llm = ScriptedLLM(call("compute_plan"), LLMReply(content="Silnik planu nie jest jeszcze gotowy."))
     res = loop.run("przygotuj plan", llm=llm)
     assert "niegotowa (T15)" in res.text and res.plan is None

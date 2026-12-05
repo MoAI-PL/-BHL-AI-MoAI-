@@ -210,6 +210,12 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 - **Gotowe, gdy:** pitch ≤ 4:45, każdy umie odpowiedzieć o swoją część.
 - **Czeka na:** T29.
 
+### T37 · Ponowne sprawdzenie pętli agenta P0
+- **O co chodzi:** powrót do T19, gdy silnik będzie kompletny: oba polecenia ze scenariusza przez agenta na prawdziwym silniku i modelu; raport z nazwami ("Szpital Miejski") zamiast identyfikatorów ("R-SZP").
+- **Po co:** T19 sprawdzono na podstawionym silniku i częściowo na prawdziwym (T13, T15). Pełny scenariusz da się sprawdzić dopiero po T16 i T18.
+- **Gotowe, gdy:** awaria → plan v1 → v2, pytanie o termin i porównanie wersji działają; raport pokazuje nazwy.
+- **Czeka na:** T16, T18.
+
 ---
 
 ## Dodatki (dopiero po wszystkich ★ i P0)
