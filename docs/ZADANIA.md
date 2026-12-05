@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **27** · ✅ gotowe: **2** · 🔨 w toku: **1** · 🟢 do wzięcia: **6**
+⏳ czeka: **27** · ✅ gotowe: **2** · 🔨 w toku: **5** · 🟢 do wzięcia: **2**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -17,23 +17,23 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 |---|---|---|---|---|---|---|---|
 | T01 | ★ | 🧭 | Repo i zasady | ✅ gotowe | @NadiaKlimek | — | #1 |
 | T02 | ★ | 🧭 | Kontrakt w kodzie | ✅ gotowe | @NadiaKlimek | — | #80 |
-| T03 | ★ | 🧭 | Model lokalny | 🟢 do wzięcia | — | — | #81 |
+| T03 | ★ | 🧭 | Model lokalny | 🔨 w toku | @kamil2143 | — | #81 |
 | T04 | ★ | 🔍 | Procedury lokalne | 🔨 w toku | @bianka-git | — | #82 |
 | T05 | ★ | 🔍 | Dane demo | 🟢 do wzięcia | — | — | #83 |
 | T06 | P0 | 🔍 | Złote przypadki testowe | ⏳ czeka | — | T05 | #84 |
 | T07 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #85 |
-| T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🟢 do wzięcia | — | — | #86 |
+| T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🔨 w toku | @kamil2143 | — | #86 |
 | T09 | ★ | 🛠️ | Automatyczny test ACP | ⏳ czeka | — | T08 | #87 |
 | T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09, T17, T19 | #88 |
 | T11 | ★ | 🛠️ | CLI | ⏳ czeka | — | T13 | #89 |
 | T12 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T10, T16 | #90 |
-| T13 | ★ | 🧠 | Baza i import | 🟢 do wzięcia | — | — | #91 |
+| T13 | ★ | 🧠 | Baza i import | 🔨 w toku | @kamil2143 | — | #91 |
 | T14 | ★ | 🧠 | Dostępność partii | ⏳ czeka | — | T13 | #92 |
 | T15 | ★ | 🧠 | Przydział i transport | ⏳ czeka | — | T14 | #93 |
 | T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T15, T18 | #94 |
 | T17 | ★ | 🧭 | Wyszukiwanie w procedurach | ⏳ czeka | — | T04 | #95 |
 | T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | ⏳ czeka | — | T13 | #96 |
-| T19 | ★ | 🧭 | Pętla agenta | 🟢 do wzięcia | — | — | #97 |
+| T19 | ★ | 🧭 | Pętla agenta | 🔨 w toku | @kamil2143 | — | #97 |
 | T20 | ★ | 🧭 | Strażnik liczb i źródeł | ⏳ czeka | — | T19 | #98 |
 | T21 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T06, T16, T20 | #99 |
 | T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ⏳ czeka | — | T18 | #100 |
