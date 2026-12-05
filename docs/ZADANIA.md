@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **20** · ✅ gotowe: **9** · 🔨 w toku: **2** · 🟢 do wzięcia: **6**
+⏳ czeka: **20** · ✅ gotowe: **9** · 🔨 w toku: **3** · 🟢 do wzięcia: **5**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -25,7 +25,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🟢 do wzięcia | — | — | #86 |
 | T09 | ★ | 🛠️ | Automatyczny test ACP | ⏳ czeka | — | T08 | #87 |
 | T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09 | #88 |
-| T11 | ★ | 🛠️ | CLI | 🟢 do wzięcia | — | — | #89 |
+| T11 | ★ | 🛠️ | CLI | 🔨 w toku | @tatarinio | — | #89 |
 | T12 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T10, T16 | #90 |
 | T13 | ★ | 🧠 | Baza i import | ✅ gotowe | @tatarinio | — | #91 |
 | T14 | ★ | 🧠 | Dostępność partii | ✅ gotowe | @tatarinio | — | #92 |
