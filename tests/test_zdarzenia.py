@@ -84,11 +84,12 @@ def test_zdarzenie_bez_wymaganych_pol_nie_jest_zapisane(db, kind, target, by, mi
     assert rows(db, "SELECT * FROM events") == []
 
 
-def test_zdarzenie_dla_nieznanego_obiektu_pyta_o_cel(db):
+def test_zdarzenie_dla_nieznanego_obiektu_podaje_znane(db):
+    # Odmowa z listą znanych (bez missing_fields): agent poprawia ID zamiast pytać „brakuje: czego dotyczy”.
     res = api.record_event(EventKind.ZONE_FAILURE, "CH-99", "operator", "k1")
-    assert not res.saved and res.missing_fields == ["target_id"] and "CH-99" in res.message
+    assert not res.saved and not res.missing_fields and "CH-99" in res.message and "CH-02" in res.message
     res = api.record_event(EventKind.ROUTE_CLOSED, "CH-02", "operator", "k2")  # strefa to nie trasa
-    assert not res.saved and res.missing_fields == ["target_id"]
+    assert not res.saved and "RT-SZP" in res.message
     assert api.record_event(EventKind.ROUTE_CLOSED, "RT-SZP", "operator", "k3").saved
 
 
@@ -192,15 +193,16 @@ def test_zgloszenie_ze_zla_wartoscia_odrzucone(db, overrides, fragment):
 
 
 def test_nieznany_odbiorca_albo_produkt(db):
-    res = request(recipient_id="R-XYZ")
-    assert not res.saved and res.missing_fields == ["recipient_id"] and "R-XYZ" in res.message
+    res = request(recipient_id="szpital")
+    assert not res.saved and not res.missing_fields and "R-SZP (Szpital Miejski" in res.message
     res = request(product_id="P-NIE")
-    assert not res.saved and res.missing_fields == ["product_id"]
+    assert not res.saved and not res.missing_fields and "P-NIE" in res.message
 
 
 def test_podniesienie_priorytetu_tylko_z_notatka(db):
     res = request(recipient_id="R-SKL", priority=1, note="")
-    assert not res.saved and res.missing_fields == ["note"] and "PRC-ZG-001" in res.message
+    assert not res.saved and not res.missing_fields and "kierownika zmiany" in res.message
+    assert "PRC-ZG-001 §5.3" in res.message
     res = request(recipient_id="R-SKL", priority=1, note="polecenie kierownika zmiany J. Nowak: brak wody",
                   idempotency_key="k-pilne")
     assert res.saved
@@ -290,3 +292,36 @@ def test_baza_bez_tabel(tmp_path, monkeypatch):
     monkeypatch.setenv("FOODOPS_DB", str(path))
     with pytest.raises(ValueError, match="reset_demo"):
         api.record_event(EventKind.ZONE_FAILURE, "CH-02", "operator", "k1")
+
+
+def test_wielkosc_liter_w_id_i_slownikach(db):
+    res = api.record_event("ZONE_FAILURE", "ch-02", "operator", "k1")
+    assert res.saved and rows(db, "SELECT kind, target_id FROM events") == [{"kind": "zone_failure", "target_id": "CH-02"}]
+    res = request(recipient_id="r-szp", product_id="p-jog-400", unit="OP.", idempotency_key="k-male")
+    assert res.saved
+    assert rows(db, "SELECT recipient_id, product_id, unit FROM requests WHERE request_id = ?", (res.record_id,)) == [
+        {"recipient_id": "R-SZP", "product_id": "P-JOG-400", "unit": "op."}]
+    res = request(product_id=None, product_group="SUCHA", unit="PORCJE", idempotency_key="k-duze")
+    assert res.saved
+
+
+@pytest.mark.parametrize("overrides", [
+    dict(product_id=5), dict(note=5), dict(recipient_id=7), dict(unit=["op."]), dict(qty="dużo"),
+])
+def test_zle_typy_nie_wywracaja_zgloszenia(db, overrides):
+    res = request(**overrides)
+    assert not res.saved and res.message and "Input should" not in res.message
+
+
+@pytest.mark.parametrize("args", [
+    (["x"], "CH-02", "operator"), ("zone_failure", 2, "operator"), ("zone_failure", "CH-02", 5),
+])
+def test_zle_typy_nie_wywracaja_zdarzenia(db, args):
+    res = api.record_event(*args, "k1")
+    assert not res.saved and res.message and "Input should" not in res.message
+
+
+def test_ilosc_jako_tekst(db):
+    res = request(qty="2,5", unit=Unit.L, product_id="P-MLE-2", idempotency_key="k-ilosc")
+    assert res.saved
+    assert rows(db, "SELECT qty FROM requests WHERE request_id = ?", (res.record_id,)) == [{"qty": 2.5}]

@@ -29,7 +29,7 @@ _PL = {
     "kind": "rodzaj zdarzenia", "target_id": "czego dotyczy (strefa, pojazd albo trasa)", "by": "kto zgłasza",
     "ts": "czas zdarzenia", "recipient_id": "odbiorca", "product_id": "produkt",
     "product_group": "produkt albo grupa produktów", "qty": "ilość", "unit": "jednostka", "due": "termin dostawy",
-    "note": "notatka: kto i dlaczego podnosi priorytet", "idempotency_key": "klucz zapisu",
+    "note": "notatka", "idempotency_key": "klucz zapisu",
 }
 
 # Czego dotyczy zdarzenie danego rodzaju: (tabela, kolumna, nazwa w komunikacie).
@@ -57,9 +57,12 @@ def _enum(enum, value):
     """Wartość słownikowa albo None, gdy jej nie ma; zły tekst => ValueError z listą dozwolonych."""
     if _blank(value):
         return None
+    if isinstance(value, str):
+        text = value.strip()
+        value = next((item for item in enum if item.value.lower() == text.lower()), text)
     try:
-        return enum(value.strip() if isinstance(value, str) else value)
-    except ValueError:
+        return enum(value)
+    except (ValueError, TypeError):
         allowed = ", ".join(item.value for item in enum)
         raise ValueError(f"nieznana wartość „{value}”; dozwolone: {allowed}") from None
 
@@ -78,6 +81,29 @@ def _local(value, name: str) -> datetime:
     if value.utcoffset() is not None:
         raise ValueError(f"{name}: podaj czas lokalny bez strefy")
     return value
+
+
+def _text(value, name: str) -> Optional[str]:
+    """Pole tekstowe bez spacji na brzegach albo None; inny typ => ValueError po polsku."""
+    if _blank(value):
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{_PL.get(name, name)}: podaj tekst, a nie {value!r}")
+    return value.strip()
+
+
+def _find(db: sqlite3.Connection, table: str, column: str, value: str) -> Optional[str]:
+    """ID z wykazu dokładnie takie jak w bazie; „r-szp” znajduje „R-SZP”, ale tylko gdy pasuje jedno."""
+    found = [row[0] for row in db.execute(
+        f'SELECT "{column}" FROM "{table}" WHERE "{column}" = ? COLLATE NOCASE', (value,))]
+    if value in found:
+        return value
+    return found[0] if len(found) == 1 else None
+
+
+def _known(db: sqlite3.Connection, table: str, column: str, label: str = "") -> str:
+    rows = db.execute(f'SELECT "{column}"{", " + label if label else ""} FROM "{table}" ORDER BY "{column}"')
+    return ", ".join(f"{r[0]} ({r[1]})" if label else r[0] for r in rows)
 
 
 def _next_id(db: sqlite3.Connection, table: str, column: str, prefix: str) -> str:
@@ -161,13 +187,15 @@ def record_event(
         return _missing(["idempotency_key"])
     missing = [name for name, value in (("kind", kind), ("target_id", target_id), ("by", by)) if _blank(value)]
     problem = None
+    target = author = None
     try:
         kind = _enum(EventKind, kind)
         ts = None if _blank(ts) else _local(ts, "czas zdarzenia")
+        target = _text(target_id, "target_id")
+        author = _text(by, "by")
+        note = "" if note is None else _text(note, "note") or ""
     except ValueError as error:
         problem = str(error)
-    target = target_id.strip() if isinstance(target_id, str) else target_id
-    author = by.strip() if isinstance(by, str) else by
     when = (ts or plan_now).replace(microsecond=0)
 
     def build(db):
@@ -176,9 +204,10 @@ def record_event(
         if problem:
             return _rejected(problem)
         table, column, label = _TARGETS[kind]
-        if db.execute(f'SELECT 1 FROM "{table}" WHERE "{column}" = ?', (target,)).fetchone() is None:
-            return _missing(["target_id"], f"nie ma {label} „{target}” w lokalnym wykazie")
-        return {"kind": kind, "target_id": target, "ts": when, "by": author, "note": note or ""}
+        found = _find(db, table, column, target)
+        if found is None:
+            return _rejected(f"nie ma {label} „{target}” w lokalnym wykazie; znane: {_known(db, table, column)}")
+        return {"kind": kind, "target_id": found, "ts": when, "by": author, "note": note}
 
     result = _save(database, "events", "event_id", "E-", key, build, "zdarzenie")
     if result.saved and not result.duplicate and when > plan_now:
@@ -217,7 +246,17 @@ def record_request(
     if _blank(due):
         missing.append("due")
     problem = None
+    recipient = product = None
+    text = ""
     try:
+        recipient = _text(recipient_id, "recipient_id")
+        product = _text(product_id, "product_id")
+        text = "" if note is None else _text(note, "note") or ""
+        if isinstance(qty, str) and qty.strip():  # np. z CLI: „40” albo „2,5”
+            try:
+                qty = float(qty.strip().replace(",", "."))
+            except ValueError:
+                raise ValueError("ilość musi być liczbą większą od zera") from None
         unit = _enum(Unit, unit)
         group = _enum(ProductGroup, product_group)
         due = None if _blank(due) else _local(due, "termin dostawy")
@@ -226,31 +265,33 @@ def record_request(
             raise ValueError("ilość musi być liczbą większą od zera")
         if priority is not None and (isinstance(priority, bool) or not isinstance(priority, int) or priority < 1):
             raise ValueError("priorytet musi być liczbą całkowitą od 1 (1 = najwyższy)")
-        if not _blank(product_id) and group is not None:
+        if product is not None and group is not None:
             raise ValueError("podaj produkt ALBO grupę produktów, nie oba naraz")
     except ValueError as error:
         problem = str(error)
-    recipient = recipient_id.strip() if isinstance(recipient_id, str) else recipient_id
-    product = product_id.strip() if isinstance(product_id, str) and product_id.strip() else None
-    text = (note or "").strip()
 
     def build(db):
         if missing:  # najpierw dopytujemy o brakujące pola, potem o złe wartości
             return _missing(missing)
         if problem:
             return _rejected(problem)
-        row = db.execute("SELECT priority FROM recipients WHERE recipient_id = ?", (recipient,)).fetchone()
-        if row is None:
-            return _missing(["recipient_id"], f"nie ma odbiorcy „{recipient}” w wykazie odbiorców")
-        default_priority = row["priority"]
+        found = _find(db, "recipients", "recipient_id", recipient)
+        if found is None:
+            return _rejected(f"nie ma odbiorcy „{recipient}” w wykazie odbiorców; znani: "
+                             f"{_known(db, 'recipients', 'recipient_id', 'name')}")
+        default_priority = db.execute("SELECT priority FROM recipients WHERE recipient_id = ?", (found,)).fetchone()[0]
+        product_found = None
         if product is not None:
-            info = db.execute("SELECT unit, portions_per_unit FROM products WHERE product_id = ?", (product,)).fetchone()
-            if info is None:
-                return _missing(["product_id"], f"nie ma produktu „{product}” w wykazie")
+            product_found = _find(db, "products", "product_id", product)
+            if product_found is None:
+                return _rejected(f"nie ma produktu „{product}” w wykazie; sprawdź ID w get_inventory "
+                                 f"albo podaj grupę produktów")
+            info = db.execute("SELECT unit, portions_per_unit FROM products WHERE product_id = ?",
+                              (product_found,)).fetchone()
             if unit == Unit.PORCJE and not info["portions_per_unit"]:
-                return _rejected(f"produkt {product} nie ma liczby porcji w jednostce; podaj ilość w {info['unit']}")
+                return _rejected(f"produkt {product_found} nie ma liczby porcji w jednostce; podaj ilość w {info['unit']}")
             if unit != Unit.PORCJE and unit.value != info["unit"]:
-                return _rejected(f"produkt {product} jest w jednostce {info['unit']}, a nie {unit.value}")
+                return _rejected(f"produkt {product_found} jest w jednostce {info['unit']}, a nie {unit.value}")
         else:
             column = "portions_per_unit IS NOT NULL AND portions_per_unit > 0" if unit == Unit.PORCJE else "unit = ?"
             params = (group.value,) if unit == Unit.PORCJE else (group.value, unit.value)
@@ -263,12 +304,12 @@ def record_request(
                 return _rejected(f"priorytetu zgłoszenia nie obniża się poniżej priorytetu odbiorcy "
                                  f"({default_priority}); PRC-ZG-001 §5.3")
             if not text:
-                return _missing(["note"], "podnieść priorytet można tylko na polecenie kierownika zmiany, "
-                                          "PRC-ZG-001 §5.3")
+                return _rejected("podnieść priorytet zgłoszenia można tylko na wyraźne polecenie kierownika zmiany; "
+                                 "zapytaj, kto i dlaczego podnosi priorytet, i zapisz to w notatce (PRC-ZG-001 §5.3)")
             level = priority
             source_note = f"{text} [priorytet podniesiony z {default_priority} na {priority}]"
         return {
-            "recipient_id": recipient, "product_id": product, "product_group": group, "qty": qty,
+            "recipient_id": found, "product_id": product_found, "product_group": group, "qty": qty,
             "unit": unit, "priority": level, "due": due, "created_at": plan_now.replace(microsecond=0),
             "source_note": source_note,
         }
