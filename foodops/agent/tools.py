@@ -10,7 +10,7 @@ import re
 from datetime import date, datetime, timedelta
 from enum import Enum
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from pydantic import BaseModel, ValidationError
 
@@ -124,6 +124,9 @@ class Session:
     last_plan: Optional[m.PlanVersion] = None
     last_diff: Optional[m.PlanDiff] = None
     saved: list[str] = field(default_factory=list)  # opisy zapisanych zmian, np. „zdarzenie E-003”
+    # T12: zgoda operatora przed zapisem (ACP: session/request_permission). None = bez pytania (CLI, testy).
+    # Dostaje nazwę narzędzia, argumenty po walidacji i podgląd zmiany; zwraca True = „Zapisz”.
+    approve: Optional[Callable[[str, dict, str], bool]] = None
 
 
 @dataclass
@@ -136,6 +139,7 @@ class ToolOutcome:
     model_text: str = ""            # to, co trafia do modelu jako wynik narzędzia
     missing_fields: list[str] = field(default_factory=list)
     validation_error: bool = False
+    rejected: bool = False          # T12: operator odrzucił zapis, nic nie zmieniono
     locations: list[dict] = field(default_factory=list)  # {"path", "line"} dla IDE
 
     @property
@@ -234,6 +238,14 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
                                model_text=f'{{"saved":true,"version":{draft.version},"uwaga":"ten projekt jest już zapisany"}}')
         call = {"plan": draft}
 
+    if name in MUTATING and session.approve is not None and _needs_approval(name, call):
+        preview = change_preview(name, call)
+        if not session.approve(name, call, preview):
+            audit.record("zgoda", name, args, ok=False, summary=f"operator odrzucił: {preview}", actor=session.operator)
+            return ToolOutcome(name, args, False, rejected=True,
+                               error="Operator odrzucił zapis. Niczego nie zmieniono.")
+        audit.record("zgoda", name, args, summary=f"operator zatwierdził: {preview}", actor=session.operator)
+
     try:
         result = getattr(api, name)(**call)
     except api.NotImplementedYet as e:
@@ -291,6 +303,39 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
             out.locations = [{"path": h.path, "line": h.line} for h in result]
         out.model_text = _compact(result)
     return out
+
+
+def _needs_approval(name: str, call: dict) -> bool:
+    """Nie pytamy o zgodę, gdy silnik i tak niczego nie zapisze (brak wymaganych pól => pytanie o dane, 8.7)."""
+    if name == "record_request":
+        return all(call.get(k) not in (None, "") for k in ("recipient_id", "qty", "due")) and             bool(call.get("product_id") or call.get("product_group"))
+    if name == "record_event":
+        return bool(call.get("kind")) and bool(call.get("target_id"))
+    return True
+
+
+EVENT_PL = {"zone_failure": "awaria strefy", "vehicle_unavailable": "pojazd niedostępny", "route_closed": "zamknięta trasa"}
+
+
+def change_preview(name: str, call: dict) -> str:
+    """Krótki podgląd zmiany po polsku do prośby o zgodę (Air pokazuje tylko tytuł). Wartości z argumentów i planu."""
+    def v(x: Any) -> str:
+        x = getattr(x, "value", x)
+        return x.strftime("%Y-%m-%d %H:%M") if isinstance(x, datetime) else str(x)
+
+    if name == "save_plan":
+        plan = call["plan"]
+        return (f"Zapisać plan jako nową wersję? Kursy: {len(plan.trips)}, braki: {len(plan.shortages)}, "
+                f"wstrzymane partie: {len(plan.holds)}. Stan magazynu się nie zmienia.")
+    if name == "record_event":
+        kind = v(call.get("kind"))
+        who = f" (zgłasza: {v(call['by'])})" if call.get("by") else ""
+        return f"Zapisać zdarzenie: {EVENT_PL.get(kind, kind)} {v(call.get('target_id'))}{who}?"
+    what = v(call.get("product_id") or call.get("product_group"))
+    unit = f" {v(call['unit'])}" if call.get("unit") else ""
+    due = f", termin {v(call['due'])}" if call.get("due") else ""
+    prio = f", priorytet {v(call['priority'])}" if call.get("priority") is not None else ""
+    return f"Zapisać zgłoszenie: {v(call.get('recipient_id'))}, {v(call.get('qty'))}{unit} {what}{due}{prio}?"
 
 
 def missing_question(fields: list[str]) -> str:
