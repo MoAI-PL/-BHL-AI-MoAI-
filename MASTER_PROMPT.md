@@ -515,7 +515,7 @@ Model rozgrzany (`keep_alive`), krótki kontekst (wyniki narzędzi zwięzłe; pe
 | `record_event` | `kind`, `target_id`, `ts?`, `by`, `note?`, `idempotency_key` | zapisane zdarzenie albo `missing_fields[]` | **tak** | T18 |
 | `record_request` | `recipient_id`, `product_id` lub `product_group`, `qty`, `unit`, `due`, `priority?`, `note?`, `idempotency_key` | zapisane zgłoszenie albo `missing_fields[]` | **tak** | T18 |
 | `compute_plan` | `horizon_h` (domyślnie 12) | projekt planu (kursy, kompletacja, wstrzymania, braki, niepotwierdzone) po walidacji | nie | T15 (+ walidacja T16) |
-| `save_plan` | `plan` (wynik `compute_plan`) | numer wersji + różnice względem poprzedniej | **tak** (tylko wersja planu, nie stan magazynu) | T16 |
+| `save_plan` | `draft_id` (z wyniku `compute_plan`; model nie przepisuje planu, pętla agenta podaje silnikowi oryginalny obiekt) | numer wersji + różnice względem poprzedniej | **tak** (tylko wersja planu, nie stan magazynu) | T16 |
 | `get_plan` | `version?` | zapisana wersja | nie | T16 |
 | `diff_plans` | `from_version`, `to_version` | lista zmian z powodami | nie | T16 |
 
