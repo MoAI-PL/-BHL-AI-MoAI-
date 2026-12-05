@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **26** · ✅ gotowe: **3** · 🔨 w toku: **2** · 🟢 do wzięcia: **5**
+⏳ czeka: **26** · ✅ gotowe: **3** · 🔨 w toku: **4** · 🟢 do wzięcia: **3**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -31,9 +31,9 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T14 | ★ | 🧠 | Dostępność partii | ⏳ czeka | — | T13 | #92 |
 | T15 | ★ | 🧠 | Przydział i transport | ⏳ czeka | — | T14 | #93 |
 | T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T15, T18 | #94 |
-| T17 | ★ | 🧭 | Wyszukiwanie w procedurach | 🟢 do wzięcia | — | — | #95 |
+| T17 | ★ | 🧭 | Wyszukiwanie w procedurach | 🔨 w toku | @bianka-git | — | #95 |
 | T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | ⏳ czeka | — | T13 | #96 |
-| T19 | ★ | 🧭 | Pętla agenta | 🟢 do wzięcia | — | — | #97 |
+| T19 | ★ | 🧭 | Pętla agenta | 🔨 w toku | @NadiaKlimek | — | #97 |
 | T20 | ★ | 🧭 | Strażnik liczb i źródeł | ⏳ czeka | — | T19 | #98 |
 | T21 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T06, T16, T20 | #99 |
 | T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ⏳ czeka | — | T18 | #100 |
