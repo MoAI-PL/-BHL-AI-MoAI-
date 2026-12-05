@@ -2,55 +2,55 @@
 
 Pasy: 🧭 Rdzeń i agent · 🛠️ ACP i CLI · 🧠 Silnik planowania · 🔍 Dane, procedury, testy i materiały. Statusy: 🟢 do wzięcia · ⏳ czeka (zależności niegotowe, nie zaczynamy) · 🔨 w toku · ✅ gotowe. Lista zadań do wzięcia: `python3 scripts/tablica.py wolne`.
 
-Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde issue. Numeru T04 nie używamy.
+Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde issue.
 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
 ⏳ czeka: **31** · ✅ gotowe: **1** · 🟢 do wzięcia: **4**
 
-**Biorę zadanie:** `python3 scripts/tablica.py biore T11` · **Oddaję:** `python3 scripts/tablica.py zwolnij T11` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
+**Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
 **Do wzięcia są tylko zadania 🟢.** ⏳ = czeka na zadania z kolumny „Czeka na” (muszą być ✅), nie zaczynamy go. Lista wolnych: `python3 scripts/tablica.py wolne`.
 
 | ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue |
 |---|---|---|---|---|---|---|---|
 | T01 | ★ | 🧭 | Repo i zasady | ✅ gotowe | @NadiaKlimek | — | #1 |
-| T02 | ★ | 🧭 | Kontrakt w kodzie | 🟢 do wzięcia | — | — | #44 |
-| T03 | ★ | 🧭 | Model lokalny | ⏳ czeka | — | T02 | #45 |
-| T05 | ★ | 🔍 | Procedury lokalne | 🟢 do wzięcia | — | — | #46 |
-| T06 | ★ | 🔍 | Dane demo | ⏳ czeka | — | T02 | #47 |
-| T07 | P0 | 🔍 | Złote przypadki testowe | ⏳ czeka | — | T06 | #48 |
-| T08 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #49 |
-| T09 | ★ | 🛠️ | Minimalny agent ACP w Air | 🟢 do wzięcia | — | — | #50 |
-| T10 | ★ | 🛠️ | Automatyczny test ACP | ⏳ czeka | — | T09 | #51 |
-| T11 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T10, T18, T20 | #52 |
-| T12 | ★ | 🛠️ | CLI | ⏳ czeka | — | T14 | #53 |
-| T13 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T11, T17 | #54 |
-| T14 | ★ | 🧠 | Baza i import | ⏳ czeka | — | T02 | #55 |
-| T15 | ★ | 🧠 | Dostępność partii | ⏳ czeka | — | T14 | #56 |
-| T16 | ★ | 🧠 | Przydział i transport | ⏳ czeka | — | T15 | #57 |
-| T17 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T16, T19 | #58 |
-| T18 | ★ | 🧭 | Wyszukiwanie w procedurach | ⏳ czeka | — | T02, T05 | #59 |
-| T19 | ★ | 🧠 | Zdarzenia i zgłoszenia | ⏳ czeka | — | T14 | #60 |
-| T20 | ★ | 🧭 | Pętla agenta | ⏳ czeka | — | T02 | #61 |
-| T21 | ★ | 🧭 | Strażnik liczb i źródeł | ⏳ czeka | — | T20 | #62 |
-| T22 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T07, T17, T21 | #63 |
-| T23 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ⏳ czeka | — | T19 | #64 |
-| T24 | ★ | 🧠 | Raport planu | ⏳ czeka | — | T17 | #65 |
-| T25 | ★ | 🔍 | Test offline end-to-end | ⏳ czeka | — | T06, T11, T12, T24 | #66 |
-| T26 | ★ | 🔍 | Testy akceptacyjne | ⏳ czeka | — | T06, T17, T24 | #67 |
-| T27 | ★ | 🔍 | `docs/DANE.md` (wymóg organizatorów) | ⏳ czeka | — | T05, T06 | #68 |
-| T28 | ★ | 🔍 | README po polsku + `docs/ACP.md` + `docs/ARCHITEKTURA.md` | ⏳ czeka | — | T11, T12 | #69 |
-| T29 | ★ | 🔍 | `docs/DEMO.md` i nagranie zapasowe | ⏳ czeka | — | T25, T26 | #70 |
-| T30 | ★ | 🧭 | Prezentacja (maks. 8 slajdów, PDF) | ⏳ czeka | — | T22, T29 | #71 |
-| T31 | P0 | 🧭 | Próba pitchu ×3 z zegarkiem | ⏳ czeka | — | T30 | #72 |
-| T32 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #73 |
-| T33 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #74 |
-| T34 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #75 |
-| T35 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #76 |
-| T36 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #77 |
-| T37 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #78 |
+| T02 | ★ | 🧭 | Kontrakt w kodzie | 🟢 do wzięcia | — | — | #80 |
+| T03 | ★ | 🧭 | Model lokalny | ⏳ czeka | — | T02 | #81 |
+| T04 | ★ | 🔍 | Procedury lokalne | 🟢 do wzięcia | — | — | #82 |
+| T05 | ★ | 🔍 | Dane demo | ⏳ czeka | — | T02 | #83 |
+| T06 | P0 | 🔍 | Złote przypadki testowe | ⏳ czeka | — | T05 | #84 |
+| T07 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #85 |
+| T08 | ★ | 🛠️ | Minimalny agent ACP w Air | 🟢 do wzięcia | — | — | #86 |
+| T09 | ★ | 🛠️ | Automatyczny test ACP | ⏳ czeka | — | T08 | #87 |
+| T10 | ★ | 🛠️ | ACP ↔ agent | ⏳ czeka | — | T09, T17, T19 | #88 |
+| T11 | ★ | 🛠️ | CLI | ⏳ czeka | — | T13 | #89 |
+| T12 | P0 | 🛠️ | Zgoda operatora w Air | ⏳ czeka | — | T10, T16 | #90 |
+| T13 | ★ | 🧠 | Baza i import | ⏳ czeka | — | T02 | #91 |
+| T14 | ★ | 🧠 | Dostępność partii | ⏳ czeka | — | T13 | #92 |
+| T15 | ★ | 🧠 | Przydział i transport | ⏳ czeka | — | T14 | #93 |
+| T16 | ★ | 🧠 | Walidator, wersje i różnice | ⏳ czeka | — | T15, T18 | #94 |
+| T17 | ★ | 🧭 | Wyszukiwanie w procedurach | ⏳ czeka | — | T02, T04 | #95 |
+| T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | ⏳ czeka | — | T13 | #96 |
+| T19 | ★ | 🧭 | Pętla agenta | ⏳ czeka | — | T02 | #97 |
+| T20 | ★ | 🧭 | Strażnik liczb i źródeł | ⏳ czeka | — | T19 | #98 |
+| T21 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T06, T16, T20 | #99 |
+| T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ⏳ czeka | — | T18 | #100 |
+| T23 | ★ | 🧠 | Raport planu | ⏳ czeka | — | T16 | #101 |
+| T24 | ★ | 🔍 | Test offline end-to-end | ⏳ czeka | — | T05, T10, T11, T23 | #102 |
+| T25 | ★ | 🔍 | Testy akceptacyjne | ⏳ czeka | — | T05, T16, T23 | #103 |
+| T26 | ★ | 🔍 | `docs/DANE.md` (wymóg organizatorów) | ⏳ czeka | — | T04, T05 | #104 |
+| T27 | ★ | 🔍 | README po polsku + `docs/ACP.md` + `docs/ARCHITEKTURA.md` | ⏳ czeka | — | T10, T11 | #105 |
+| T28 | ★ | 🔍 | `docs/DEMO.md` i nagranie zapasowe | ⏳ czeka | — | T24, T25 | #106 |
+| T29 | ★ | 🧭 | Prezentacja (maks. 8 slajdów, PDF) | ⏳ czeka | — | T21, T28 | #107 |
+| T30 | P0 | 🧭 | Próba pitchu ×3 z zegarkiem | ⏳ czeka | — | T29 | #109 |
+| T31 | P1 | 🧭 | Analityk wiadomości | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #110 |
+| T32 | P1 | 🧠 | Estymacja temperatury chłodni | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #111 |
+| T33 | P1 | 🛠️ | Arkusze do druku | ⏳ czeka | — | wszystkie ★/P0 (29 otwarte) | #112 |
+| T34 | P2 | 🧭 | Skan zdjęcia kartki zgłoszenia | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #113 |
+| T35 | P2 | 🛠️ | Serwer MCP | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #114 |
+| T36 | P2 | 🛠️ | Tryby sesji ACP | ⏳ czeka | — | wszystkie ★/P0/P1 (32 otwarte) | #115 |
 <!-- TABLICA:END -->
 
 ## Drzemki i przerwy (zawsze ≥ 2 osoby przytomne)
