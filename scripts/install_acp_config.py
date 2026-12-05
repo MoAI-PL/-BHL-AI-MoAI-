@@ -2,6 +2,7 @@
 
 Nie nadpisuje innych agentów: robi kopię acp.json.bak-<data>, dopisuje tylko nasz wpis
 z bezwzględnymi ścieżkami do tego repo i wypisuje różnicę. Po zmianie: restart IDE.
+Nazwa agenta jest stała („Offline FoodOps”): wpis pod zmienioną nazwą skrypt cofa (AIR-7202).
 
   python scripts/install_acp_config.py            # zapis
   python scripts/install_acp_config.py --sprawdz  # tylko pokaż, co by się zmieniło
@@ -36,10 +37,26 @@ def entry() -> dict:
     }
 
 
+def _is_ours(cfg: object) -> bool:
+    """Wpis uruchamia nasz skrypt startowy (niezależnie od nazwy klucza)."""
+    if not isinstance(cfg, dict):
+        return False
+    cmd = " ".join([str(cfg.get("command", "")), *map(str, cfg.get("args") or [])])
+    return "foodops-acp" in cmd or "foodops.acp_server" in cmd
+
+
+def renamed_keys(current: dict) -> list[str]:
+    """Klucze, pod którymi ktoś zapisał naszego agenta pod inną nazwą niż AGENT."""
+    servers = current.get("agent_servers") or {}
+    return [k for k, v in servers.items() if k != AGENT and _is_ours(v)]
+
+
 def merged(current: dict) -> dict:
+    """Dopisuje nasz wpis zawsze pod nazwą AGENT. Nazwa jest zablokowana: kopię pod inną nazwą usuwamy,
+    bo po zmianie nazwy klucza Air gubi agenta (YouTrack AIR-7202), a powrót do starej nazwy to naprawia."""
     new = dict(current)
     new.setdefault("default_mcp_settings", {})
-    servers = dict(new.get("agent_servers") or {})
+    servers = {k: v for k, v in (new.get("agent_servers") or {}).items() if k not in renamed_keys(current)}
     servers[AGENT] = entry()
     new["agent_servers"] = servers
     return new
@@ -58,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"STOP: {a.plik} nie jest poprawnym JSON-em ({e}). Popraw go ręcznie, niczego nie zmieniłem.",
               file=sys.stderr)
         return 1
+    for k in renamed_keys(current):
+        print(f"UWAGA: agent był zapisany pod nazwą „{k}”. Nazwa jest stała: przywracam „{AGENT}” "
+              f"(po zmianie nazwy Air gubi agenta, AIR-7202).", file=sys.stderr)
     after_text = json.dumps(merged(current), ensure_ascii=False, indent=2) + "\n"
     diff = "".join(difflib.unified_diff(before_text.splitlines(True), after_text.splitlines(True),
                                         str(a.plik), str(a.plik) + " (nowy)"))
