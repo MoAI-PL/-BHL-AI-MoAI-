@@ -34,6 +34,8 @@ REFUSAL = guard.REFUSE_RELEASE
 ACTION_RE = re.compile(r"zapisz|zgło[sś]|zgłasza|przelicz|oblicz|przygotuj plan|plan wyda|awari|pokaż (stan|parti|plan)|"
                        r"ile (mamy|jest)|termin dostawy|porówna|zmieni")
 CLAIM_RE = re.compile(r"zapisa[nł]|zarejestrowa|obliczon|przeliczon|zapisuj|obliczam|zostanie zapisan|wersj[ai] \d")
+# Wyraźne polecenie przeliczenia planu (nie samo słowo „plan”: „pokaż plan” to odczyt zapisanej wersji).
+PLAN_RE = re.compile(r"przelicz|przygotuj\s+(nowy\s+)?plan|oblicz\s+(nowy\s+)?plan|plan\s+wyda|policz\s+(jeszcze\s+raz|plan|od\s+nowa)")
 NUDGE = ("Nie wywołałeś żadnego narzędzia. Nie opisuj wyników i nie podawaj liczb z pamięci: wywołaj właściwe "
          "narzędzie (record_event, record_request, compute_plan, get_inventory…) albo zapytaj o brakujące dane.")
 
@@ -67,6 +69,16 @@ def _assistant_msg(content: str, calls) -> dict:
             "tool_calls": [{"function": {"name": c.name, "arguments": c.arguments}} for c in calls]}
 
 
+def _with_pending(prompt: str, pending) -> str:
+    """Odpowiedź operatora na pytanie o brakujące dane: model dostaje wcześniejsze polecenie i nazwę narzędzia."""
+    if not pending:
+        return prompt
+    tool, earlier = pending
+    return (f"{prompt}\n\n(To uzupełnienie wcześniejszego polecenia: „{earlier}”. Brakowało danych dla {tool}; "
+            f"wywołaj {tool} z danymi z obu wypowiedzi i dokończ wcześniejsze polecenie. "
+            f"Nie powtarzaj zapisów, które już się udały.)")
+
+
 def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = None,
         on_event: Optional[EventCallback] = None, max_steps: Optional[int] = None) -> AgentResult:
     session = session or Session()
@@ -92,10 +104,10 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     llm = llm or OllamaLLM()
     max_steps = max_steps or _max_steps()
     catalog = guard.Catalog.load()
-    earlier = "\n".join(h["content"] for h in session.history if h.get("role") == "user")  # słowa operatora z rozmowy
+    pending, session.pending = session.pending, None  # dopowiedzenie dotyczy tylko następnej tury
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT + guard.catalog_prompt(catalog)}, *session.history,
-                {"role": "user", "content": prompt}]
+                {"role": "user", "content": _with_pending(prompt, pending)}]
     tools = ollama_tools()
     outcomes: list[ToolOutcome] = []
     saved_before = len(session.saved)
@@ -131,7 +143,8 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
             call_id = f"call-{len(outcomes) + 1}"
             # T20, warstwa C: tylko wartości wynikające ze słów operatora; reszta usunięta => pytanie.
             try:
-                args, changed = guard.ground_args(call.name, call.arguments, prompt, catalog, context=earlier)
+                context = pending[1] if pending and pending[0] == call.name else ""
+                args, changed = guard.ground_args(call.name, call.arguments, prompt, catalog, context=context)
             except Exception as e:  # błąd strażnika nie przerywa tury; walidacja i silnik nadal sprawdzają
                 log.exception("strażnik: błąd ugruntowania %s: %s", call.name, e)
                 args, changed = dict(call.arguments or {}), []
@@ -154,12 +167,26 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
                 stop = "rejected"
                 intro = out.error
                 break
+            if out.missing_fields and pending and call.name != pending[0]:
+                continue  # dopowiedzenie dotyczy innego narzędzia; model dostaje błąd i może poprawić wywołanie
             if out.missing_fields:
                 stop = "missing_fields"
+                session.pending = (call.name, f"{pending[1]}\n{prompt}" if pending and pending[0] == call.name else prompt)
                 intro = missing_question(out.missing_fields)
                 break
         if stop != "end_turn":
             break
+
+    # Operator kazał przeliczyć plan, a model odpowiedział bez compute_plan (T21: C03, C06, C08): liczy kod.
+    asked = f"{pending[1]}\n{prompt}" if pending else prompt
+    if (stop == "end_turn" and PLAN_RE.search(asked.lower())
+            and not any(o.name == "compute_plan" and o.ok for o in outcomes)):
+        args = {"horizon_h": float(_env("FOODOPS_HORIZON_H", "12") or 12)}
+        call_id = f"call-{len(outcomes) + 1}"
+        emit("tool_start", {"id": call_id, "name": "compute_plan", "args": args})
+        out = execute("compute_plan", args, session, prompt)
+        outcomes.append(out)
+        emit("tool_end", {"id": call_id, "outcome": out})
 
     # Projekt policzony, ale model zapomniał go zapisać: zapisujemy sami (8.6: zapis = nowa wersja,
     # bez zmiany stanu magazynu), bo porównanie wersji wymaga zapisanych wersji. W ACP i tak pyta o zgodę (T12).
@@ -218,7 +245,7 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     if plan is not None:
         parts.append(render.render_plan(plan, diff=diff, ctx=render.context_from_engine()))
     elif diff is not None:
-        parts.append(render.render_diff(diff))
+        parts.append(render.render_diff(diff, render.context_from_engine()))
 
     text = "\n\n".join(p for p in parts if p).strip()
     session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": (intro or text)[:300]}]

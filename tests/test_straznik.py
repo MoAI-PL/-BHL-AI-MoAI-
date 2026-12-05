@@ -443,3 +443,41 @@ def test_dopowiedzenie_terminu_zachowuje_ilosc_z_poprzedniego_polecenia():
     out, changed = guard.ground_args("record_request", args, now, context=earlier)
     assert out["qty"] == 80 and out["unit"] == "porcje" and str(out["product_group"]).endswith("sucha")
     assert out["note"] == now and "qty" not in changed
+
+
+def test_zdanie_przeczace_planowi_jest_zastepowane():
+    """T37: „braków nie wykryto”, gdy plan ma braki i wstrzymania, to zmyślenie bez liczb."""
+    from datetime import datetime as dt
+    plan = m.PlanVersion(created_at=dt(2026, 12, 5, 14, 32), data_as_of=dt(2026, 12, 5, 13, 45), horizon_h=12,
+                         shortages=[m.Shortage(request_id="Z-007", missing_qty=120, unit="porcje", reason_code="BRAK_TRASY",
+                                               reason_text="brak trasy")],
+                         holds=[m.Hold(lot_id="L-SER-0207", reason_code="WSTRZYMANA_AWARIA", procedure_ref="PRC-CH-001 v1.2 §3.1")])
+    out = ToolOutcome(name="compute_plan", args={"horizon_h": 12}, ok=True, result=plan)
+    for bad in ["Braki i wstrzymane partie nie zostały wykryte.", "Plan nie ma braków.",
+                "Wszystkie zgłoszenia zostaną zrealizowane.", "Nie ma wstrzymanych partii."]:
+        assert not guard.check_text(bad, [out], "Przelicz plan").ok, bad
+    for good in ["Plan gotowy. Są braki i wstrzymane partie.", "Braki u szkoły, bo nie ma trasy.",
+                 "Nie wszystkie zgłoszenia da się zrealizować."]:
+        assert guard.check_text(good, [out], "Przelicz plan").ok, good
+    empty = plan.model_copy(update={"shortages": [], "holds": []})
+    assert guard.check_text("Plan nie ma braków.", [ToolOutcome("compute_plan", {}, True, result=empty)], "x").ok
+
+
+def test_raport_bez_podwojnych_wstrzyman_i_z_odbiorca_przy_niepotwierdzonym():
+    from datetime import datetime as dt
+    plan = m.PlanVersion(
+        created_at=dt(2026, 12, 5, 14, 32), data_as_of=dt(2026, 12, 5, 13, 45), horizon_h=12,
+        holds=[m.Hold(lot_id="L-SER-0207", reason_code="WSTRZYMANA_AWARIA", procedure_ref="PRC-CH-001 v1.2 §3.1")],
+        exclusions=[m.Exclusion(lot_id="L-SER-0207", reason_code="WSTRZYMANA_AWARIA", reason_text="Awaria strefy CH-02."),
+                    m.Exclusion(lot_id="L-KRY-0101", reason_code="PRZETERMINOWANA", reason_text="Przeterminowana.")],
+        unconfirmed=[m.Unconfirmed(subject="Brak dostępnej trasy w lokalnym wykazie.", missing="dostępna trasa",
+                                   reason_code="BRAK_TRASY", request_id="Z-007")])
+    ctx = render.RenderContext(
+        recipients={"R-SZK": m.Recipient(recipient_id="R-SZK", name="Szkoła nr 3", priority=2, route_id=None)},
+        requests={"Z-007": m.Request(request_id="Z-007", recipient_id="R-SZK", qty=120, unit="porcje",
+                                     product_group="sucha", due=dt(2026, 12, 5, 18), priority=2,
+                                     created_at=dt(2026, 12, 5, 12), idempotency_key="k")})
+    text = render.render_plan(plan, ctx=ctx)
+    excluded = text.split("WYŁĄCZONE Z WYDAŃ")[1].split("NIE POTWIERDZONO")[0]
+    assert "L-KRY-0101" in excluded and "L-SER-0207" not in excluded
+    assert "Szkoła nr 3 (Z-007): Brak dostępnej trasy w lokalnym wykazie. Do potwierdzenia: dostępna trasa." in text

@@ -663,6 +663,24 @@ def _clock_times(text: str) -> set[tuple[int, int]]:
     return {(int(h), int(mi)) for h, mi in re.findall(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)", text)}
 
 
+# 7) zdania bez liczb, które przeczą planowi („braków nie wykryto”, gdy plan ma braki), T37.
+_NONE_AFTER = r"nie\s+(zostal\w*\s+|sa\s+|bylo\s+)?(wykryt|stwierdz|wystep|znalez)"
+_NONE_BEFORE = r"(nie\s+(ma|bedzie|wykryto|stwierdzono|znaleziono)|brak\s+(jest\s+)?zadnych|bez\s+(zadnych\s+)?)"
+_NO_SHORTAGE = re.compile(
+    rf"(brak\w*|niedobor\w*|niezrealizowan\w*|niepokryt\w*)[^.!?]{{0,60}}{_NONE_AFTER}|"
+    rf"{_NONE_BEFORE}\s*(\w+\s+){{0,2}}(brakow|niedoborow|niezrealizowan|niepokryt)|"
+    r"wszystk\w*\s+(\w+\s+){0,2}(zgloszen\w*|potrzeb\w*|zapotrzebowan\w*)\s+(\w+\s+){0,2}"
+    r"(zrealizowan|pokryt|zaspokojon|obsluzon)")
+_NO_HOLDS = re.compile(rf"wstrzyman\w*[^.!?]{{0,60}}{_NONE_AFTER}|{_NONE_BEFORE}\s*(\w+\s+){{0,2}}wstrzyman")
+
+
+def _plan_of(outcomes: list[ToolOutcome]) -> Optional[m.PlanVersion]:
+    for o in reversed(outcomes):
+        if o.ok and isinstance(o.result, m.PlanVersion):
+            return o.result
+    return None
+
+
 def check_text(text: str, outcomes: list[ToolOutcome], prompt: str, cat: Optional[Catalog] = None) -> Verdict:
     """Warstwa D: czy tekst modelu da się w całości potwierdzić wynikami narzędzi tej tury i słowami operatora."""
     cat = cat or Catalog()
@@ -677,6 +695,13 @@ def check_text(text: str, outcomes: list[ToolOutcome], prompt: str, cat: Optiona
     plan_refs = " ".join(str(o.model_text) + json.dumps(_dump(o.result), default=str) for o in outcomes
                          if o.name in ("compute_plan", "get_plan", "save_plan"))
     t = text
+    plan = _plan_of(outcomes)
+    if plan is not None:
+        tn = norm(text)
+        if plan.shortages and _NO_SHORTAGE.search(tn):
+            problems.append(f"tekst przeczy planowi: plan ma braki ({len(plan.shortages)})")
+        if plan.holds and _NO_HOLDS.search(tn):
+            problems.append(f"tekst przeczy planowi: plan ma wstrzymane partie ({len(plan.holds)})")
 
     # 1) procedury: identyfikator, sekcja i wersja tylko z wyników search_procedures (albo z planu tej tury)
     src = " ".join(f"{h.procedure_id} v{h.version} {h.section} {h.text}" for h in hits) + " " + plan_refs
