@@ -117,3 +117,28 @@ def test_nieznana_sesja_to_blad_protokolu():
     assert err is not None and err.code == -32602
     caps = init.agent_capabilities
     assert caps.load_session is False and caps.prompt_capabilities.image is False and init.auth_methods == []
+
+
+def test_zmieniona_nazwa_agenta_wraca_do_stalej(tmp_path, capsys):
+    """Ktoś zmienił klucz w acp.json: instalator przywraca „Offline FoodOps” i nie zostawia duplikatu."""
+    import json
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import install_acp_config as inst
+    cfg = tmp_path / "acp.json"
+    cfg.write_text(json.dumps({"agent_servers": {
+        "FoodOps demo": {"command": str(ROOT / "bin" / "foodops-acp"), "args": []},
+        "goose": {"command": "/x/goose", "args": ["acp"]}}}))
+    assert inst.main(["--plik", str(cfg)]) == 0
+    servers = json.loads(cfg.read_text())["agent_servers"]
+    assert set(servers) == {"Offline FoodOps", "goose"}
+    assert "AIR-7202" in capsys.readouterr().err
+
+
+def test_nazwa_agenta_jest_jedna_w_kodzie_i_przykladzie():
+    import json
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import install_acp_config as inst
+    from foodops import acp_server
+    example = json.loads((ROOT / "acp" / "acp.json.example").read_text(encoding="utf-8"))
+    assert inst.AGENT == acp_server.AGENT_NAME == "Offline FoodOps"
+    assert list(example["agent_servers"]) == ["Offline FoodOps"]

@@ -101,7 +101,9 @@ przechodzi w *completed*, potem odpowiedź „Offline FoodOps działa lokalnie. 
 
 - **Agenta nie ma na liście:** poprawność JSON (`python -m json.tool ~/.jetbrains/acp.json`), restart IDE.
 - **Nie zmieniaj nazwy klucza „Offline FoodOps” po pierwszym użyciu.** Zgłoszenie AIR-7202: po zmianie nazwy
-  klucza Air potrafi pokazywać „no agent”, choć proces startuje poprawnie. Wtedy wrócić do starej nazwy.
+  klucza Air potrafi pokazywać „no agent”, choć proces startuje poprawnie. Dlatego nazwa jest zablokowana:
+  `scripts/install_acp_config.py` zawsze zapisuje wpis pod „Offline FoodOps”, a wpis pod zmienioną nazwą usuwa
+  (z ostrzeżeniem). Naprawa: uruchomić instalator ponownie i zrestartować IDE.
 - **Agent nie startuje:** `var/log/acp.log` (jest `start` i `initialize`?), prawo wykonania
   `chmod +x bin/foodops-acp`, czy istnieje `.venv`. Logi po stronie IDE: akcja *Get ACP Logs*
   (Help → Find Action).
