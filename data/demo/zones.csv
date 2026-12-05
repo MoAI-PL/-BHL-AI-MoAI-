@@ -1,0 +1,5 @@
+zone_id,type,temp_min_c,temp_max_c,operational
+CH-01,chłodnia,0,4,true
+CH-02,chłodnia,0,4,true
+MR-01,mroźnia,-30,-18,true
+SUCHY,magazyn suchy,,,true

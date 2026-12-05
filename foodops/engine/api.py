@@ -8,17 +8,23 @@ więc nikt nie robi własnych atrap.
 from __future__ import annotations
 
 from datetime import datetime
+import sqlite3
 from typing import Optional
 
+from foodops.db.connection import connect, database_path, setting
 from foodops.domain.models import (
     EventKind,
+    InventoryLot,
     InventoryResult,
+    Lot,
     PlanDiff,
     PlanVersion,
     ProcedureHit,
     ProductGroup,
     RecordResult,
+    Reservation,
     SavePlanResult,
+    TemperatureReading,
     Unit,
 )
 
@@ -33,7 +39,16 @@ class NotImplementedYet(NotImplementedError):
 
 def now() -> datetime:
     """Czas planu (8.1): FOODOPS_NOW z .env, a gdy puste, zegar systemowy. Właściciel: T13."""
-    raise NotImplementedYet("now", "T13")
+    value = setting("FOODOPS_NOW").strip()
+    if not value:
+        return datetime.now()
+    try:
+        result = datetime.fromisoformat(value)
+        if result.utcoffset() is not None or len(value) <= 10:
+            raise ValueError
+    except ValueError as error:
+        raise ValueError("FOODOPS_NOW musi zawierać datę i czas lokalny bez strefy, np. 2026-12-05T14:32:00") from error
+    return result
 
 
 # ------------------------------------------------------------ odczyt zapasów
@@ -44,7 +59,60 @@ def get_inventory(
     include_measurements: bool = False,
 ) -> InventoryResult:
     """Partie, ilości, rezerwacje, statusy, (opcjonalnie) pomiary i czas danych. Bez zmian stanu. Właściciel: T13."""
-    raise NotImplementedYet("get_inventory", "T13")
+    filters = []
+    params = []
+    for column, value in (("product_id", product_id), ("zone_id", zone_id)):
+        if value is not None:
+            filters.append(f"l.{column} = ?")
+            params.append(value)
+    where = f" WHERE {' AND '.join(filters)}" if filters else ""
+    database = database_path()
+    if not database.is_file():
+        raise FileNotFoundError(f"Brak bazy {database}. Uruchom scripts/reset_demo.py.")
+    with connect(database) as db, db:
+        db.execute("BEGIN")
+        try:
+            meta = db.execute("SELECT export_ts FROM export_meta WHERE id = 1").fetchone()
+        except sqlite3.OperationalError as error:
+            if "no such table: export_meta" not in str(error):
+                raise
+            raise ValueError("Baza nie zawiera eksportu. Uruchom scripts/reset_demo.py.") from error
+        if meta is None:
+            raise ValueError("Baza nie zawiera eksportu. Uruchom scripts/reset_demo.py.")
+        lots = [Lot.model_validate(dict(row)) for row in db.execute(
+            "SELECT l.* FROM lots l" + where + " ORDER BY l.lot_id", params
+        )]
+        reservations = [Reservation.model_validate(dict(row)) for row in db.execute(
+            "SELECT r.* FROM reservations r JOIN lots l ON l.lot_id = r.lot_id"
+            + where + " ORDER BY r.reservation_id", params
+        )]
+        measurements = []
+        if include_measurements:
+            query = "SELECT t.* FROM temperatures t"
+            measurement_params = []
+            if zone_id is not None:
+                query += " WHERE t.zone_id = ?"
+                measurement_params = [zone_id]
+            elif product_id is not None:
+                query += " WHERE t.zone_id IN (SELECT zone_id FROM lots WHERE product_id = ?)"
+                measurement_params = [product_id]
+            measurements = [TemperatureReading.model_validate(dict(row)) for row in db.execute(
+                query + " ORDER BY t.zone_id, t.ts, t.source", measurement_params
+            )]
+    reserved = {}
+    for reservation in reservations:
+        reserved[reservation.lot_id] = reserved.get(reservation.lot_id, 0) + reservation.qty
+    return InventoryResult(
+        lots=[
+            InventoryLot(lot=lot, reserved_qty=reserved.get(lot.lot_id, 0),
+                         available_qty=max(0, lot.qty - reserved.get(lot.lot_id, 0)))
+            for lot in lots
+        ],
+        reservations=reservations,
+        measurements=measurements,
+        data_as_of=meta["export_ts"],
+        plan_now=now(),
+    )
 
 
 # ------------------------------------------------------------ procedury
