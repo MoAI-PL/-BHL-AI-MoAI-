@@ -185,6 +185,12 @@ def cmd_zwolnij(tid):
 
 ORDER = {"★": 0, "P0": 1, "P1": 2, "P2": 3}
 
+# Podział z MASTER_PROMPT.md 5.6 (decyzja kapitanki):
+KAMIL = "kamil2143"
+DLA_KAMILA = {"T05", "T06", "T26"}                 # dane: proponujemy WYŁĄCZNIE Kamilowi
+NAJPIERW_KAMIL = {"T03", "T19", "T21", "T24", "T28"}  # model/Ollama i laptop demo: najpierw Kamil;
+# inni dostają je dopiero wtedy, gdy Kamil ma już zadanie w toku (nie zrobi wszystkiego sam).
+
 
 def cmd_wolne(lane=None):
     """Tylko zadania 🟢 (wolne i z gotowymi zależnościami), w kolejności brania. Pusta lista = trzeba czekać."""
@@ -195,16 +201,39 @@ def cmd_wolne(lane=None):
     def lane_of(i):
         return next((k for k, v in LANES.items() if v in {l["name"] for l in i["labels"]}), "")
     ready = [i for i in ts if status(i, ts) == "🟢 do wzięcia"]
+    login = me()
+    is_kamil = login == KAMIL
+    kamil_busy = any(t["state"] == "OPEN" and any(a["login"] == KAMIL for a in t["assignees"]) for t in ts)
+    reserved = []
+    if not is_kamil:
+        keep = []
+        for i in ready:
+            tid = task_id(i)
+            if tid in DLA_KAMILA or (tid in NAJPIERW_KAMIL and not kamil_busy):
+                reserved.append(i)
+            else:
+                keep.append(i)
+        ready = keep
     def unblocks(i):  # ile otwartych zadań bezpośrednio na nie czeka
         return sum(1 for t in ts if t["state"] == "OPEN" and task_id(i) in deps_of(t["body"]))
-    ready.sort(key=lambda i: (ORDER[prio_of(i)], 0 if mine and lane_of(i) == mine else 1, -unblocks(i), task_id(i)))
+    ready.sort(key=lambda i: (0 if is_kamil and task_id(i) in DLA_KAMILA | NAJPIERW_KAMIL else 1,
+                              ORDER[prio_of(i)], 0 if mine and lane_of(i) == mine else 1, -unblocks(i), task_id(i)))
     if ready:
         print("Zadania 🟢 do wzięcia (od najważniejszego: ★ → P0, przy równym priorytecie najpierw wybrany pas,"
               " potem to, co odblokowuje najwięcej):")
         for i in ready:
-            print(f"  {task_id(i)}  {prio_of(i):2} {lane_of(i)}  {TASK_RE.sub('', i['title'])}  (#{i['number']})")
+            tag = ""
+            if task_id(i) in DLA_KAMILA:
+                tag = "  ← dane: zadanie dla Ciebie" if is_kamil else ""
+            elif task_id(i) in NAJPIERW_KAMIL:
+                tag = "  ← model/Ollama: najpierw Ty" if is_kamil else "  (Kamil ma już zadanie, możesz wziąć)"
+            print(f"  {task_id(i)}  {prio_of(i):2} {lane_of(i)}  {TASK_RE.sub('', i['title'])}  (#{i['number']}){tag}")
+        if reserved:
+            print("\nDla Kamila (nie proponujemy innym): " + ", ".join(task_id(i) for i in reserved))
         print("\nZajęcie: python3 scripts/tablica.py biore TNN")
         return
+    if reserved:
+        print("Wolne są tylko zadania dla Kamila: " + ", ".join(task_id(i) for i in reserved) + ". Dla Ciebie nic teraz.")
     print("Teraz NIE MA zadania do wzięcia. Trzeba zaczekać.")
     waiting = [i for i in ts if status(i, ts) == "⏳ czeka"]
     def who(d):

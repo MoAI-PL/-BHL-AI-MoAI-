@@ -199,7 +199,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
   - **Oddaję zadanie** (sen, zmiana planu): `python scripts/tablica.py zwolnij T10` + notatka przekazania w issue.
   - **PR** ma w opisie `Closes #<nr>`. Scalenie PR-a samo zamyka issue, czyli zadanie jest „gotowe”.
   - **Notatka przekazania** (przed snem lub przerwą) to komentarz w issue: co zrobione, co dalej, gdzie kod (gałąź).
-- **Pasy to tylko kategorie pracy, a nie przydziały.** Nikt nie ma przypisanego pasa ani zadań: każdy bierze następne wolne zadanie (🟢), niezależnie od pasa. Jedyny wyjątek to sprzęt (sekcja 5.6: Kamil ma najmocniejszy laptop). Pas pomaga tylko wtedy, gdy ktoś woli dany rodzaj pracy („zaproponuj mi coś z 🧠”):
+- **Pasy to tylko kategorie pracy, a nie przydziały.** Nikt nie ma przypisanego pasa ani zadań: każdy bierze następne wolne zadanie (🟢), niezależnie od pasa. Jedyny wyjątek to Kamil (sekcja 5.6): zadania z danymi proponujemy tylko jemu, a zadania z modelem w Ollamie najpierw jemu. Pas pomaga tylko wtedy, gdy ktoś woli dany rodzaj pracy („zaproponuj mi coś z 🧠”):
 
   | Pas | Rodzaj pracy |
   |---|---|
@@ -212,7 +212,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
   1. ★, a wśród nich najpierw to, które odblokowuje najwięcej innych zadań;
   2. P0;
   3. P1 (po zamknięciu wszystkich ★ i P0), P2 (po zamknięciu P1).
-  Jeśli operator woli jakiś pas, w ramach tego samego priorytetu agent proponuje najpierw zadanie z tego pasa. Kamilowi agent proponuje najpierw zadania wymagające mocnego sprzętu (5.6).
+  Jeśli operator woli jakiś pas, w ramach tego samego priorytetu agent proponuje najpierw zadanie z tego pasa. Kamilowi agent proponuje najpierw zadania z danymi i z modelem (5.6); innym nie proponuje zadań z danymi.
 - **Zależności są twarde.** Kolumna „Zależy od” wymienia zadania, które **muszą być ✅ gotowe (scalone na `main`)**, zanim zadanie w ogóle można zacząć. Nie pracujemy „na zapas” na atrapach cudzej pracy. Wspólne rzeczy (modele danych, sygnatury funkcji silnika) daje kontrakt T02, więc nikt nie musi zgadywać.
 - **Do wzięcia jest tylko zadanie 🟢**: nikt go nie ma, a wszystkie jego zależności są ✅. Do tego zadania P1 dopiero po zamknięciu wszystkich ★ i P0, a P2 po zamknięciu P1. Skrypt to pilnuje: `python3 scripts/tablica.py wolne` pokazuje tylko takie zadania, a `biore` **odmawia** zajęcia zadania ⏳ czekającego albo zajętego.
 - **Gdy nie ma nic 🟢:** agent **niczego nie proponuje**. Mówi wprost: „Teraz nie ma wolnego zadania. Trzeba zaczekać na T19 (w toku u @…)”, i pokazuje, które zadanie odblokuje się najszybciej. W tym czasie można pomóc osobie, która ma zadanie na ścieżce krytycznej (przetestować u siebie, przeczytać kod), ale bez zajmowania jej zadania i bez commitów do jej gałęzi. Albo odpocząć.
@@ -357,11 +357,16 @@ Aktualną listę zadań do wzięcia zawsze pokazuje `python3 scripts/tablica.py 
 
 ### 5.6 Wymagania sprzętowe i zadania kilku osób
 
-Każde zadanie może wziąć ktokolwiek. Poniżej są tylko wymagania sprzętowe i zadania, które robi kilka osób:
+**Podział dla Kamila (decyzja kapitanki, obowiązuje każdego agenta):** Kamil ma najmocniejszy laptop i chce zajmować się **danymi** oraz pracą **z modelem w Ollamie**.
+- **Zadania z danymi (T05 dane demo, T06 złote przypadki, T26 `docs/DANE.md`) proponujemy WYŁĄCZNIE Kamilowi.** Innym agent ich nie proponuje.
+- **Zadania z modelem i laptopem demo (T03 model lokalny, T19 pętla agenta, T21 ewaluacja, T24 test offline, T28 nagranie) proponujemy najpierw Kamilowi.** Kamil nie zrobi wszystkiego sam, więc gdy ma już zadanie w toku, te zadania może wziąć ktoś inny (testy z prawdziwym modelem i tak robimy na laptopie Kamila).
+- Wszystkie pozostałe zadania proponujemy wszystkim. Skrypt `python3 scripts/tablica.py wolne` stosuje te zasady sam: każdemu pokazuje tylko to, co może mu zaproponować.
+
+Każde inne zadanie może wziąć ktokolwiek. Poniżej są wymagania sprzętowe i zadania, które robi kilka osób:
 
 | Zadanie | Kto | Dlaczego |
 |---|---|---|
-| **zadania wymagające mocnego sprzętu** | **Kamil** (najmocniejszy laptop w zespole) | to jedyne „przypisanie” w zespole i dotyczy sprzętu, nie osoby. Gdy takie zadanie jest 🟢, agent proponuje je Kamilowi w pierwszej kolejności: T03 i T21 (wiele przebiegów modelu), T24 i T28 (test offline i nagranie na laptopie demo), a przy T19 i T10 testy z prawdziwym modelem. Pomiary „na słabym sprzęcie” powtarzamy też na najsłabszym laptopie |
+| **dane i model (Ollama)** | **Kamil** (najmocniejszy laptop w zespole) | zasady wyżej. Przy T10 i T19, kto by ich nie robił, testy z prawdziwym modelem idą na laptopie Kamila. Pomiary „na słabym sprzęcie” powtarzamy też na najsłabszym laptopie |
 | **laptop demo** | **laptop Kamila** | T24, T28 i próby pitchu robimy **na tym laptopie**: Ollama, model, Air, `acp.json`. Czasy „na ograniczonym sprzęcie” na slajd podajemy z najsłabszego laptopa |
 | T04: sprawdzenie procedur | **inna osoba niż autor** | zgodność procedur z regułami 8.1–8.8 (10 min) |
 | T08: test w Air | autor + **druga osoba na swoim laptopie** (10 min) | sprawdzamy, że `acp.json` działa na innej maszynie |
