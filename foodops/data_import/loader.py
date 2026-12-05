@@ -109,6 +109,8 @@ def reset_demo(source: Path, database: Path) -> None:
     with connect(database, writable=True) as db, db:
         db.executescript("BEGIN IMMEDIATE;\n" + schema.read_text(encoding="utf-8"))
         db.execute("DELETE FROM events")
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='plan_versions' AND type='table'").fetchone():
+            db.execute("DELETE FROM plan_versions")
         db.execute("DELETE FROM export_meta")
         for table, _ in reversed(batches):
             db.execute(f'DELETE FROM "{table}"')
