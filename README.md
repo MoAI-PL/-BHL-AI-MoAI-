@@ -2,12 +2,12 @@
 
 Lokalny agent AI dla magazynu żywności, który podczas utraty łączności (burza, blackout, cyberatak) przygotowuje **wykonalny plan wydań i dostaw**: co wydać, komu, z której partii i którym pojazdem, a przy każdym niezrealizowanym zgłoszeniu pokazuje, czego zabrakło i dlaczego. Działa w pełni offline, na lokalnym modelu (Ollama), przez ACP w JetBrains Air i przez CLI. Projekt na 12. BEST Hacking League (kategoria AI, zadanie JetBrains).
 
-> Pełna instrukcja uruchomienia agenta, CLI i konfiguracji Air pojawi się w T28. Poniżej jest przygotowanie środowiska dla zespołu.
+> Pełna instrukcja uruchomienia agenta, CLI i konfiguracji Air pojawi się w T27. Poniżej jest przygotowanie środowiska dla zespołu.
 
 ## Dla zespołu
 
 - **Tablica zadań (status, kto):** [`docs/ZADANIA.md`](docs/ZADANIA.md) (aktualizuje się sama) i przypięte issue „📋 Tablica zadań” w zakładce [Issues](https://github.com/MoAI-PL/-BHL-AI-MoAI-/issues). Zadania do wzięcia: `python3 scripts/tablica.py wolne`.
-- **Zajęcie zadania (zawsze najpierw!):** `python3 scripts/tablica.py biore T14`
+- **Zajęcie zadania (zawsze najpierw!):** `python3 scripts/tablica.py biore T13`
 - **Prompt startowy dla agenta:** [`START.md`](START.md) · **plan i zasady:** [`MASTER_PROMPT.md`](MASTER_PROMPT.md)
 - **Praca:** jedno zadanie = jedna gałąź, na `main` tylko skończone zadania (scalenie po „tak” autora).
 
@@ -41,4 +41,4 @@ var/          lokalna baza, logi, kopie (poza gitem)
 
 ## Źródła i licencje
 
-Lista bibliotek z licencjami: `requirements.txt`. Dane i ich pochodzenie: `docs/DANE.md` (T27).
+Lista bibliotek z licencjami: `requirements.txt`. Dane i ich pochodzenie: `docs/DANE.md` (T26).

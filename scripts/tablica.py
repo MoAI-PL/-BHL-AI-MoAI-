@@ -3,12 +3,12 @@
 
 Użycie (z katalogu repo, wymaga zalogowanego `gh`):
   python scripts/tablica.py                 # pokaż tablicę w terminalu
-  python scripts/tablica.py biore T11       # zajmij zadanie: przypisanie do Ciebie + etykieta „w toku”
-  python scripts/tablica.py przeglad T11    # oznacz „do przeglądu” (PR otwarty)
-  python scripts/tablica.py zwolnij T11     # oddaj zadanie (np. przed snem, gdy ktoś ma przejąć)
+  python scripts/tablica.py biore T10       # zajmij zadanie: przypisanie do Ciebie + etykieta „w toku”
+  python scripts/tablica.py przeglad T10    # oznacz „do przeglądu” (PR otwarty)
+  python scripts/tablica.py zwolnij T10     # oddaj zadanie (np. przed snem, gdy ktoś ma przejąć)
   python scripts/tablica.py wolne [🛠️]      # TYLKO zadania do wzięcia (🟢); pusto = trzeba czekać
   python scripts/tablica.py synchronizuj    # po zmianie MASTER_PROMPT.md: opisy wolnych zadań + „Zależy od” wszystkich
-  python scripts/tablica.py przebuduj       # zmiana koncepcji: tytuły, opisy i etykiety WSZYSTKICH zadań (także w toku)
+  python scripts/tablica.py przebuduj       # przepisuje tytuły, opisy i etykiety WSZYSTKICH zadań według MASTER_PROMPT.md
   python scripts/tablica.py odswiez         # przepisz przypięte issue „📋 Tablica zadań” (robi to też GitHub Action)
   python scripts/tablica.py plik            # wpisz tabelę do docs/ZADANIA.md (robi to też GitHub Action)
   python scripts/tablica.py utworz          # jednorazowo: etykiety + issues z MASTER_PROMPT.md i docs/ZADANIA.md
@@ -121,7 +121,7 @@ def render(issues, with_time=True):
         "",
         summary,
         "",
-        "**Biorę zadanie:** `python3 scripts/tablica.py biore T11` · **Oddaję:** `python3 scripts/tablica.py zwolnij T11` · "
+        "**Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · "
         "**Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.",
         "",
         "**Do wzięcia są tylko zadania 🟢.** ⏳ = czeka na zadania z kolumny „Czeka na” (muszą być ✅), nie zaczynamy go. "
@@ -287,7 +287,7 @@ def cmd_przebuduj():
         if tid not in spec:
             if not i["title"].startswith(f"{tid} · Archiwum"):
                 title = f"{tid} · Archiwum: {TASK_RE.sub('', i['title'])}"
-                body = ("> **Archiwum:** zadanie ze starej koncepcji (apteka). Nie dotyczy Offline FoodOps.\n\n"
+                body = ("> **Archiwum:** zadanie spoza aktualnego planu (nie ma go w MASTER_PROMPT.md).\n\n"
                         + (i["body"] or ""))
                 gh("issue", "edit", n, "-R", REPO, "--title", title, "--body-file", "-", stdin=body)
                 print(f"{tid}: przeniesione do archiwum")

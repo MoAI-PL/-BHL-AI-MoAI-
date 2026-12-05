@@ -1,8 +1,8 @@
 # Założenia i pytania do mentorów
 
-Każde założenie w kodzie oznaczamy komentarzem `# ZAŁOŻENIE:` i dopisujemy tutaj. Pytania zanosimy mentorom (T08), odpowiedzi wpisujemy pod pytaniem i ogłaszamy zespołowi.
+Każde założenie w kodzie oznaczamy komentarzem `# ZAŁOŻENIE:` i dopisujemy tutaj. Pytania zanosimy mentorom (T07), odpowiedzi wpisujemy pod pytaniem i ogłaszamy zespołowi.
 
-## Pytania do mentorów (T08)
+## Pytania do mentorów (T07)
 
 | # | Pytanie | Do kogo | Odpowiedź | Kto zapytał, kiedy |
 |---|---|---|---|---|
