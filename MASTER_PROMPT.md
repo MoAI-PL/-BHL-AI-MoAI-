@@ -263,7 +263,7 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 |---|---|---|---|---|---|
 | ★T01 | 🧭 | **Repo i zasady.** Struktura katalogów, `requirements.txt`, `.gitignore`, `.env.example`, `docs/ZALOZENIA.md`, krótki `README.md`, tablica zadań w Issues. Każda z 4 osób robi świeży klon, ustawia `git config user.name/email` i tworzy `.venv` | — | 30 min | ✅ zrobione; świeży klon + `pip install -r requirements.txt` działa |
 | ★T02 | 🧭 | **Kontrakt w kodzie.** Według sekcji 6.3 i 6.5: `foodops/domain/models.py` (pydantic: produkt, partia, lokalizacja, strefa, rezerwacja, pomiar, odbiorca, zgłoszenie, zdarzenie, pojazd, trasa, kurs, pozycja przydziału, pozycja kompletacyjna, wstrzymanie, brak, wersja planu, różnica planów), `foodops/agent/tools_spec.py` (narzędzia z 6.5: nazwy, opisy po polsku, schematy argumentów i wyników), **`foodops/engine/api.py`: funkcje silnika z sygnaturami z 6.5, na razie zwracające „niezaimplementowane”** (kolejne zadania je wypełniają, agent i CLI je wywołują, więc nikt nie robi własnych atrap), `docs/KONTRAKT.md` (1 strona). Pakiet nazywa się `foodops` (szkielet katalogów jest już na `main`) | T01 | 45 min | `python -c "import foodops.domain.models, foodops.engine.api"` działa; kontrakt ogłoszony zespołowi; zmiany kontraktu tylko osobnymi PR-ami |
-| ★T03 | 🧭 | **Model lokalny.** `ollama pull` kandydatów (sekcja 6.5). `scripts/bench_models.py`: 12 poleceń po polsku (w tym dwa polecenia ze scenariusza 3.4 i polecenie z brakującymi danymi) × kandydat mierzy trafność wyboru narzędzia, poprawność argumentów JSON, czas pierwszego tokena i całej odpowiedzi. Uruchomienie także na najsłabszym laptopie zespołu. Wybór modelu głównego i zapasowego, tabela w `docs/AI.md` | T02 | 1 h | tabela wyników w `docs/AI.md`; `FOODOPS_MODEL` i `FOODOPS_MODEL_FALLBACK` w `.env.example` |
+| ★T03 | 🧭 | **Model lokalny.** `ollama pull qwen3:4b` i `llama3.2:3b` (sekcja 6.5). `scripts/bench_models.py`: 12 poleceń po polsku (w tym dwa polecenia ze scenariusza 3.4 i polecenie z brakującymi danymi) × model mierzy trafność wyboru narzędzia, poprawność argumentów JSON, czas pierwszego tokena i całej odpowiedzi. Uruchomienie także na najsłabszym laptopie zespołu. Potwierdzenie modelu głównego i zapasowego, tabela w `docs/AI.md` | T02 | 1 h | tabela wyników w `docs/AI.md`; `FOODOPS_MODEL` i `FOODOPS_MODEL_FALLBACK` w `.env.example` |
 
 #### B. Dane i procedury (🔍, mało kodu)
 
@@ -342,7 +342,7 @@ Aktualną listę zadań do wzięcia zawsze pokazuje `python3 scripts/tablica.py 
 | **T02** (kontrakt) · **T04** (procedury) · **T08** (echo ACP w Air) · **T07** (mentorzy) | T03, T05, T13, T19 | T17 (po T02) | T14 → T15 → T16 → T23, T18, T11, T20, T09 → T10 … |
 
 **To nie są zadania, robi to każdy u siebie od razu, póki internet jest szybki:**
-- `ollama pull qwen3:8b` (na słabszym laptopie także `qwen3:4b`);
+- `ollama pull qwen3:4b` i zapasowy `ollama pull llama3.2:3b`;
 - instalacja **JetBrains IDE (np. PyCharm) z Air** i zalogowanie się do konta JetBrains; na laptopie demo (Kamila) obowiązkowo.
 
 ### 5.5 Ścieżki krytyczne i jak liczono zależności
@@ -499,10 +499,11 @@ Po zmianie `acp.json` **restart IDE**. Dokładną ścieżkę klików ze zrzutami
 
 ### 6.5 Model lokalny i narzędzia agenta (kontrakt, T02 / T03)
 
-**Model:** Ollama, model z natywnym tool calling, kwantyzacja Q4. Kandydaci do T03 (wybór po pomiarze):
-- **główny:** `qwen3:8b` (z wyłączonym trybem „thinking”) albo `qwen2.5:7b-instruct`;
-- **alternatywa:** `llama3.1:8b`;
-- **zapas na słaby laptop:** `qwen3:4b` albo `llama3.2:3b`.
+**Model:** Ollama, model z natywnym tool calling, kwantyzacja Q4. **Celowo mały model**, żeby agent działał na zwykłym laptopie bez mocnej karty graficznej: liczy silnik, a model tylko wybiera narzędzia, dopytuje i tłumaczy wynik.
+- **główny:** `qwen3:4b` (z wyłączonym trybem „thinking”);
+- **zapasowy:** `llama3.2:3b`.
+
+T03 mierzy ten wybór benchmarkiem (także na najsłabszym laptopie zespołu) i zapisuje wyniki w `docs/AI.md`.
 
 Model rozgrzany (`keep_alive`), krótki kontekst (wyniki narzędzi zwięzłe; pełny plan renderuje kod).
 

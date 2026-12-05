@@ -13,7 +13,7 @@ Lokalny agent AI dla magazynu żywności, który podczas utraty łączności (bu
 
 ## Przygotowanie środowiska (raz, póki jest internet)
 
-1. Zainstaluj [Ollama](https://ollama.com) i pobierz model: `ollama pull qwen3:8b` (na słabszym laptopie także `qwen3:4b`).
+1. Zainstaluj [Ollama](https://ollama.com) i pobierz model: `ollama pull qwen3:4b` (model zapasowy: `ollama pull llama3.2:3b`). Celowo używamy małego modelu, żeby agent działał na zwykłym laptopie bez mocnej karty graficznej.
 2. Zainstaluj JetBrains IDE (np. PyCharm) z wtyczką Air.
 3. Środowisko Pythona w katalogu repo (Python 3.11–3.13):
    ```bash
