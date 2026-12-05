@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **14** · ✅ gotowe: **19** · 🟢 do wzięcia: **4**
+⏳ czeka: **14** · ✅ gotowe: **19** · 🔨 w toku: **1** · 🟢 do wzięcia: **3**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -35,7 +35,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | ✅ gotowe | @bianka-git | — | #96 |
 | T19 | ★ | 🧭 | Pętla agenta | ✅ gotowe | @NadiaKlimek | — | #97 |
 | T20 | ★ | 🧭 | Strażnik liczb i źródeł | ✅ gotowe | @kamil2143 | — | #98 |
-| T21 | P0 | 🧭 | Ewaluacja agenta | 🟢 do wzięcia | — | — | #99 |
+| T21 | P0 | 🧭 | Ewaluacja agenta | 🔨 w toku | @kamil2143 | — | #99 |
 | T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ✅ gotowe | @bianka-git | — | #100 |
 | T23 | ★ | 🧠 | Raport planu | 🟢 do wzięcia | — | — | #101 |
 | T24 | ★ | 🔍 | Test offline end-to-end | ⏳ czeka | — | T10, T23 | #102 |
