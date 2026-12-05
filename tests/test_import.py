@@ -67,3 +67,14 @@ def test_failed_reset_preserves_previous_export(demo, monkeypatch, bad_value):
     with pytest.raises(ImportError, match="lots.csv, wiersz 2"):
         reset_demo(demo, db)
     assert get_inventory().lots[0].lot.qty == 8
+
+
+def test_inconsistent_lot_unit_preserves_database(demo, monkeypatch):
+    db = demo / "foodops.db"
+    monkeypatch.setenv("FOODOPS_DB", str(db))
+    reset_demo(demo, db)
+    lots = demo / "lots.csv"
+    lots.write_text(lots.read_text(encoding="utf-8").replace(",kg,", ",op.,"), encoding="utf-8")
+    with pytest.raises(ImportError, match="lots.csv, wiersz 2"):
+        reset_demo(demo, db)
+    assert get_inventory().lots[0].lot.unit == "kg"

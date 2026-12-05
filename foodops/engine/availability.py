@@ -6,7 +6,7 @@ from datetime import datetime
 
 from foodops.domain.models import (
     Event, EventKind, Exclusion, Hold, InventoryLot, InventoryResult, LotStatus,
-    Product, ReasonCode, TemperatureReading, Zone,
+    Product, ProductGroup, ReasonCode, TemperatureReading, Zone,
 )
 
 COLD_FAILURE_PROCEDURE = "PRC-CH-001 v1.2 §3.1"
@@ -89,6 +89,8 @@ def _storage_problem(
     if minimum > maximum:
         return f"Nieprawidłowy zakres temperatur produktu {product.product_id}."
     if not history:
+        if product.group in (ProductGroup.CHLODZONA, ProductGroup.MROZONA):
+            return f"Brak pomiaru temperatury strefy {zone.zone_id} do czasu planu."
         return None
     # Przy kilku odczytach z tej samej chwili uwzględniamy każdy z nich.
     latest = history[-1].ts
