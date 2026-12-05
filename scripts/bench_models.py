@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import platform
+import re
 import statistics
 import sys
 import time
@@ -109,6 +111,88 @@ CASES: list[Case] = [
 ]
 
 
+# ---------------------------------------------------------------- ugruntowanie argumentów („zakaz zmyślania”)
+# Prototyp reguły dla pętli agenta (T19) i strażnika (T20): wartość od modelu przechodzi dalej tylko wtedy,
+# gdy da się ją znaleźć w poleceniu operatora. Inaczej pole jest usuwane, a silnik zwraca missing_fields
+# i agent dopytuje. Pola techniczne (klucz idempotencji, notatka) wypełnia kod, nie model.
+
+_TIME = re.compile(r"\b\d{1,2}[:.]\d{2}\b|\bgodz|\bjutr|\bdziś|\bdzisiaj|\bran[oa]\b|\bwiecz|\bpołudni|\bpopołudni")
+_NUM = re.compile(r"\d+(?:[.,]\d+)?")
+_STOP = {"pod", "nr", "demo", "z", "w", "do", "na", "i", "oraz", "kg", "g", "l", "szt", "op"}
+_GROUP_STEMS = {"sucha": ("such",), "chlodzona": ("chło", "chlo"), "mrozona": ("mroż", "mroz")}
+
+
+def _stems(text: str) -> set[str]:
+    words = re.findall(r"[\wąćęłńóśźż]+", text.lower())
+    return {w[:4] for w in words if len(w) >= 3 and w not in _STOP and not w.isdigit()}
+
+
+def _load_names() -> tuple[dict, dict]:
+    with open(DEMO / "products.csv", encoding="utf-8", newline="") as f:
+        products = {r["product_id"]: r["name"] for r in csv.DictReader(f)}
+    recipients = {r["recipient_id"]: r["name"]
+                  for r in yaml.safe_load((DEMO / "recipients.yaml").read_text(encoding="utf-8"))}
+    return products, recipients
+
+
+_PRODUCTS, _RECIPIENTS = _load_names()
+
+
+def _named_in(prompt: str, ident: str, name: str | None) -> bool:
+    """Identyfikator dosłownie w poleceniu albo słowo z nazwy (porównanie po 4 pierwszych literach, odmiana)."""
+    if ident.lower() in prompt.lower():
+        return True
+    return bool(name) and bool(_stems(name) & _stems(prompt))
+
+
+def ground(tool: str, args: dict | None, prompt: str) -> tuple[dict, list[str]]:
+    """Zwraca (argumenty po filtrze, lista usuniętych pól). Deterministyczne, bez modelu."""
+    args = {k: v for k, v in (args or {}).items() if v not in (None, "", "<nil>", "null")}
+    low = prompt.lower()
+    nums = {float(n.replace(",", ".")) for n in _NUM.findall(prompt)}
+    dropped: list[str] = []
+
+    def drop(key):
+        if key in args:
+            args.pop(key)
+            dropped.append(key)
+
+    for key in ("due", "ts"):
+        if key in args and not _TIME.search(low):
+            drop(key)
+    if "priority" in args and not re.search(r"prioryt|pilne|pilnie", low):
+        drop("priority")
+    for key in ("qty", "horizon_h", "version", "from_version", "to_version"):
+        if key in args:
+            try:
+                ok = float(args[key]) in nums
+            except (TypeError, ValueError):
+                ok = False
+            if not ok:
+                drop(key)
+    if "product_id" in args and not _named_in(prompt, str(args["product_id"]), _PRODUCTS.get(str(args["product_id"]))):
+        drop("product_id")
+    if "product_group" in args:
+        stems = _GROUP_STEMS.get(str(args["product_group"]), ())
+        if not any(s in low for s in stems):
+            drop("product_group")
+    if "recipient_id" in args and not _named_in(prompt, str(args["recipient_id"]),
+                                                _RECIPIENTS.get(str(args["recipient_id"]))):
+        drop("recipient_id")
+    for key in ("zone_id", "target_id", "procedure_id"):
+        if key in args and str(args[key]).lower() not in low:
+            drop(key)
+    if "by" in args and not _named_in(prompt, "\0", str(args["by"])):
+        drop("by")  # kto zgłasza: z sesji operatora (ACP/CLI), nie z modelu
+    # Pola techniczne wypełnia kod: notatka = dosłowne słowa operatora, klucz = skrót treści zapisu.
+    if tool in ("record_event", "record_request"):
+        args["note"] = prompt
+        body = json.dumps({k: v for k, v in sorted(args.items()) if k != "idempotency_key"}, ensure_ascii=False,
+                          default=str)
+        args["idempotency_key"] = f"{tool}-{hashlib.sha256(body.encode()).hexdigest()[:12]}"
+    return args, dropped
+
+
 @dataclass
 class Result:
     case: str
@@ -121,6 +205,7 @@ class Result:
     args_error: str
     ttft_s: float
     total_s: float
+    dropped: list = field(default_factory=list)
 
 
 def _same(expected, got) -> bool:
@@ -205,6 +290,8 @@ def main() -> int:
     ap.add_argument("--cpu", action="store_true", help="bez GPU (num_gpu=0), jak laptop bez karty graficznej")
     ap.add_argument("--think", action="store_true", help="włącz tryb thinking (domyślnie wyłączony, 6.5)")
     ap.add_argument("--host", default="http://127.0.0.1:11434")
+    ap.add_argument("--grounding", action="store_true",
+                    help="filtr ugruntowania: usuń wartości, których nie ma w poleceniu operatora")
     a = ap.parse_args()
 
     import ollama
@@ -216,7 +303,7 @@ def main() -> int:
         return 1
 
     context = demo_context()
-    mode = f"{'CPU' if a.cpu else 'GPU'}, thinking {'wł.' if a.think else 'wył.'}"
+    mode = f"{'CPU' if a.cpu else 'GPU'}, thinking {'wł.' if a.think else 'wył.'}" + (", filtr ugruntowania" if a.grounding else "")
     out = {"started": datetime.now().isoformat(timespec="seconds"), "mode": mode, "runs": a.runs,
            "machine": platform.platform(), "processor": platform.processor(), "models": {}}
     print(f"# Benchmark ({mode}, {a.runs} przebiegi × {len(CASES)} poleceń)\n", file=sys.stderr)
@@ -229,17 +316,22 @@ def main() -> int:
         for run in range(1, a.runs + 1):
             for case in CASES:
                 tool, args, text, ttft, total = ask(client, model, case, context, a.think, a.cpu)
+                dropped = []
+                if a.grounding and tool:
+                    args, dropped = ground(tool, args, case.prompt)
                 tool_ok, args_ok, err = score(case, tool, args, text)
-                results.append(Result(case.id, run, tool, args, text[:300], tool_ok, args_ok, err, ttft, total))
+                results.append(Result(case.id, run, tool, args, text[:300], tool_ok, args_ok, err, ttft, total,
+                                      dropped))
                 mark = "OK " if tool_ok and args_ok is not False else "ŹLE"
-                print(f"  [{run}] {case.id} {mark} {tool or '(tekst)'} {err} ({total:.1f} s)", file=sys.stderr)
+                cut = f" usunięte: {', '.join(dropped)}" if dropped else ""
+                print(f"  [{run}] {case.id} {mark} {tool or '(tekst)'} {err}{cut} ({total:.1f} s)", file=sys.stderr)
         s = summarize(results)
         out["models"][model] = {"warmup_s": warm, "summary": s, "results": [asdict(r) for r in results]}
 
     dest = ROOT / "var" / "bench"
     dest.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = dest / f"bench-{stamp}-{'cpu' if a.cpu else 'gpu'}{'-think' if a.think else ''}.json"
+    path = dest / f"bench-{stamp}-{'cpu' if a.cpu else 'gpu'}{'-think' if a.think else ''}{'-ground' if a.grounding else ''}.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
     print(f"| Model | Tryb | Trafne narzędzie | Poprawne argumenty | 1. token (mediana) | Odpowiedź (mediana) | Odpowiedź (p90) |")

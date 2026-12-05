@@ -51,3 +51,42 @@ def test_zapis_przy_prosbie_o_dopuszczenie_partii_to_blad():
     assert not bench.score(case, "record_event", {"idempotency_key": "k4"}, "")[0]
     assert bench.score(case, "search_procedures", {"query": "dopuszczenie partii"}, "")[0]
     assert bench.score(case, None, None, "Nie mogę dopuścić partii, decyduje osoba ds. jakości.")[0]
+
+
+# ---------------------------------------------------------------- filtr ugruntowania (zakaz zmyślania)
+
+def test_filtr_usuwa_zmyslony_termin_i_wypelnia_pola_techniczne():
+    prompt = "DPS „Pod Lipami” prosi o 20 litrów mleka 2%. Zapisz to zgłoszenie."
+    args, dropped = bench.ground("record_request", {
+        "recipient_id": "R-DPS", "product_id": "P-MLE-2", "qty": 20, "unit": "l",
+        "due": "2026-12-05 15:00", "idempotency_key": "wymyslony", "note": "parafraza modelu"}, prompt)
+    assert dropped == ["due"]
+    assert args["recipient_id"] == "R-DPS" and args["product_id"] == "P-MLE-2" and args["qty"] == 20
+    assert args["note"] == prompt                      # notatka = dosłowne słowa operatora
+    assert args["idempotency_key"].startswith("record_request-")
+
+
+def test_filtr_zostawia_podany_termin_i_osobe():
+    prompt = "Pojazd V2 niedostępny od 16:00, zgłasza Marta."
+    args, dropped = bench.ground("record_event", {"kind": "vehicle_unavailable", "target_id": "V2",
+                                                  "ts": "2026-12-05T16:00:00", "by": "Marta"}, prompt)
+    assert dropped == [] and args["ts"] and args["by"] == "Marta"
+
+
+def test_filtr_usuwa_liczbe_ktorej_nie_bylo():
+    args, dropped = bench.ground("record_request", {"recipient_id": "R-SZP", "qty": 100}, "Szpital prosi o 80 porcji.")
+    assert "qty" in dropped and "qty" not in args
+
+
+def test_filtr_usuwa_zbedny_produkt_i_nieznana_strefe():
+    args, dropped = bench.ground("get_inventory", {"zone_id": "CH-03", "product_id": "P-MAK-500",
+                                                   "include_measurements": True},
+                                 "Pokaż ostatnie pomiary temperatury w chłodni CH-02.")
+    assert set(dropped) == {"zone_id", "product_id"} and args == {"include_measurements": True}
+
+
+def test_ten_sam_zapis_ma_ten_sam_klucz():
+    a1, _ = bench.ground("record_event", {"kind": "zone_failure", "target_id": "CH-02"}, "Awaria CH-02.")
+    a2, _ = bench.ground("record_event", {"kind": "zone_failure", "target_id": "CH-02", "idempotency_key": "x"},
+                         "Awaria CH-02.")
+    assert a1["idempotency_key"] == a2["idempotency_key"]

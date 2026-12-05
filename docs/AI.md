@@ -50,6 +50,30 @@ Ten sam błąd powtarza się we wszystkich przebiegach, więc jest przewidywalny
 
 Każdy taki błąd zatrzymuje walidacja argumentów albo strażnik (T20), zanim cokolwiek trafi do bazy. To dlatego liczy kod, a nie model.
 
+## Zakaz zmyślania: jak to gwarantujemy
+
+Żaden model językowy nie daje gwarancji, że się nie pomyli. Dlatego gwarancję daje **kod**: model może się pomylić, ale jego pomyłka nie dociera ani do bazy, ani do operatora. Każda warstwa jest deterministyczna i ma testy.
+
+| # | Warstwa | Co blokuje | Gdzie |
+|---|---|---|---|
+| 1 | **Filtr ugruntowania argumentów:** wartość od modelu przechodzi tylko wtedy, gdy jest w poleceniu operatora (termin, godzina, ilość, numer wersji, strefa, pojazd, trasa, produkt, odbiorca, osoba). Inaczej pole jest usuwane, silnik zwraca `missing_fields`, a agent pyta | zmyślony termin, ilość, produkt, „Operator Magazynu” | prototyp `ground()` w `scripts/bench_models.py` → do przeniesienia w T19 |
+| 2 | **Pola techniczne wypełnia kod:** `note` = dosłowne słowa operatora, `idempotency_key` = skrót treści zapisu, `by` = zalogowany operator z sesji | parafrazy i wymyślone klucze | T19 |
+| 3 | **Walidacja schematem** (pydantic) i istnienia identyfikatorów w bazie | zły typ, nieznany produkt, odbiorca lub strefa | T19, silnik |
+| 4 | **Liczby w odpowiedzi renderuje kod** z wyników narzędzi (format 4.2) | zmyślone liczby w planie | renderer T19 |
+| 5 | **Strażnik liczb i źródeł:** liczba albo procedura w tekście modelu, której nie ma w wynikach narzędzi, unieważnia tekst modelu | zmyślone liczby i cytaty | T20 |
+| 6 | **Zgoda operatora przed zapisem** z podglądem zmiany | każdy zapis, który przeszedł warstwy 1–3 | T12 |
+| 7 | **Tryb ścisły (propozycja):** operator nie widzi wolnego tekstu modelu; pytania o brakujące dane powstają z szablonu („Brakuje: termin dostawy”) | każde zdanie modelu | T19/T20 |
+
+Z warstwami 1–5 i 7 jedyne, co model może zrobić źle, to **wybrać złe narzędzie albo nie podać wartości**. Skutkiem jest wtedy pytanie do operatora, a nie fałszywa informacja. Filtr myli się zawsze w bezpieczną stronę: gdy nie znajdzie wartości w poleceniu, każe dopytać.
+
+**Pomiar z filtrem ugruntowania** (`--grounding`, GPU, 3 przebiegi):
+
+| Model | Trafne narzędzie | Poprawne argumenty | Usunięte wartości, których operator nie podał | Usunięte wartości podane przez operatora |
+|---|---|---|---|---|
+| `qwen3:4b-instruct` | 36/36 (100%) | **33/33 (100%)** | 15 (termin, priorytet, osoba, produkt) | **0** |
+
+**Uczciwe zastrzeżenie:** filtr powstał na tych 12 poleceniach. Na nowych sformułowaniach („na kolację”, „pojutrze”) może usunąć prawdziwą wartość, co skończy się zbędnym pytaniem, ale nie kłamstwem. Ewaluacja na złotych przypadkach (T06 → T21) sprawdzi go na poleceniach, których nie znał.
+
 ## Jak powtórzyć
 
 ```bash
@@ -57,6 +81,7 @@ ollama pull qwen3:4b-instruct
 python scripts/bench_models.py --models qwen3:4b-instruct          # GPU, 3 przebiegi
 python scripts/bench_models.py --models qwen3:4b-instruct --cpu    # bez karty graficznej
 python scripts/bench_models.py --models qwen3:4b --runs 1          # porównanie z wariantem z myśleniem
+python scripts/bench_models.py --models qwen3:4b-instruct --grounding   # z filtrem ugruntowania
 ```
 
 Pełne wyniki (każde polecenie, argumenty, czasy) zapisują się w `var/bench/` (poza gitem).
