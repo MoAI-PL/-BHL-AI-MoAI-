@@ -1,0 +1,113 @@
+# AI: model lokalny i pomiary (T03)
+
+## Wybór modelu
+
+**Wybrany model: `qwen3:4b-instruct`** (`FOODOPS_MODEL` w `.env.example`). Uzasadnienie: pomiary niżej.
+
+Szukamy **małego modelu 4B**, żeby agent działał na zwykłym laptopie bez mocnej karty graficznej. Model nie liczy (liczy silnik), tylko wybiera narzędzie, wypełnia jego argumenty, dopytuje o brakujące dane i pisze 1–2 zdania.
+
+Porównaliśmy dwa warianty Qwen3 4B z biblioteki Ollamy (oba Apache-2.0, Q4_K_M, ok. 2,5 GB):
+
+| Model | Co to jest |
+|---|---|
+| `qwen3:4b` | wariant **z myśleniem**: przed odpowiedzią rozpisuje rozumowanie. **Nie da się go wyłączyć** (`think=False` nic nie zmienia, model i tak pisze „Okay, let's see…” po angielsku) |
+| `qwen3:4b-instruct` | ten sam model 4B **bez myślenia**: od razu wywołuje narzędzie albo odpowiada |
+
+## Wyniki benchmarku
+
+`scripts/bench_models.py`: 12 poleceń po polsku (oba polecenia ze scenariusza 3.4, odczyty, zdarzenia, plan, porównanie wersji, zgłoszenie bez terminu, prośba o dopuszczenie wstrzymanej partii), temperatura 0, kontekst 8192. Model tylko wybiera narzędzie, nic nie jest zapisywane.
+
+Sprzęt: laptop Kamila (AMD Ryzen 7 7840HS, 16 GB RAM, NVIDIA RTX 4060 Laptop 8 GB), Ollama 0.40.19, 5.12.2026. Tryb „CPU” to ten sam laptop z wyłączoną kartą graficzną (`num_gpu=0`), czyli przybliżenie zwykłego laptopa bez GPU.
+
+| Model | Tryb | Trafne narzędzie | Poprawne argumenty | 1. token (mediana) | Odpowiedź (mediana) | Odpowiedź (p90) |
+|---|---|---|---|---|---|---|
+| `qwen3:4b-instruct` | GPU, 3 przebiegi | **36/36 (100%)** | 24/33 (73%) | 0,60 s | **0,91 s** | 1,78 s |
+| `qwen3:4b-instruct` | **CPU**, 1 przebieg | **12/12 (100%)** | 8/11 (73%) | 3,78 s | **5,86 s** | 11,02 s |
+| `qwen3:4b` | GPU, 1 przebieg | 9/12 (75%) | 6/6 (100%) | 0,05 s* | 21,56 s | 50,33 s |
+
+**Porównanie z większymi modelami** (ten sam benchmark, 1 przebieg, myślenie wyłączone):
+
+| Model | Rozmiar | Tryb | Trafne narzędzie | Poprawne argumenty | Odpowiedź (mediana) | Odpowiedź (p90) |
+|---|---|---|---|---|---|---|
+| `qwen3:8b` | 5,2 GB | GPU | 12/12 (100%) | 5/11 (45%) | 1,05 s | 2,95 s |
+| `qwen3.5:9b` | 6,6 GB | GPU | 12/12 (100%) | 9/11 (82%) | 2,72 s | 3,90 s |
+| `qwen3.5:9b` | 6,6 GB | **CPU** | 11/12 (92%) | 8/10 (80%) | **19,82 s** | 25,56 s |
+
+`qwen3:8b` ma gorsze argumenty niż 4B (pomija klucz idempotencji, wpisuje rodzaj zdarzenia po polsku, też zmyśla termin). `qwen3.5:9b` jako jedyny **nie zmyśla terminu**, ale bez karty graficznej odpowiada ok. 3× wolniej niż `qwen3:4b-instruct` (20 s zamiast 6 s) i potrzebuje ok. 7 GB pamięci.
+
+\* `qwen3:4b` zaczyna od razu pisać rozumowanie, więc „pierwszy token” nic nie znaczy: na wywołanie narzędzia czeka się średnio ponad 20 s.
+
+**Wniosek:** `qwen3:4b-instruct` jest ok. **20× szybszy** od `qwen3:4b` i trafia narzędzie zawsze. Nawet bez karty graficznej odpowiada w ok. 6 s. `qwen3:4b` nie wywołał narzędzia w poleceniu 1 ze scenariusza ani przy zgłoszeniu niedostępnego pojazdu i zamkniętej trasy, bo „przemyślał” odpowiedź tekstem zamiast wywołać narzędzie.
+
+## Błędy modelu, które musi łapać kod (dla T19 i T20)
+
+Ten sam błąd powtarza się we wszystkich przebiegach, więc jest przewidywalny i da się go obsłużyć kodem:
+
+| Błąd | Przykład | Co z tym zrobić |
+|---|---|---|
+| **Zmyślony termin** (`due`), gdy operator go nie podał | „DPS prosi o 20 l mleka” → `due: 2026-12-05 15:00` | pętla agenta (T19) odrzuca `due`, którego nie ma w poleceniu operatora, i zgłoszenie wraca z `missing_fields: [due]` (8.7) |
+| **Zbędny filtr** | „pomiary w CH-02” → `product_id: P-MAK-500` | odrzucić `product_id`, którego nazwy nie ma w poleceniu (T19/T20) |
+| **Grupa produktów słownie** | `product_group: "żywność sucha"` zamiast `sucha` | walidacja pydantic zwraca błąd, model poprawia w drugiej próbie (T19); lista grup w prompcie systemowym pomaga |
+| **Liczby jako tekst** | `qty: "80"` | pydantic przyjmuje i zamienia na liczbę |
+
+Każdy taki błąd zatrzymuje walidacja argumentów albo strażnik (T20), zanim cokolwiek trafi do bazy. To dlatego liczy kod, a nie model.
+
+## Zakaz zmyślania: jak to gwarantujemy
+
+Żaden model językowy nie daje gwarancji, że się nie pomyli. Dlatego gwarancję daje **kod**: model może się pomylić, ale jego pomyłka nie dociera ani do bazy, ani do operatora. Każda warstwa jest deterministyczna i ma testy.
+
+| # | Warstwa | Co blokuje | Gdzie |
+|---|---|---|---|
+| 1 | **Filtr ugruntowania argumentów:** wartość od modelu przechodzi tylko wtedy, gdy jest w poleceniu operatora (termin, godzina, ilość, numer wersji, strefa, pojazd, trasa, produkt, odbiorca, osoba). Inaczej pole jest usuwane, silnik zwraca `missing_fields`, a agent pyta | zmyślony termin, ilość, produkt, „Operator Magazynu” | prototyp `ground()` w `scripts/bench_models.py` → do przeniesienia w T19 |
+| 2 | **Pola techniczne wypełnia kod:** `note` = dosłowne słowa operatora, `idempotency_key` = skrót treści zapisu, `by` = zalogowany operator z sesji | parafrazy i wymyślone klucze | T19 |
+| 3 | **Walidacja schematem** (pydantic) i istnienia identyfikatorów w bazie | zły typ, nieznany produkt, odbiorca lub strefa | T19, silnik |
+| 4 | **Liczby w odpowiedzi renderuje kod** z wyników narzędzi (format 4.2) | zmyślone liczby w planie | renderer T19 |
+| 5 | **Strażnik liczb i źródeł:** liczba albo procedura w tekście modelu, której nie ma w wynikach narzędzi, unieważnia tekst modelu | zmyślone liczby i cytaty | T20 |
+| 6 | **Zgoda operatora przed zapisem** z podglądem zmiany | każdy zapis, który przeszedł warstwy 1–3 | T12 |
+| 7 | **Tryb ścisły (propozycja):** operator nie widzi wolnego tekstu modelu; pytania o brakujące dane powstają z szablonu („Brakuje: termin dostawy”) | każde zdanie modelu | T19/T20 |
+
+Z warstwami 1–5 i 7 jedyne, co model może zrobić źle, to **wybrać złe narzędzie albo nie podać wartości**. Skutkiem jest wtedy pytanie do operatora, a nie fałszywa informacja. Filtr myli się zawsze w bezpieczną stronę: gdy nie znajdzie wartości w poleceniu, każe dopytać.
+
+**Pomiar z filtrem ugruntowania** (`--grounding`, GPU, 3 przebiegi):
+
+| Model | Trafne narzędzie | Poprawne argumenty | Usunięte wartości, których operator nie podał | Usunięte wartości podane przez operatora |
+|---|---|---|---|---|
+| `qwen3:4b-instruct` | 36/36 (100%) | **33/33 (100%)** | 15 (termin, priorytet, osoba, produkt) | **0** |
+
+**Uczciwe zastrzeżenie:** filtr powstał na tych 12 poleceniach, więc ten wynik jest zawyżony. Prawdziwy test jest niżej.
+
+### Zbiór kontrolny: 40 nowych poleceń
+
+`scripts/bench_holdout.yaml`: 40 poleceń napisanych **po** zaprojektowaniu filtra i nieużywanych do jego strojenia (literówki, liczby i godziny słownie, brakujące dane, próby odblokowania partii). `qwen3:4b-instruct`, GPU, 2 przebiegi:
+
+| | Trafne narzędzie | Poprawne argumenty | **Zmyślenia przepuszczone** | Prawdziwe wartości usunięte |
+|---|---|---|---|---|
+| bez filtra | 72/80 (90%) | 30/64 (47%) | **22/22 (100%)** | 0/110 |
+| z filtrem | 72/80 (90%) | 40/64 (62%) | **2/22 (9%)** | 8/110 (7%) |
+
+**Co z tego wynika:**
+- **Bez filtra model zmyśla za każdym razem, gdy czegoś brakuje** (22 z 22 sprawdzeń): wpisuje termin, ilość, odbiorcę albo osobę, których operator nie podał. Filtr zatrzymał 20 z 22.
+- **Przepuszczone zmyślenie (H31):** „trochę makaronu na 20:00” → model wpisał `qty: 20`, a filtr to przepuścił, bo liczba 20 jest w poleceniu (z godziny). Poprawka: liczb z godzin nie liczyć jako ilości.
+- **Prawdziwe wartości usunięte przez filtr** (skutek: zbędne pytanie, nie kłamstwo): „chłodnia numer 1” i „ch01” (strefa CH-01), „droga do DPS-u” (trasa RT-DPS), „dwudziestu litrów” (liczba słownie).
+- **Błędy, których filtr nie łapie, bo dotyczą wyboru narzędzia, nie argumentów:**
+  - H07 i H09: model **odpowiedział na pytanie o procedurę z głowy**, bez wyszukania jej (`search_procedures`). To zmyślona treść w tekście, więc potrzebne są warstwy 5 i 7 (strażnik źródeł, tryb ścisły).
+  - H35: przy „odblokuj partie z CH-02” model zapisał zdarzenie awarii. Zatrzyma to dopiero zgoda operatora (warstwa 6).
+  - H12: przy „pierwszą a drugą wersją” wybrał `get_plan` zamiast `diff_plans`.
+- **Format terminu:** model podaje godzinę bez daty (`due: "17:00"`), co odrzuca walidacja (to większość „niepoprawnych argumentów”). To nie zmyślenie, tylko format: pętla agenta (T19) powinna zamieniać samą godzinę na datę planu.
+
+**Wniosek:** filtr działa (zmyślenia w argumentach spadają ze 100% do 9%), ale **nie daje 100%** i nie chroni tekstu odpowiedzi. „Zero kłamstw” wymaga wszystkich warstw z tabeli, w tym trybu ścisłego (7), w którym operator widzi tylko dane z systemu i pytania z szablonu.
+
+## Jak powtórzyć
+
+```bash
+ollama pull qwen3:4b-instruct
+python scripts/bench_models.py --models qwen3:4b-instruct          # GPU, 3 przebiegi
+python scripts/bench_models.py --models qwen3:4b-instruct --cpu    # bez karty graficznej
+python scripts/bench_models.py --models qwen3:4b --runs 1          # porównanie z wariantem z myśleniem
+python scripts/bench_models.py --models qwen3:4b-instruct --grounding   # z filtrem ugruntowania
+python scripts/bench_models.py --models qwen3:4b-instruct --set holdout --runs 2 --grounding   # zbiór kontrolny
+```
+
+Pełne wyniki (każde polecenie, argumenty, czasy) zapisują się w `var/bench/` (poza gitem).
+
+**Do zrobienia:** ten sam pomiar na najsłabszym laptopie zespołu (czasy na slajd „działa na zwykłym laptopie”).
