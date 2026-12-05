@@ -12,8 +12,6 @@ from typing import Any, Callable
 
 from acp import schema as s
 
-from foodops.agent.tools import TITLES
-
 log = logging.getLogger("foodops.acp")
 
 SAVE, REJECT = "zapisz", "odrzuc"
@@ -26,7 +24,7 @@ WAIT_S = 15 * 60  # operator pod presją może odejść od laptopa; po tym czasi
 
 def request(call_id: str, name: str, preview: str) -> s.ToolCallUpdate:
     return s.ToolCallUpdate(
-        tool_call_id=call_id, title=f"{TITLES.get(name, name)}: potrzebna zgoda", kind="edit", status="pending",
+        tool_call_id=call_id, title=preview, kind="edit", status="pending",  # Air pokazuje tylko tytuł
         content=[s.ContentToolCallContent(type="content", content=s.TextContentBlock(type="text", text=preview))])
 
 

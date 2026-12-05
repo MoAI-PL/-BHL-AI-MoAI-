@@ -30,7 +30,7 @@ def test_zapisz_i_odrzuc_w_ide(monkeypatch, engine):
     assert len(conn.permissions) == 2
     tool_call, options = conn.permissions[0]
     assert [o.name for o in options] == ["Zapisz", "Odrzuć"] and [o.kind for o in options] == ["allow_once", "reject_once"]
-    assert tool_call.title == "Zapis zdarzenia: potrzebna zgoda" and "CH-02" in tool_call.content[0].content.text
+    assert tool_call.title == "Zapisać zdarzenie: awaria strefy CH-02 (zgłasza: operator)?"
     starts = [u for u in conn.updates if u.session_update == "tool_call"]
     assert tool_call.tool_call_id == starts[0].tool_call_id                      # zgoda dotyczy tej karty narzędzia
     plan_req = conn.permissions[1][0]
@@ -64,8 +64,8 @@ def test_podglad_zmiany():
     from datetime import datetime
     p = change_preview("record_request", {"recipient_id": "R-SZP", "product_group": "sucha", "qty": 80, "unit": "porcje",
                                           "due": datetime(2026, 12, 5, 19, 0), "idempotency_key": "x"})
-    assert p == "Zapis zgłoszenia: odbiorca: R-SZP, produkt albo grupa produktów: sucha, ilość: 80, jednostka: porcje, termin dostawy: 2026-12-05 19:00."
-    assert "kursy: 1, braki: 1" in change_preview("save_plan", {"plan": sample_plan()})
+    assert p == "Zapisać zgłoszenie: R-SZP, 80 porcje sucha, termin 2026-12-05 19:00?"
+    assert "Kursy: 1, braki: 1" in change_preview("save_plan", {"plan": sample_plan()})
 
 
 def test_odpowiedzi_ide():

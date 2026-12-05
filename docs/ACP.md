@@ -93,9 +93,13 @@ aktualizacje ACP robi `foodops/acp/bridge.py`. Każda sesja ACP ma własną rozm
 
 Przed zapisem zdarzenia (`record_event`), zgłoszenia (`record_request`) i wersji planu (`save_plan`) agent wysyła
 `session/request_permission` (`foodops/acp/permission.py`) z opcjami **„Zapisz”** (`allow_once`) i **„Odrzuć”**
-(`reject_once`) oraz podglądem zmiany w karcie narzędzia, np. „Zapis zdarzenia: rodzaj zdarzenia: zone_failure,
-czego dotyczy: CH-02, kto zgłasza: operator.” albo „Zapis projektu planu jako nowej wersji (kursy: 4, braki: 4,
-wstrzymane partie: 0). Stan magazynu się nie zmienia.”
+(`reject_once`) oraz podglądem zmiany **w tytule** (Air pokazuje w prośbie tylko tytuł, treść karty nie jest
+widoczna), np. „Zapisać zdarzenie: awaria strefy CH-02 (zgłasza: operator)?” albo „Zapisać plan jako nową wersję?
+Kursy: 4, braki: 4, wstrzymane partie: 0. Stan magazynu się nie zmienia.”
+
+Sprawdzone w Air (PyCharm 2026.3, Windows): prośba z przyciskami Zapisz / Odrzuć (`docs/img/acp-air-zgoda.png`),
+po „Odrzuć” karta „Skipped” i odpowiedź „Operator odrzucił zapis. Niczego nie zmieniono.”
+(`docs/img/acp-air-odrzucone.png`); w bazie 0 nowych zdarzeń, w `audit_log` wpis `zgoda` z ok = 0.
 
 - **Odrzuć** = silnik nie dostaje wywołania, baza bez zmian, wpis `zgoda` (ok = 0) w `audit_log`; tura kończy się
   od razu („Operator odrzucił zapis. Niczego nie zmieniono.”) i agent mówi, co zapisał wcześniej w tej turze.

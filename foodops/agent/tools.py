@@ -314,20 +314,28 @@ def _needs_approval(name: str, call: dict) -> bool:
     return True
 
 
+EVENT_PL = {"zone_failure": "awaria strefy", "vehicle_unavailable": "pojazd niedostępny", "route_closed": "zamknięta trasa"}
+
+
 def change_preview(name: str, call: dict) -> str:
-    """Podgląd zmiany po polsku dla prośby o zgodę. Wartości wyłącznie z argumentów i projektu planu."""
+    """Krótki podgląd zmiany po polsku do prośby o zgodę (Air pokazuje tylko tytuł). Wartości z argumentów i planu."""
     def v(x: Any) -> str:
         x = getattr(x, "value", x)
         return x.strftime("%Y-%m-%d %H:%M") if isinstance(x, datetime) else str(x)
 
     if name == "save_plan":
         plan = call["plan"]
-        return (f"Zapis projektu planu jako nowej wersji (kursy: {len(plan.trips)}, braki: {len(plan.shortages)}, "
-                f"wstrzymane partie: {len(plan.holds)}). Stan magazynu się nie zmienia.")
-    skip = {"idempotency_key"}
-    fields = ", ".join(f"{FIELD_PL.get(k, k)}: {v(x)}" for k, x in call.items() if x not in (None, "") and k not in skip)
-    what = "Zapis zdarzenia" if name == "record_event" else "Zapis zgłoszenia"
-    return f"{what}: {fields}."
+        return (f"Zapisać plan jako nową wersję? Kursy: {len(plan.trips)}, braki: {len(plan.shortages)}, "
+                f"wstrzymane partie: {len(plan.holds)}. Stan magazynu się nie zmienia.")
+    if name == "record_event":
+        kind = v(call.get("kind"))
+        who = f" (zgłasza: {v(call['by'])})" if call.get("by") else ""
+        return f"Zapisać zdarzenie: {EVENT_PL.get(kind, kind)} {v(call.get('target_id'))}{who}?"
+    what = v(call.get("product_id") or call.get("product_group"))
+    unit = f" {v(call['unit'])}" if call.get("unit") else ""
+    due = f", termin {v(call['due'])}" if call.get("due") else ""
+    prio = f", priorytet {v(call['priority'])}" if call.get("priority") is not None else ""
+    return f"Zapisać zgłoszenie: {v(call.get('recipient_id'))}, {v(call.get('qty'))}{unit} {what}{due}{prio}?"
 
 
 def missing_question(fields: list[str]) -> str:
