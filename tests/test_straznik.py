@@ -423,3 +423,11 @@ def test_petla_slownik_id_w_prompcie_i_ugruntowanie(agent, monkeypatch):
     assert calls[0]["recipient_id"] == "R-DPS" and calls[0]["due"] is None
     assert calls[0]["note"] == "DPS „Pod Lipami” prosi o 20 litrów mleka 2%."
     assert res.stop_reason == "missing_fields" and "termin dostawy" in res.text
+
+
+def test_prosba_o_pokazanie_procedury_idzie_do_cytatu():
+    """T10: „Pokaż procedurę…” to cytat z procedury (kod), a „Pokaż stan/plan” zostaje dla modelu."""
+    for t in ["Pokaż procedurę awarii chłodni", "Pokaż mi procedurę transportu", "Otwórz procedurę PRC-CH-001"]:
+        assert guard.route(t).kind == "procedure", t
+    for t in ["Pokaż stan magazynu", "Pokaż plan", "Pokaż partie wstrzymane"]:
+        assert guard.route(t) is None, t

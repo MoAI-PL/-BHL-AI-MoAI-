@@ -1,8 +1,7 @@
-"""Serwer ACP Offline FoodOps (MASTER_PROMPT.md 6.4). T08: wersja minimalna (echo + jedno udawane narzędzie).
+"""Serwer ACP Offline FoodOps (MASTER_PROMPT.md 6.4). T08: protokół i start; T10: pętla agenta (foodops/acp/bridge.py).
 
 IDE (JetBrains, AI Chat / Air) uruchamia ten proces i rozmawia z nim JSON-RPC przez stdin/stdout.
 ZASADA: stdout należy wyłącznie do protokołu. Żadnego print(); logi na stderr i do var/log/acp.log.
-T10 podmieni `_handle_prompt` na pętlę agenta (foodops/agent/loop.py).
 """
 from __future__ import annotations
 
@@ -16,10 +15,14 @@ from typing import Any
 import acp
 from acp import schema as s
 
+from foodops.acp import bridge
+from foodops.agent import loop as agent_loop
+from foodops.agent.tools import Session
+
 ROOT = Path(__file__).resolve().parent.parent
 LOG_FILE = ROOT / "var" / "log" / "acp.log"
 AGENT_NAME = "Offline FoodOps"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 log = logging.getLogger("foodops.acp")
 
@@ -95,20 +98,50 @@ class FoodOpsAgent(acp.Agent):
         log.info("cancel %s", session_id)
         self.cancelled.add(session_id)
 
-    # -------------------------------------------------- T08: echo + jedno udawane narzędzie
+    # -------------------------------------------------- T10: pętla agenta
     async def _handle_prompt(self, session_id: str, text: str) -> None:
-        call_id = f"call-{uuid.uuid4().hex[:6]}"
-        await self._update(session_id, s.ToolCallStart(
-            session_update="tool_call", tool_call_id=call_id, title="Odczyt zapasów (test połączenia)",
-            kind="read", status="in_progress", raw_input={"polecenie": text}))
-        await asyncio.sleep(0.2)
-        if session_id in self.cancelled:
+        """Pętla agenta (synchroniczna) w osobnym wątku; jej zdarzenia przekazujemy do IDE w kolejności."""
+        session = self.sessions[session_id].setdefault("agent", Session())
+        if not text:
+            await self._say(session_id, "Puste polecenie. Napisz, co mam zrobić, np. „Pokaż stan magazynu”.")
             return
-        await self._update(session_id, s.ToolCallProgress(
-            session_update="tool_call_update", tool_call_id=call_id, status="completed",
-            content=[s.ContentToolCallContent(type="content", content=s.TextContentBlock(
-                type="text", text="Połączenie z silnikiem działa (wynik testowy, bez danych)."))]))
-        await self._say(session_id, f"Offline FoodOps działa lokalnie. Otrzymałem: „{text or '(puste polecenie)'}”.")
+        aloop = asyncio.get_running_loop()
+        turn = uuid.uuid4().hex[:6]
+        steps: list[dict] = []
+        saved_before = len(session.saved)
+
+        def send(update: Any) -> None:
+            asyncio.run_coroutine_threadsafe(self._update(session_id, update), aloop).result(30)
+
+        def on_event(kind: str, data: dict) -> None:
+            call_id = f"{turn}-{data['id']}"
+            if kind == "tool_start":
+                if session_id in self.cancelled:
+                    raise bridge.Cancelled()  # nie zaczynamy kolejnego narzędzia po anulowaniu
+                steps.append({"id": call_id, "content": bridge.TITLES.get(data["name"], data["name"]),
+                              "status": "in_progress"})
+                send(bridge.plan_update(steps))
+                send(bridge.tool_start(call_id, data["name"], data.get("args") or {}))
+            elif kind == "tool_end":
+                send(bridge.tool_end(call_id, data["outcome"]))
+                for st in steps:
+                    if st["id"] == call_id:
+                        st["status"] = "completed"
+                send(bridge.plan_update(steps))
+
+        try:
+            result = await asyncio.to_thread(agent_loop.run, text, session, None, on_event)
+        except bridge.Cancelled:
+            await self._say(session_id, bridge.interrupted_text(session.saved[saved_before:], cancelled=True))
+            return
+        except Exception:
+            log.exception("błąd pętli agenta")
+            await self._say(session_id, bridge.interrupted_text(session.saved[saved_before:], cancelled=False))
+            return
+        if session_id in self.cancelled:
+            await self._say(session_id, bridge.interrupted_text(result.saved, cancelled=True))
+            return
+        await self._say(session_id, result.text)
 
     async def _say(self, session_id: str, text: str) -> None:
         await self._update(session_id, s.AgentMessageChunk(
