@@ -379,3 +379,10 @@ def test_priorytet_tylko_na_wyrazne_polecenie(engine, monkeypatch):
     loop.run("Kierownik: priorytet 1, szpital 80 porcji suchej na 18:00",
              llm=ScriptedLLM(call("record_request", **args), LLMReply(content="ok")))
     assert engine[0][1]["priority"] is None and engine[1][1]["priority"] == 1
+
+
+def test_falszywe_ogloszenie_zapisu_pominiete():
+    llm = ScriptedLLM(call("record_event", kind="zone_failure", target_id="CH-02"),
+                      LLMReply(content="Awaria chłodni CH-02 została zarejestrowana."))
+    res = loop.run("Zgłoś awarię chłodni CH-02.", llm=llm)
+    assert "zarejestrowana" not in res.text and "W tej turze nic nie zapisano." in res.text and "(T18)" in res.text

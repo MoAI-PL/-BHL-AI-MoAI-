@@ -158,8 +158,8 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     elif stop == "max_steps":
         parts.append(f"Przerwałem po {max_steps} krokach, żeby nie działać bez końca.")
         parts.append(_state(saved, plan))
-    elif intro:
-        parts.append(intro)
+    elif intro and not (not saved and CLAIM_RE.search(intro.lower())):
+        parts.append(intro)  # zdanie modelu „zapisano…”, gdy nic nie zapisano, pomijamy: zostają fakty z kodu
     if stop == "end_turn" and not outcomes and CLAIM_RE.search(intro.lower()):
         parts.append("Uwaga: w tej turze nie wywołano żadnego narzędzia, więc nic nie zapisano ani nie przeliczono. "
                      "Powtórz polecenie albo użyj CLI.")

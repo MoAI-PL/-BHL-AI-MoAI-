@@ -231,7 +231,7 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
     try:
         result = getattr(api, name)(**call)
     except api.NotImplementedYet as e:
-        return ToolOutcome(name, args, False, error=f"Funkcja silnika jeszcze niegotowa ({e.task}). Nie mogę tego teraz policzyć.")
+        return ToolOutcome(name, args, False, error=f"Funkcja silnika jeszcze niegotowa ({e.task}). Nie mogę tego teraz wykonać.")
     except Exception as e:  # błąd silnika: model i operator dostają komunikat, nie wyjątek
         return ToolOutcome(name, args, False, error=f"Błąd silnika w {name}: {e}")
 
