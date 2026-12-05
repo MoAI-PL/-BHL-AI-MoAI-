@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-✅ gotowe: **1** · ⬜ wolne: **34** · 🔨 w toku: **2**
+✅ gotowe: **1** · ⬜ wolne: **33** · 🔨 w toku: **3**
 
 **Biorę zadanie:** `python scripts/tablica.py biore T11` · **PR otwarty:** `python scripts/tablica.py przeglad T11` · **Oddaję:** `python scripts/tablica.py zwolnij T11` · **Gotowe:** PR z `Closes #<nr>` zamyka issue przy scaleniu.
 
@@ -16,7 +16,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue |
 |---|---|---|---|---|---|---|---|
 | T01 | ★ | 🧭 | Repo, zasady, ochrona `main` | ✅ gotowe | @NadiaKlimek | — | #1 |
-| T02 | ★ | 🧭 | Kontrakt w kodzie (modele, narzędzia, format reguł) | ⬜ wolne | — | — | #2 |
+| T02 | ★ | 🧭 | Kontrakt w kodzie (modele, narzędzia, format reguł) | 🔨 w toku | @tatarinio | — | #2 |
 | T03 | ★ | 🧭 | Model lokalny: pobranie + benchmark + wybór | 🔨 w toku | @kamil2143 | — | #3 |
 | T04 | ★ | 🔍 | Wybór produktów + pobranie źródeł + `sources.yaml` | 🔨 w toku | @bianka-git | — | #4 |
 | T05 | ★ | 🔍 | Reguły produktów z cytatami (weryfikacja 2 osoby) | ⬜ wolne | — | T04 | #5 |
