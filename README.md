@@ -6,7 +6,7 @@ Lokalny agent AI dla magazynu żywności, który podczas utraty łączności (bu
 
 ## Dla zespołu
 
-- **Tablica zadań (status, kto):** [`docs/ZADANIA.md`](docs/ZADANIA.md) (aktualizuje się sama) i przypięte issue „📋 Tablica zadań” w zakładce [Issues](https://github.com/MoAI-PL/-BHL-AI-MoAI-/issues). Zadania do wzięcia: `python3 scripts/tablica.py wolne`.
+- **Tablica zadań (status, kto):** przypięte issue [„📋 Tablica zadań”](https://github.com/MoAI-PL/-BHL-AI-MoAI-/issues/38) (aktualizuje się sama) albo w terminalu `python3 scripts/tablica.py`. Zadania do wzięcia: `python3 scripts/tablica.py wolne`. Opisy zadań: [`docs/ZADANIA.md`](docs/ZADANIA.md) (kolumny Status i Kto odświeżamy w pliku tylko na koniec).
 - **Zajęcie zadania (zawsze najpierw!):** `python3 scripts/tablica.py biore T13`
 - **Prompt startowy dla agenta:** [`START.md`](START.md) · **plan i zasady:** [`MASTER_PROMPT.md`](MASTER_PROMPT.md)
 - **Praca:** jedno zadanie = jedna gałąź, na `main` tylko skończone zadania (scalenie po „tak” autora).

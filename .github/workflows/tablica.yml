@@ -1,4 +1,6 @@
 name: Tablica zadań
+# Odświeża tylko przypięte issue „📋 Tablica zadań”. Celowo NIE commituje do repo
+# (commity bota zaśmiecały historię i blokowały scalanie PR-ów). docs/ZADANIA.md: `python3 scripts/tablica.py plik` ręcznie.
 
 on:
   issues:
@@ -7,7 +9,7 @@ on:
 
 permissions:
   issues: write
-  contents: write
+  contents: read
 
 concurrency:
   group: tablica
@@ -25,16 +27,3 @@ jobs:
         run: python3 scripts/tablica.py odswiez
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Wpisz tablicę (status, kto) do docs/ZADANIA.md
-        run: python3 scripts/tablica.py plik
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - name: Commit, jeśli coś się zmieniło
-        run: |
-          if git diff --quiet docs/ZADANIA.md; then echo "Bez zmian."; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/ZADANIA.md
-          git commit -m "chore(tablica): aktualizacja statusów zadań"
-          for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep 5; done
-          exit 1
