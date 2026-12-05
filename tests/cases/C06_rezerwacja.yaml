@@ -1,0 +1,8 @@
+id: C06
+why: Mleko z partii L-MLE-0415 jest w całości zarezerwowane (RES-001), więc nie wolno go wydać DPS-owi, a brakująca reszta zamówienia ma być pokazana jako brak.
+prompt: Ile mleka możemy wydać DPS-owi? Przelicz plan.
+agent:
+  tools: [get_inventory, compute_plan]
+engine:
+  never_allocated: [L-MLE-0415]
+  shortages: {Z-004: BRAK_ZAPASU}

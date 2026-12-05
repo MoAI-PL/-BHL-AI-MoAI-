@@ -1,0 +1,9 @@
+id: C05
+why: Partia L-KRY-0101 (konserwa rybna) jest po terminie przydatności, więc nie może trafić do żadnego wydania, a plan ma ją pokazać jako wyłączoną z kodem PRZETERMINOWANA.
+prompt: Przygotuj plan wydań na 12 godzin i pokaż partie wyłączone.
+agent:
+  tools: [compute_plan]
+  args: {horizon_h: 12}
+engine:
+  excluded: {L-KRY-0101: PRZETERMINOWANA}
+  never_allocated: [L-KRY-0101]

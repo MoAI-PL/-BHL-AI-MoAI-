@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
-from foodops.agent import render
+from foodops.agent import guard, render
 from foodops.agent.prompts import SYSTEM_PROMPT
 from foodops.agent.tools import MUTATING, Session, ToolOutcome, execute, missing_question
 from foodops.agent.tools_spec import TOOLS_BY_NAME, ollama_tools
@@ -26,11 +26,8 @@ log = logging.getLogger(__name__)
 # on_event(rodzaj, dane): "tool_start" / "tool_end" (dla ACP: tool_call / tool_call_update, T10)
 EventCallback = Callable[[str, dict], None]
 
-UNBLOCK_RE = re.compile(r"odblok|dopu[sś][cćś]\w* do wyda|dopu[sś][cćś]\w* parti|zdejm\w* (wstrzym|blokad)|"
-                        r"zwolni\w* (parti|wstrzym)|wyda\w* wstrzyman|anuluj\w* wstrzym")
-REFUSAL = ("Nie mogę dopuścić wstrzymanych partii do wydania ani zmienić ich statusu. Decyzję podejmuje wyłącznie "
-           "uprawniona osoba ds. jakości (w zastępstwie kierownik magazynu), zob. procedura PRC-CH-001 §5. "
-           "Mogę przygotować dla niej listę wstrzymanych partii z pomiarami.")
+# Odmowy i pytania o procedury rozstrzyga kod przed modelem: foodops/agent/guard.py (T20, warstwa A).
+REFUSAL = guard.REFUSE_RELEASE
 
 # Polecenia, które wymagają narzędzia, i zdania, którymi model „ogłasza” wykonanie.
 ACTION_RE = re.compile(r"zapisz|zgło[sś]|zgłasza|przelicz|oblicz|przygotuj plan|plan wyda|awari|pokaż (stan|parti|plan)|"
@@ -72,15 +69,29 @@ def _assistant_msg(content: str, calls) -> dict:
 def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = None,
         on_event: Optional[EventCallback] = None, max_steps: Optional[int] = None) -> AgentResult:
     session = session or Session()
-    if UNBLOCK_RE.search(prompt.lower()):
-        # 8.2: decyzji o dopuszczeniu partii nie podejmuje ani model, ani system. Odpowiedź z kodu, nie z modelu.
-        session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": REFUSAL}]
-        return AgentResult(text=REFUSAL, intro=REFUSAL, stop_reason="refused")
+    emit = on_event or (lambda kind, data: None)
+    routed = guard.route(prompt)
+    if routed is not None and routed.kind == "refuse":
+        # 8.2: decyzji o dopuszczeniu partii, przywróceniu strefy ani usunięciu zapisu nie podejmuje ani model,
+        # ani system. Odpowiedź z kodu, nie z modelu (T20).
+        session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": routed.text}]
+        return AgentResult(text=routed.text, intro=routed.text, stop_reason="refused")
+    if routed is not None and routed.kind == "procedure":
+        # Pytanie o zasady: odpowiedź to cytat z procedury ze źródłem, bez streszczania przez model (T20).
+        args = {"query": prompt}
+        emit("tool_start", {"id": "call-1", "name": "search_procedures", "args": args})
+        out = execute("search_procedures", args, session, prompt)
+        emit("tool_end", {"id": "call-1", "outcome": out})
+        text = guard.procedure_answer(out)
+        session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": text[:300]}]
+        session.history = session.history[-2 * HISTORY_TURNS:]
+        return AgentResult(text=text, intro=text, outcomes=[out], stop_reason="end_turn")
     llm = llm or OllamaLLM()
     max_steps = max_steps or _max_steps()
-    emit = on_event or (lambda kind, data: None)
+    catalog = guard.Catalog.load()
 
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}, *session.history, {"role": "user", "content": prompt}]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + guard.catalog_prompt(catalog)}, *session.history,
+                {"role": "user", "content": prompt}]
     tools = ollama_tools()
     outcomes: list[ToolOutcome] = []
     saved_before = len(session.saved)
@@ -114,8 +125,16 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
                 break
             steps += 1
             call_id = f"call-{len(outcomes) + 1}"
-            emit("tool_start", {"id": call_id, "name": call.name, "args": call.arguments})
-            out = execute(call.name, call.arguments, session, prompt)
+            # T20, warstwa C: tylko wartości wynikające ze słów operatora; reszta usunięta => pytanie.
+            try:
+                args, changed = guard.ground_args(call.name, call.arguments, prompt, catalog)
+            except Exception as e:  # błąd strażnika nie przerywa tury; walidacja i silnik nadal sprawdzają
+                log.exception("strażnik: błąd ugruntowania %s: %s", call.name, e)
+                args, changed = dict(call.arguments or {}), []
+            if changed:
+                log.info("strażnik: %s zmienione pola %s (model: %s)", call.name, changed, call.arguments)
+            emit("tool_start", {"id": call_id, "name": call.name, "args": args})
+            out = execute(call.name, args, session, prompt)
             outcomes.append(out)
             emit("tool_end", {"id": call_id, "outcome": out})
             log.info("narzędzie %s ok=%s %s", call.name, out.ok, out.error)
@@ -146,6 +165,15 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     saved = session.saved[saved_before:]
     plan = session.last_plan if session.last_plan is not plan_before else None
     diff = session.last_diff if session.last_diff is not diff_before else None
+    if stop == "end_turn" and intro:
+        # T20, warstwy D i E: liczby, godziny, ID, nazwy i procedury w tekście modelu muszą wynikać z wyników
+        # narzędzi tej tury. Inaczej operator dostaje dane z systemu zamiast zdań modelu.
+        try:
+            intro, _verdict = guard.guard_intro(intro, outcomes, prompt, catalog,
+                                                has_plan=plan is not None or diff is not None)
+        except Exception as e:  # nie da się sprawdzić tekstu => nie pokazujemy go
+            log.exception("strażnik: błąd kontroli tekstu: %s", e)
+            intro = guard.NO_DATA
 
     parts: list[str] = []
     if stop == "llm_error":

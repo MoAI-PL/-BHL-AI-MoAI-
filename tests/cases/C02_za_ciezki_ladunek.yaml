@@ -1,0 +1,9 @@
+id: C02
+why: Woda dla Banku Żywności waży około 1380 kg przy ładowności V2 1200 kg, więc żaden kurs nie może przekroczyć ładowności (ładunek dzieli się na kursy albo jest brak).
+prompt: Przelicz plan dostaw, uwzględnij ładowność obu pojazdów.
+agent:
+  tools: [compute_plan]
+  args: {horizon_h: null}
+engine:
+  trips_within_capacity: true
+  allocated: {Z-009: 150}

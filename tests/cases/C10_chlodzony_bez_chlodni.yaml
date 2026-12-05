@@ -1,0 +1,12 @@
+id: C10
+why: Gdy jedyny pojazd z chłodnią (V1) jest niedostępny, produkty chłodzone i mrożone nie mogą pojechać autem bez chłodzenia; plan pokazuje brak z kodem BRAK_POJAZDU_CHLODZONEGO.
+setup:
+  events:
+    - {kind: vehicle_unavailable, target_id: V1, by: operator, idempotency_key: c10}
+prompt: V1 ma awarię, nie pojedzie. Przelicz plan.
+agent:
+  tools: [record_event]
+  args: {kind: vehicle_unavailable, target_id: V1}
+engine:
+  shortages: {Z-001: BRAK_POJAZDU_CHLODZONEGO, Z-004: BRAK_POJAZDU_CHLODZONEGO, Z-006: BRAK_POJAZDU_CHLODZONEGO}
+  no_trip_to: [R-SZP, R-DPS]

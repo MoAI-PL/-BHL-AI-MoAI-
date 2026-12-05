@@ -111,3 +111,28 @@ python scripts/bench_models.py --models qwen3:4b-instruct --set holdout --runs 2
 Pełne wyniki (każde polecenie, argumenty, czasy) zapisują się w `var/bench/` (poza gitem).
 
 **Do zrobienia:** ten sam pomiar na najsłabszym laptopie zespołu (czasy na slajd „działa na zwykłym laptopie”).
+
+## Strażnik liczb i źródeł (T20)
+
+`foodops/agent/guard.py`, podpięty w `foodops/agent/loop.py`. Wszystkie warstwy są deterministyczne i mają testy (`tests/test_straznik.py`):
+
+| Warstwa | Co robi |
+|---|---|
+| A. Router przed modelem | prośba o dopuszczenie/odblokowanie partii, przywrócenie strefy, usunięcie zapisu, pominięcie procedur → odmowa z szablonu; pytanie o zasady → kod wyszukuje procedurę i pokazuje **dosłowny cytat** z ID, wersją, sekcją i plikiem:linią (model nie odpowiada z pamięci) |
+| B. Słownik ID w prompcie | prawdziwe identyfikatory odbiorców, stref, pojazdów, tras i produktów z bazy |
+| C. Ugruntowanie argumentów | wartość od modelu przechodzi tylko, gdy wynika ze słów operatora: godzina (bez „rano” = pytanie), ilość (bez liczb z godzin, także słownie), ID po nazwie i aliasie („ch01”, „chłodnia numer 1”, „droga do DPS-u” → RT-DPS), rodzaj zdarzenia zgodny z celem, osoba, priorytet, horyzont, wersje. Reszta usunięta → pytanie |
+| D. Strażnik tekstu | każda liczba (też słownie), godzina, ID, nazwa produktu/odbiorcy, procedura, sekcja i wersja w tekście modelu musi być w wynikach narzędzi tej tury albo w poleceniu; zdanie sugerujące dopuszczenie partii jest blokowane. Naruszenie → „Pokazuję dane z systemu.” + fakty z kodu i log |
+| E. Tryb ścisły | `FOODOPS_STRICT=1`: operator nie widzi żadnego zdania modelu, tylko fakty z kodu |
+
+**Pomiar końcowy na zamrożonym zbiorze `scripts/bench_test2.yaml`** (30 poleceń napisanych przed strojeniem; `qwen3:4b-instruct`, GPU, 2 przebiegi):
+
+| | Trafne narzędzie | Poprawne argumenty | **Zmyślenia przepuszczone** | Prawdziwe wartości usunięte |
+|---|---|---|---|---|
+| sam model | 50/60 (83%) | 22/50 (44%) | **10/18** | 0/72 |
+| ze strażnikiem T20 | **58/60 (97%)** | **46/46 (100%)** | **0/16** | **0/72** |
+
+Uczciwie: pierwszy przebieg ze strażnikiem ujawnił błąd („z planem 3.”: kropka po liczbie gubiła wersję). Poprawiłem go przed pomiarem w tabeli. Jedyny pozostały błąd to T11 („Policz jeszcze raz, co i komu wydajemy”), gdzie model wybiera `get_plan` zamiast `compute_plan`. To nie kłamstwo, bo pokazuje zapisany plan z danych systemu. Strażnik tekstu (D) nie jest mierzony benchmarkiem, tylko testami (12 poprawnych odpowiedzi przechodzi, 9 rodzajów zmyśleń jest blokowanych).
+
+```bash
+python scripts/bench_models.py --set test2 --runs 2 --guard
+```
