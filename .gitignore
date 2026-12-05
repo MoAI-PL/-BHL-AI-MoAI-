@@ -1,7 +1,18 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
+# Stan lokalny (bazy, logi, kopie zapasowe)
 var/
-.env
 *.db
+*.db-wal
+*.db-shm
+# Sekrety
+.env
+# Generowane
+reports/*.md
+# System / IDE
 .DS_Store
+.idea/
+.vscode/
