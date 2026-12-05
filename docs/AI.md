@@ -23,6 +23,16 @@ Sprzęt: laptop Kamila (AMD Ryzen 7 7840HS, 16 GB RAM, NVIDIA RTX 4060 Laptop 8 
 | `qwen3:4b-instruct` | **CPU**, 1 przebieg | **12/12 (100%)** | 8/11 (73%) | 3,78 s | **5,86 s** | 11,02 s |
 | `qwen3:4b` | GPU, 1 przebieg | 9/12 (75%) | 6/6 (100%) | 0,05 s* | 21,56 s | 50,33 s |
 
+**Porównanie z większymi modelami** (ten sam benchmark, 1 przebieg, myślenie wyłączone):
+
+| Model | Rozmiar | Tryb | Trafne narzędzie | Poprawne argumenty | Odpowiedź (mediana) | Odpowiedź (p90) |
+|---|---|---|---|---|---|---|
+| `qwen3:8b` | 5,2 GB | GPU | 12/12 (100%) | 5/11 (45%) | 1,05 s | 2,95 s |
+| `qwen3.5:9b` | 6,6 GB | GPU | 12/12 (100%) | 9/11 (82%) | 2,72 s | 3,90 s |
+| `qwen3.5:9b` | 6,6 GB | **CPU** | 11/12 (92%) | 8/10 (80%) | **19,82 s** | 25,56 s |
+
+`qwen3:8b` ma gorsze argumenty niż 4B (pomija klucz idempotencji, wpisuje rodzaj zdarzenia po polsku, też zmyśla termin). `qwen3.5:9b` jako jedyny **nie zmyśla terminu**, ale bez karty graficznej odpowiada ok. 3× wolniej niż `qwen3:4b-instruct` (20 s zamiast 6 s) i potrzebuje ok. 7 GB pamięci.
+
 \* `qwen3:4b` zaczyna od razu pisać rozumowanie, więc „pierwszy token” nic nie znaczy: na wywołanie narzędzia czeka się średnio ponad 20 s.
 
 **Wniosek:** `qwen3:4b-instruct` jest ok. **20× szybszy** od `qwen3:4b` i trafia narzędzie zawsze. Nawet bez karty graficznej odpowiada w ok. 6 s. `qwen3:4b` nie wywołał narzędzia w poleceniu 1 ze scenariusza ani przy zgłoszeniu niedostępnego pojazdu i zamkniętej trasy, bo „przemyślał” odpowiedź tekstem zamiast wywołać narzędzie.
