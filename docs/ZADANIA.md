@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **31** · ✅ gotowe: **1** · 🔨 w toku: **1** · 🟢 do wzięcia: **3**
+⏳ czeka: **31** · ✅ gotowe: **1** · 🔨 w toku: **2** · 🟢 do wzięcia: **2**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -18,7 +18,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T01 | ★ | 🧭 | Repo i zasady | ✅ gotowe | @NadiaKlimek | — | #1 |
 | T02 | ★ | 🧭 | Kontrakt w kodzie | 🔨 w toku | @NadiaKlimek | — | #80 |
 | T03 | ★ | 🧭 | Model lokalny | ⏳ czeka | — | T02 | #81 |
-| T04 | ★ | 🔍 | Procedury lokalne | 🟢 do wzięcia | — | — | #82 |
+| T04 | ★ | 🔍 | Procedury lokalne | 🔨 w toku | @bianka-git | — | #82 |
 | T05 | ★ | 🔍 | Dane demo | ⏳ czeka | — | T02 | #83 |
 | T06 | P0 | 🔍 | Złote przypadki testowe | ⏳ czeka | — | T05 | #84 |
 | T07 | P0 | 🔍 | Pytania do mentorów | 🟢 do wzięcia | — | — | #85 |
