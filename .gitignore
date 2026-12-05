@@ -18,3 +18,7 @@ reports/*.md
 .vscode/
 # Źródła z prawami autorskimi producenta: tylko kopia lokalna (patrz data/sources.yaml, in_repo: false)
 data/sources/liebherr-*.pdf
+
+# duplikaty tworzone przez synchronizację iCloud/Finder
+* 2
+* 2.*

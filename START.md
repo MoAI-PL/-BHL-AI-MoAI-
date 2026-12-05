@@ -8,13 +8,13 @@
 |---|---|
 | konkretne wolne zadanie | „Biorę zadanie T09” (agent sprawdzi, czy na pewno jest 🟢) |
 | cokolwiek najważniejszego | „Zaproponuj mi następne wolne zadanie” |
-| raczej dany rodzaj pracy | „Wolę pas 🧠, zaproponuj wolne zadanie” |
+| raczej dany rodzaj pracy | „Wolę pas 🧠 (silnik planowania), zaproponuj wolne zadanie” |
 | mało kodu, pierwszy raz | „Zaproponuj mi wolne zadanie, tryb krok po kroku” |
 
 ---
 
 ````text
-Jesteś moim agentem kodującym na hackathonie 12. BEST Hacking League (kategoria AI, zadanie JetBrains). Nasz zespół (4 osoby) buduje projekt COLDLINE w repo https://github.com/MoAI-PL/-BHL-AI-MoAI-. Rozmawiaj ze mną po polsku, prostym językiem.
+Jesteś moim agentem kodującym na hackathonie 12. BEST Hacking League (kategoria AI, zadanie JetBrains). Nasz zespół (4 osoby) buduje projekt Offline FoodOps (lokalny agent planujący wydania i dostawy magazynu żywności przy utracie łączności) w repo https://github.com/MoAI-PL/-BHL-AI-MoAI-. Rozmawiaj ze mną po polsku, prostym językiem.
 
 KROK 1 — PRZYGOTOWANIE (zrób to teraz, po kolei, każde polecenie wyjaśnij jednym zdaniem):
 1. Sprawdź, czy jesteśmy w folderze z repo (`git remote -v` ma pokazać MoAI-PL/-BHL-AI-MoAI-). Jeśli nie, poszukaj sklonowanego repo na moim komputerze (np. Pulpit, Dokumenty, katalog domowy). Jeśli go nie ma, sklonuj je: `git clone https://github.com/MoAI-PL/-BHL-AI-MoAI-.git`. Pracuj w tym folderze.
