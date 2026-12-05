@@ -351,9 +351,23 @@ def test_model_bez_narzedzi_dostaje_ponaglenie(engine):
 
 
 def test_zmyslony_wynik_bez_narzedzi_oznaczony(engine):
-    llm = ScriptedLLM(LLMReply(content="Plan został przeliczony."), LLMReply(content="Plan został przeliczony."))
-    res = loop.run("przelicz plan", llm=llm)
+    llm = ScriptedLLM(LLMReply(content="Awaria została zapisana."), LLMReply(content="Awaria została zapisana."))
+    res = loop.run("Zgłoś awarię CH-02", llm=llm)
     assert "nie wywołano żadnego narzędzia" in res.text and engine == []
+
+
+def test_przelicz_plan_bez_compute_plan_liczy_kod(engine):
+    """T37 (T21: C03, C06, C08): operator każe przeliczyć, model tylko odpowiada => plan liczy i zapisuje kod."""
+    llm = ScriptedLLM(LLMReply(content="Czy chcesz plan na 12 godzin?"), LLMReply(content="Czy chcesz plan na 12 godzin?"))
+    res = loop.run("Czy dowieziemy dziś porcje do szkoły? Przelicz plan.", llm=llm)
+    assert [n for n, _ in engine] == ["compute_plan", "save_plan"] and engine[0][1] == {"horizon_h": 12.0}
+    assert res.plan is not None and "PLAN v2" in res.text
+
+
+def test_pokaz_plan_nie_przelicza(engine):
+    llm = ScriptedLLM(LLMReply(content="Nie mam zapisanego planu."), LLMReply(content="Nie mam zapisanego planu."))
+    loop.run("Pokaż plan", llm=llm)
+    assert engine == []
 
 
 def test_zwykla_rozmowa_bez_ponaglenia():
@@ -396,3 +410,17 @@ def test_falszywe_ogloszenie_zapisu_pominiete(monkeypatch):
                       LLMReply(content="Awaria chłodni CH-02 została zarejestrowana."))
     res = loop.run("Zgłoś awarię chłodni CH-02.", llm=llm)
     assert "zarejestrowana" not in res.text and "W tej turze nic nie zapisano." in res.text and not res.saved
+
+
+def test_dopowiedzenie_z_bledem_innego_narzedzia_nie_przerywa_tury(engine):
+    """T37: po pytaniu o termin model najpierw powtarza record_event bez strefy; tura idzie dalej do record_request."""
+    s = Session()
+    loop.run("Szpital potrzebuje 80 porcji suchej żywności.", session=s, llm=ScriptedLLM(
+        call("record_request", recipient_id="R-SZP", product_group="sucha", qty=80, unit="porcje")))
+    assert s.pending and s.pending[0] == "record_request"
+    llm = ScriptedLLM(call("record_event", kind="zone_failure"),
+                      call("record_request", recipient_id="R-SZP", product_group="sucha", qty=80, unit="porcje",
+                           due="2026-12-05T18:00:00"), LLMReply(content="Zapisane."))
+    res = loop.run("Termin: dziś do 18:00.", session=s, llm=llm)
+    assert res.stop_reason == "end_turn" and engine[-1][0] == "record_request" and engine[-1][1]["due"]
+    assert "Brakowało danych dla record_request" in llm.seen[0][-1]["content"] and s.pending is None

@@ -127,6 +127,9 @@ class Session:
     # T12: zgoda operatora przed zapisem (ACP: session/request_permission). None = bez pytania (CLI, testy).
     # Dostaje nazwę narzędzia, argumenty po walidacji i podgląd zmiany; zwraca True = „Zapisz”.
     approve: Optional[Callable[[str, dict, str], bool]] = None
+    # Narzędzie, które w poprzedniej turze czekało na brakujące dane (np. termin), i polecenie z tamtej tury.
+    # Tylko dla niego strażnik bierze wartości z wcześniejszego polecenia (dopowiedzenie „dziś do 18:00”).
+    pending: Optional[tuple[str, str]] = None
 
 
 @dataclass
@@ -218,6 +221,10 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
         args.pop("priority", None)  # ZALOZENIA 7: priorytet zmienia tylko wyraźne polecenie; domyślnie priorytet odbiorcy
     if "idempotency_key" in spec.args.model_fields:
         args["idempotency_key"] = idempotency_key(name, args, prompt)
+    if name == "diff_plans" and session.last_plan is not None and session.last_plan.version:
+        # T37: model często woła porównanie bez wersji; domyślnie ostatnia zapisana i poprzednia (z kodu, nie z modelu)
+        to_v = args.setdefault("to_version", session.last_plan.version)
+        args.setdefault("from_version", max(1, int(to_v) - 1))
     if name == "record_event" and not args.get("by"):
         args["by"] = session.operator
     try:
@@ -301,6 +308,10 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
     else:
         if name == "search_procedures":
             out.locations = [{"path": h.path, "line": h.line} for h in result]
+        if isinstance(result, m.InventoryResult):
+            # Słowniki są dla raportu (render 4.2); model zna nazwy z katalogu w prompcie, a kontekst jest mały.
+            result = result.model_copy(update={k: [] for k in ("products", "recipients", "vehicles", "routes",
+                                                               "requests")})
         out.model_text = _compact(result)
     return out
 

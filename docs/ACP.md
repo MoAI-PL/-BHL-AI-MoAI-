@@ -141,9 +141,11 @@ Zrzuty: `docs/img/acp-air-procedura.png` (procedura), `docs/img/acp-air-plan.png
 - **Po restarcie IDE otwórz nową sesję** (*New Session*), a nie starą kartę. Air próbuje wznowić starą rozmowę,
   a my nie obsługujemy wznawiania (`loadSession: false`), więc pokazuje „The agent could not start”.
 - `python scripts/reset_demo.py` przed pokazem, żeby wersje planu zaczynały się od v1.
-- **Znane braki (T37):** raport pokazuje identyfikatory (R-SZP, P-JOG-400) zamiast nazw; zdanie modelu bez liczb
-  („braki nie zostały wykryte”) potrafi przeczyć planowi pod spodem, a strażnik T20 sprawdza tylko liczby,
-  identyfikatory i źródła.
+- **Naprawione w T37:** raport i lista zmian pokazują nazwy odbiorców i produktów (słowniki z `get_inventory`);
+  zdanie modelu przeczące planowi („nie ma braków”, gdy plan ma braki lub wstrzymania) strażnik zastępuje faktami;
+  „pytanie + Przelicz plan” liczy plan nawet, gdy model sam nie wywoła `compute_plan`; odpowiedź operatora na
+  pytanie o brakujące dane (np. „Termin: dziś do 18:00.”) łączy się z poprzednim poleceniem, więc zgłoszenie
+  szpitala zapisuje się z ilością i grupą z wcześniejszej wypowiedzi, a plan przelicza się do następnej wersji.
 
 ## Zasady, których pilnuje kod i testy
 

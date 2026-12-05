@@ -1,0 +1,5 @@
+# DEMO: fikcyjny eksport WMS magazynu „Południe”. Dane nie dotyczą żadnej prawdziwej firmy.
+export_ts: 2026-12-05T13:50:00
+warehouse: Magazyn „Południe” (DEMO)
+demo: true
+procedura_awarii_chlodni: PRC-CH-001 v1.2 §3.1

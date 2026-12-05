@@ -1,0 +1,5 @@
+KOD_STREFY,RODZAJ,T_MIN,T_MAX,CZYNNA
+CHL-A,chłodnia,0,4,T
+MRZ-1,mroźnia,-30,-18,T
+MRZ-2,mroźnia,-30,-18,T
+SKL-S,magazyn suchy,,,T

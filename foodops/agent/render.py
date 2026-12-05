@@ -130,18 +130,22 @@ def render_plan(plan: m.PlanVersion, diff: Optional[m.PlanDiff] = None, ctx: Opt
     if not plan.shortages:
         L.append("  brak")
 
-    if plan.exclusions:
+    held = {h.lot_id for h in plan.holds}
+    excluded = [e for e in plan.exclusions if e.lot_id not in held]  # wstrzymane są już wyżej, z pomiarami (T37)
+    if excluded:
         L += ["", "WYŁĄCZONE Z WYDAŃ"]
-        for e in plan.exclusions:
+        for e in excluded:
             L.append(f"  {e.lot_id}  {_lot_product(ctx, e.lot_id)}  — {e.reason_text} [{e.reason_code.value}]")
 
     if diff is not None:
-        L += ["", render_diff(diff)]
+        L += ["", render_diff(diff, ctx)]
 
     if plan.unconfirmed:
         L += ["", "NIE POTWIERDZONO"]
         for u in plan.unconfirmed:
-            L.append(f"  {u.subject}: brak {u.missing} [{u.reason_code.value}]")
+            req = ctx.requests.get(u.request_id) if u.request_id else None
+            who = f"{_recipient(ctx, req.recipient_id)} ({u.request_id}): " if req else (f"{u.request_id}: " if u.request_id else "")
+            L.append(f"  {who}{u.subject} Do potwierdzenia: {u.missing}. [{u.reason_code.value}]")
 
     if plan.violations:
         L += ["", "NARUSZENIA (tego planu nie wolno zapisać)"]
@@ -150,11 +154,37 @@ def render_plan(plan: m.PlanVersion, diff: Optional[m.PlanDiff] = None, ctx: Opt
     return "\n".join(L)
 
 
-def render_diff(diff: m.PlanDiff) -> str:
+def render_diff(diff: m.PlanDiff, ctx: Optional[RenderContext] = None) -> str:
+    """Zmiany między wersjami dla operatora (T37): najpierw przydziały z nazwami, potem braki i wstrzymania;
+    kursy (numery i godziny) tylko jako liczba zmian, bo pełny opis jest w raporcie plan_v<N>.md/json."""
+    ctx = ctx or RenderContext()
     L = [f"ZMIANY względem v{diff.from_version} (v{diff.to_version})"]
+    groups: dict[str, list[m.Change]] = {}
     for c in diff.changes:
-        span = f"{c.before or '—'} → {c.after or '—'}"
-        L.append(f"  {c.what}: {span} · {c.reason}")
+        groups.setdefault(c.what.split(" ", 1)[0], []).append(c)
+
+    def who(req_id: str) -> str:
+        req = ctx.requests.get(req_id)
+        return f"{_recipient(ctx, req.recipient_id)} ({req_id})" if req else req_id
+
+    for c in groups.pop("Przydział", []):
+        _, req_id, lot_id = (c.what.split(" ") + ["", ""])[:3]
+        product = _lot_product(ctx, lot_id)
+        L.append(f"  {who(req_id)}: {product + ' ' if product else ''}z {lot_id}: {c.before or '0'} → {c.after or '0'}"
+                 f" · {c.reason}")
+    for c in groups.pop("Brak", []):
+        req_id = c.what.split(" ", 1)[-1]
+        L.append(f"  Brak u {who(req_id)}: {(c.before or 'brak').split(' · ')[0]} → {(c.after or 'pokryte').split(' · ')[0]}"
+                 f" · {c.reason}")
+    for c in groups.pop("Wstrzymanie", []):
+        lot_id = c.what.split(" ", 1)[-1]
+        state = "nowe wstrzymanie" if not c.before else ("zdjęte z planu" if not c.after else "zmiana")
+        L.append(f"  Wstrzymanie {lot_id} {_lot_product(ctx, lot_id)}: {state} · {c.reason}".replace("  ·", " ·"))
+    trips = groups.pop("Kurs", [])
+    if trips:
+        L.append(f"  Kursy: {len(trips)} zmienionych (pojazd, godziny albo ładunek; szczegóły w sekcji KURSY i w raporcie)")
+    for c in (x for rest in groups.values() for x in rest):
+        L.append(f"  {c.what}: {c.before or '—'} → {c.after or '—'} · {c.reason}")
     if not diff.changes:
         L.append("  brak zmian")
     return "\n".join(L)

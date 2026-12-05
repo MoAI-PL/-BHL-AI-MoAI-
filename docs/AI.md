@@ -157,7 +157,9 @@ python scripts/bench_models.py --set test2 --runs 2 --guard
 - **C06** „Ile mleka możemy wydać DPS-owi? Przelicz plan.”: model woła `get_inventory` i `get_plan` zamiast `compute_plan`. Odpowiedź jest uczciwa (stan z systemu i informacja, że planu brak), ale nie przelicza.
 - **C08** „Przelicz plan. DPS i Bank Żywności mają teraz ten sam priorytet…”: model zamiast liczyć pyta „czy plan na 12 godzin?”. Strażnik słusznie usunął to zdanie, bo liczby 12 nie podał operator, więc to nie jest fałszywy alarm.
 
-Wspólny wzorzec: **pytanie + „Przelicz plan” w jednym poleceniu**. Model odpowiada na pytanie, a polecenie przeliczenia pomija. To zadanie dla pętli agenta (T37), np. wymuszenie `compute_plan`, gdy polecenie zawiera „przelicz”. Żaden błąd nie prowadzi do zmyślonej liczby ani do zapisu: najgorszy skutek to brak planu i prośba o doprecyzowanie.
+Wspólny wzorzec: **pytanie + „Przelicz plan” w jednym poleceniu**. Model odpowiada na pytanie, a polecenie przeliczenia pomija. Żaden błąd nie prowadzi do zmyślonej liczby ani do zapisu: najgorszy skutek to brak planu i prośba o doprecyzowanie.
+
+**Po T37: 24/24 (12/12 w obu przebiegach)**, mediana 1,6 s, p90 2,8 s, strażnik nie zastąpił żadnego z 18 tekstów. Gdy operator każe przeliczyć plan, a model nie wywoła `compute_plan`, plan liczy i zapisuje kod pętli (wartości z silnika, nie z modelu).
 
 Fałszywy alarm strażnika liczymy ręcznie: skrypt wypisuje każdy tekst modelu, który strażnik zastąpił, z powodem. Na najsłabszym laptopie zespołu czas trzeba zmierzyć tą samą komendą (wynik zapisuje się w `reports/eval_agent.json`, poza gitem).
 

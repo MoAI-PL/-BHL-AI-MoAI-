@@ -1,0 +1,114 @@
+# DEMO: mapowanie eksportu WMS magazynu „Południe” na format Offline FoodOps (format z T38, MASTER_PROMPT.md 5.3).
+# Klucze po lewej to nasze nazwy (pliki z data/demo, pola z foodops/domain/models.py), po prawej nazwy z eksportu.
+pliki:
+  products.csv: ARTYKULY.csv
+  zones.csv: STREFY.csv
+  locations.csv: MIEJSCA.csv
+  lots.csv: PARTIE_STAN.csv
+  reservations.csv: REZERWACJE.csv
+  temperatures.csv: ODCZYTY_TEMP.csv
+  recipients.yaml: ODBIORCY.csv     # ZAŁOŻENIE: eksport ma wszystko w CSV; format czytamy z rozszerzenia pliku eksportu
+  requests.yaml: ZAMOWIENIA.csv
+  vehicles.yaml: FLOTA.csv
+  routes.csv: TRASY.csv
+
+kolumny:
+  products.csv:
+    product_id: INDEKS
+    name: NAZWA_ART
+    group: GRUPA_TOW
+    unit: JM
+    unit_mass_kg: WAGA_JM_KG
+    portions_per_unit: PORCJE_NA_JM
+    storage_temp_min_c: TEMP_MIN
+    storage_temp_max_c: TEMP_MAX
+    transport_requirement: WYMOG_TRANSPORTU
+  zones.csv:
+    zone_id: KOD_STREFY
+    type: RODZAJ
+    temp_min_c: T_MIN
+    temp_max_c: T_MAX
+    operational: CZYNNA
+  locations.csv:
+    location_id: MIEJSCE_SKL
+    zone_id: KOD_STREFY
+    rack: REGAL
+  lots.csv:
+    lot_id: NR_PARTII
+    product_id: INDEKS
+    qty: ILOSC
+    unit: JM
+    best_before: DATA_WAZN
+    location_id: MIEJSCE_SKL
+    zone_id: KOD_STREFY
+    status: STATUS_PARTII
+    hold_reason: PRZYCZYNA_BLOKADY
+  reservations.csv:
+    reservation_id: NR_REZ
+    lot_id: NR_PARTII
+    qty: ILOSC_REZ
+    for_recipient_id: KOD_ODBIORCY
+    note: UWAGI
+  temperatures.csv:
+    zone_id: KOD_STREFY
+    ts: DATA_GODZ
+    temp_c: TEMP_C
+    source: ZRODLO_ODCZYTU
+  recipients.yaml:
+    recipient_id: KOD_ODBIORCY
+    name: NAZWA_ODBIORCY
+    priority: PRIORYTET
+    route_id: KOD_TRASY
+  requests.yaml:
+    request_id: NR_ZAM
+    recipient_id: KOD_ODBIORCY
+    product_id: INDEKS
+    product_group: GRUPA_TOW
+    qty: ILOSC
+    unit: JM
+    priority: PRIORYTET
+    due: TERMIN
+    created_at: UTWORZONO
+    idempotency_key: KLUCZ
+    source_note: UWAGI
+  vehicles.yaml:
+    vehicle_id: NR_POJAZDU
+    capacity_kg: LADOWNOSC_KG
+    refrigerated: CHLODNIA
+    fuel_l: PALIWO_L
+    fuel_reserve_l: REZERWA_L
+    consumption_l_per_100km: SPALANIE_L_100KM
+    available_from: DOSTEPNY_OD
+    available_to: DOSTEPNY_DO
+  routes.csv:
+    route_id: KOD_TRASY
+    from: SKAD
+    to: DOKAD
+    distance_km: KM
+    drive_min: CZAS_MIN
+    source: ZRODLO
+    valid_as_of: STAN_NA
+
+# Wartości tłumaczone osobno dla każdego pliku (jak kolumny): to samo pole może znaczyć co innego,
+# np. source w odczytach temperatur (AUTO/RECZNY) i w trasach (opis wykazu, bez tłumaczenia).
+wartosci:
+  products.csv:
+    group: {SUCHE: sucha, CHLODZONE: chlodzona, MROZONE: mrozona}
+    unit: {SZT: szt., OPAK: op., KG: kg, LITR: l}
+    transport_requirement: {OTOCZENIE: ambient, CHLODZONY: chilled, MROZONY: frozen}
+  zones.csv:
+    operational: {T: true, N: false}
+  lots.csv:
+    unit: {SZT: szt., OPAK: op., KG: kg, LITR: l}
+    status: {DOSTEPNA: available, BLOKADA: held, PRZETERM: expired}
+    hold_reason: {TEMP: WARUNKI_PRZECHOWYWANIA, AWARIA: WSTRZYMANA_AWARIA, DATA: PRZETERMINOWANA}
+  temperatures.csv:
+    source: {AUTO: czujnik, RECZNY: pomiar ręczny}
+  requests.yaml:
+    unit: {SZT: szt., OPAK: op., KG: kg, LITR: l, PORC: porcje}
+    product_group: {SUCHE: sucha, CHLODZONE: chlodzona, MROZONE: mrozona}
+  vehicles.yaml:
+    refrigerated: {T: true, N: false}
+
+format_daty: "%d.%m.%Y"
+format_daty_godziny: "%d.%m.%Y %H:%M"   # ZAŁOŻENIE: pola z godziną (ts, due, created_at, available_*) mają osobny format
