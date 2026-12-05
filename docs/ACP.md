@@ -92,21 +92,27 @@ aktualizacje ACP robi `foodops/acp/bridge.py`. Każda sesja ACP ma własną rozm
 
 ### Co faktycznie widać w Air (PyCharm 2026.3, Windows, 2026-12-05)
 
-Zrzut: `docs/img/acp-air-procedura.png`.
+Zrzuty: `docs/img/acp-air-procedura.png` (procedura), `docs/img/acp-air-plan.png` (plan 4.2).
 
 | Wysyłamy | Air pokazuje | Co z tym zrobiliśmy |
 |---|---|---|
 | `tool_call` z `locations` | kartę **„Read PRC-CH-001.md”** z klikalnym plikiem; nasz tytuł („Szukam w procedurach”) zastępuje nazwą pliku | źródło jest też w tekście odpowiedzi (`PRC-CH-001.md:95`), klikalne |
 | odpowiedź tekstowa | renderuje jako **Markdown**: pojedyncze `
 ` i wcięcia znikały, plan 4.2 zlewał się w jeden akapit | `bridge.for_ide()`: twarde łamanie linii i wcięcia ze spacji niełamiących (test) |
-| `plan` (kroki) | przy jednym narzędziu nie widać osobnej listy | kroki i tak widać jako karty narzędzi |
+| `plan` (kroki) | nie widać osobnej listy; Air zwija karty narzędzi w jeden wiersz („Edited 1 file, used 1 tool”, rozwijany) | kroki są w kartach narzędzi, a wynik w tekście |
+| `kind: edit` (zapis wersji planu) | liczony jako „edited file” | bez zmian: to faktycznie zapis |
 
 **Przed pokazem:**
 - **Plik `.env` musi istnieć** (`cp .env.example .env`). Bez niego czas planu to zegar systemowy, a nie `FOODOPS_NOW`
   z demo, więc wieczorem wszystkie terminy wychodzą jako „nieosiągalne” (`BRAK_CZASU_W_HORYZONCIE`).
 - **Air nie restartuje agenta przy nowej sesji.** Po zmianie kodu agenta trzeba zrestartować IDE (albo zamknąć
   proces `foodops.acp_server`), inaczej odpowiada stara wersja.
+- **Po restarcie IDE otwórz nową sesję** (*New Session*), a nie starą kartę. Air próbuje wznowić starą rozmowę,
+  a my nie obsługujemy wznawiania (`loadSession: false`), więc pokazuje „The agent could not start”.
 - `python scripts/reset_demo.py` przed pokazem, żeby wersje planu zaczynały się od v1.
+- **Znane braki (T37):** raport pokazuje identyfikatory (R-SZP, P-JOG-400) zamiast nazw; zdanie modelu bez liczb
+  („braki nie zostały wykryte”) potrafi przeczyć planowi pod spodem, a strażnik T20 sprawdza tylko liczby,
+  identyfikatory i źródła.
 
 ## Zasady, których pilnuje kod i testy
 
