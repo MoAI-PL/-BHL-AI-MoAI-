@@ -1,0 +1,25 @@
+name: Tablica zadań
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, assigned, unassigned, labeled, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+concurrency:
+  group: tablica
+  cancel-in-progress: true
+
+jobs:
+  odswiez:
+    if: github.event_name == 'workflow_dispatch' || github.event.issue.title != '📋 Tablica zadań'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Przepisz przypięte issue z tablicą
+        run: python3 scripts/tablica.py odswiez
+        env:
+          GH_TOKEN: ${{ github.token }}

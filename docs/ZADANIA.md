@@ -1,4 +1,6 @@
-# Tablica zadań – COLDLINE
+# Lista zadań – COLDLINE
+
+> **Żywa tablica (kto, co, status) jest w przypiętym issue [📋 Tablica zadań](https://github.com/MoAI-PL/-BHL-AI-MoAI-/issues).** Odświeża się sama. W terminalu: `python scripts/tablica.py`. Zajęcie zadania: `python scripts/tablica.py biore T11`.
 
 **To jest stały plan. Statusów tu nie edytujemy** (każdy PR zmieniałby ten plik, a to oznacza konflikty). Żywa tablica jest w **GitHub Issues**: jedno issue = jedno zadanie. Biorąc zadanie, przypisz się do issue i dodaj etykietę `w toku`. PR ma w opisie `Closes #<nr>`, a scalenie zamyka issue. Notatki przekazania piszemy w komentarzach issue. Szczegóły i kryteria gotowości są w `MASTER_PROMPT.md`, sekcja 5.3.
 

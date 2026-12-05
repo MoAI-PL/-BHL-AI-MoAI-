@@ -182,8 +182,10 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 ### 5.1 Jak pracujemy (pula zadań jak na HackNation)
 
 - **Lista zadań** to `docs/ZADANIA.md` (stały plan, **nie edytujemy w nim statusów**, bo każdy PR zmieniałby ten sam plik i mielibyśmy ciągłe konflikty).
-- **Żywa tablica statusów to GitHub Issues** (tworzy je T01 skryptem z `docs/ZADANIA.md`): jedno issue = jedno zadanie, tytuł `T11 · ACP ↔ agent`, etykiety pasa (`🧭`, `🛠️`, `🧠`, `🔍`), `★` i statusu (`w toku`, `do przeglądu`). Widok w zakładce Issues (opcjonalnie tablica w GitHub Projects).
-  - **Biorąc zadanie:** przypisz się do issue i dodaj etykietę `w toku` (`gh issue edit <nr> --add-assignee @me --add-label "w toku"`). To operacja zdalna, więc agent pyta o zgodę jak przy pushu. Dodatkowo jedno zdanie na czacie zespołu: „Biorę T11”.
+- **Żywa tablica statusów to GitHub Issues**: jedno issue = jedno zadanie (`T11 · ACP ↔ agent`), z etykietami pasa, `★`/`P0`/`P1`/`P2` i statusu. **Przypięte issue „📋 Tablica zadań”** pokazuje całą tabelę `ID | Prio | Pas | Zadanie | Status | Kto | Czeka na | Issue`. GitHub Action odświeża ją sama przy każdej zmianie issue. W terminalu tę samą tabelę pokazuje `python scripts/tablica.py`.
+  - **Statusy:** ⬜ wolne → 🔨 w toku (ktoś przypisany) → 👀 do przeglądu (PR otwarty) → ✅ gotowe (issue zamknięte przez scalony PR).
+  - **Biorąc zadanie, NAJPIERW je zajmij, potem koduj:** `python scripts/tablica.py biore T11`. Skrypt odmówi, jeśli zadanie jest już czyjeś (także gdy dwie osoby klikną w tej samej sekundzie), a jeśli się uda, przypisze Cię, doda „w toku”, napisze komentarz i poda nazwę gałęzi. To operacja zdalna, więc agent pyta o zgodę jak przy pushu. **Bez zajęcia zadania w tablicy nie zaczynamy pracy.**
+  - **PR otwarty:** `python scripts/tablica.py przeglad T11`. **Oddaję zadanie** (sen, zmiana planu): `python scripts/tablica.py zwolnij T11` + notatka przekazania w issue.
   - **PR** ma w opisie `Closes #<nr>`. Scalenie PR-a samo zamyka issue, czyli zadanie jest „gotowe”.
   - **Notatka przekazania** (przed snem lub przerwą) to komentarz w issue: co zrobione, co dalej, gdzie kod (gałąź).
 - **Pasy to tylko kategorie pracy**, a nie przydziały. Pas startowy mówi, od czego kto zaczyna i do czego wraca, gdy nie wie, co wziąć:
@@ -243,7 +245,7 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 
 | ID | Pas | Zadanie | Zależy od | Czas | Kryterium gotowości |
 |---|---|---|---|---|---|
-| ★T01 | 🧭 | **Repo i zasady.** (`MASTER_PROMPT.md` i `docs/ZADANIA.md` są już na `main`.) Struktura katalogów z sekcji 6.2, `requirements.txt` (z przypiętymi wersjami), `.gitignore` (`.venv/`, `var/`, `__pycache__/`, `.env`, `*.db`, `.DS_Store`), `.env.example`, `docs/ZALOZENIA.md`, krótki `README.md`. **Ochrona gałęzi `main` na GitHubie** (5.2). **`scripts/create_issues.sh`**: tworzy issue dla każdego zadania z `docs/ZADANIA.md` wraz z etykietami pasa, `★`, `w toku`, `do przeglądu` (uruchamia jedna osoba, raz, za zgodą). Każda z 4 osób robi świeży klon, ustawia `git config user.name/email` i tworzy `.venv` | — | 30 min | świeży klon + `pip install -r requirements.txt` działa u drugiej osoby; bezpośredni push na `main` jest odrzucany; w Issues są wszystkie zadania |
+| ★T01 | 🧭 | **Repo i zasady.** (`MASTER_PROMPT.md` i `docs/ZADANIA.md` są już na `main`.) Struktura katalogów z sekcji 6.2, `requirements.txt` (z przypiętymi wersjami), `.gitignore` (`.venv/`, `var/`, `__pycache__/`, `.env`, `*.db`, `.DS_Store`), `.env.example`, `docs/ZALOZENIA.md`, krótki `README.md`. **Ochrona gałęzi `main` na GitHubie** (5.2). (Issues wszystkich zadań i przypięta „📋 Tablica zadań” już istnieją: `scripts/tablica.py utworz`.) Każda z 4 osób robi świeży klon, ustawia `git config user.name/email` i tworzy `.venv` | — | 30 min | świeży klon + `pip install -r requirements.txt` działa u drugiej osoby; bezpośredni push na `main` jest odrzucany; każdy z 4 osób raz uruchomił `python scripts/tablica.py` (działa `gh auth login`) |
 | ★T02 | 🧭 | **Kontrakt w kodzie** według sekcji 6.3, 6.5 i 6.6: `coldline/domain/models.py` (pydantic, pola jak w tabeli 6.3), `coldline/agent/tools_spec.py` (nazwy, opisy PL, schematy JSON argumentów i wyników), walidator formatu `data/rules/products.yaml`, `docs/KONTRAKT.md` (1 strona). `schema.sql` pisze T14 według tej samej tabeli 6.3 | T01 (do tego czasu każdy koduje pod opis z sekcji 6) | 45 min | `python -c "import coldline.domain.models"` działa; kontrakt ogłoszony zespołowi; zmiany kontraktu tylko osobnymi PR-ami |
 | ★T03 | 🧭 | **Model lokalny.** **Najpierw, póki jest internet:** `ollama pull` 3 kandydatów (sekcja 6.5). **Wi-Fi na sali bywa wolne:** jedna osoba pobiera, a reszta kopiuje katalog `~/.ollama/models` z pendrive’a albo przez AirDrop. `scripts/bench_models.py`: 12 poleceń po polsku × kandydat mierzy trafność wyboru narzędzia, poprawność argumentów JSON, czas pierwszego tokena i całej odpowiedzi; uruchomienie na najsłabszym laptopie zespołu. Wybór modelu głównego i zapasowego, tabela w `docs/AI.md` | — (start natychmiast: pobieranie trwa) | 1 h | tabela wyników w `docs/AI.md`; `COLDLINE_MODEL` i `COLDLINE_MODEL_FALLBACK` w `.env.example` |
 
@@ -344,6 +346,24 @@ Liczby i źródła w tym bloku **wstawia kod z wyników narzędzi**, a model pis
 - T20 potrzebuje silnika → do tego czasu atrapy narzędzi zwracające dane z `scenario.yaml`.
 - T15 potrzebuje reguł z T05 → do tego czasu 1 reguła testowa z oznaczeniem `TEST`.
 - T23 potrzebuje bazy → do tego czasu odczyt z `scenario.yaml`.
+
+### 5.6 Zadania przypisane do konkretnej osoby albo wymagające kilku osób
+
+Większość zadań może wziąć ktokolwiek. Te są wyjątkami:
+
+| Zadanie | Kto | Dlaczego |
+|---|---|---|
+| T30: **wysłanie maila z prezentacją** do 11:45 | **kapitanka (NadiaKlimek)** | kapitan jest oficjalnym kontaktem drużyny z organizatorem (§2 ust. 5). Slajdy może robić każdy, wysyła kapitanka |
+| awaryjne scalenie PR-a bez drugiej osoby | **kapitanka** (admin repo) | tylko admin może ominąć ochronę `main`, i tylko w awarii |
+| T05: **weryfikacja reguł** | **inna osoba niż ta, która je wypisała** | „4 oczy”: osoba wypisująca wartości nie może ich sama zatwierdzić (`verified_by` = 2 różne nicki) |
+| **przegląd i scalenie każdego PR-a** | **inna osoba niż autor** | wymusza to ochrona `main` |
+| T03: benchmark modelu | **właściciel najsłabszego laptopa** (najmniej RAM) albo ktokolwiek na tym laptopie | wynik ma odpowiadać „sprzętowi z ograniczoną pamięcią” |
+| T09: test w Air | autor + **druga osoba na swoim laptopie** (10 min) | sprawdzamy, że `acp.json` działa na innej maszynie, a nie tylko u autora |
+| **laptop demo** | decyzja kapitanki **do 18:00**: jeden laptop, na którym jury zobaczy demo | T25, T29 i próby pitchu robimy **na tym laptopie**: Ollama, model, Air, `acp.json` |
+| T01: klon, `gh auth login`, `git config`, `.venv` | **każdy z 4 osób** u siebie | bez tego nie da się zająć zadania ani commitować |
+| T31: próba pitchu | **wszyscy** | każdy broni części, którą zrobił |
+
+**Zadania niepodzielne** (jedna osoba od początku do końca, nie dzielimy ich na dwie, bo dotyczą tych samych plików): T02 kontrakt, T11 ACP ↔ agent, T16 planer, T20 pętla agenta, T23 panel. Kto chce pomóc przy nich, robi testy albo przypadki do nich (T07, T26), a nie ten sam plik.
 
 ------------------------------------------------------------------------
 
@@ -762,9 +782,9 @@ Na głównej ścieżce demo **nie ma** przycisków „wkrótce”. Funkcję nieg
 
 ## 15. Twój pierwszy krok (dla agenta)
 
-1. Jeśli operator wskazał zadanie, potwierdź je i streść w 3–5 punktach: co oddasz, jakie pliki zmienisz, jak sprawdzisz kryterium gotowości. Jeśli nie wskazał, sprawdź otwarte issues (`gh issue list --state open`: kto co ma, co ma etykietę `w toku`) i `docs/ZADANIA.md` i zaproponuj **jedno** wolne zadanie ★ z gotowymi zależnościami, zgodnie z kolejnością z 5.1. Poczekaj na potwierdzenie.
+1. Uruchom `python scripts/tablica.py` i sprawdź, co jest wolne, co w toku i u kogo. Jeśli operator wskazał zadanie, sprawdź, że jest ⬜ wolne, potwierdź je i streść w 3–5 punktach: co oddasz, jakie pliki zmienisz, jak sprawdzisz kryterium gotowości. Jeśli nie wskazał, zaproponuj **jedno** wolne zadanie ★ z gotowymi zależnościami, zgodnie z kolejnością z 5.1. Poczekaj na potwierdzenie.
 2. Sprawdź `git config user.name` i `user.email` i pokaż je operatorowi. Upewnij się, że jesteś na aktualnym `main` (`git pull`).
-3. Utwórz gałąź `tNN-krotka-nazwa`. Zaproponuj przypisanie operatora do issue zadania i etykietę `w toku` (operacja zdalna, więc **zapytaj o zgodę**).
+3. **Zanim zaczniesz kodować, zajmij zadanie:** zaproponuj `python scripts/tablica.py biore TNN` (operacja zdalna, więc **zapytaj o zgodę**). Jeśli skrypt odpowie „STOP: zajęte”, zaproponuj inne wolne zadanie. Potem utwórz gałąź, którą podał skrypt.
 4. Przeczytaj sekcje tego promptu potrzebne do zadania (zawsze 6, a do interfejsu 4, do danych 8). Jeśli zależności nie są gotowe, pracuj na atrapach zgodnych z kontraktem.
 5. Pracuj małymi krokami: uruchom → przetestuj (`pytest -q`, a przy zmianach ACP `python scripts/acp_smoke.py`) → commit pod nazwiskiem operatora, bez dopisków o AI → 2–3 zdania wyjaśnienia dla operatora.
-6. Po zakończeniu: pokaż listę commitów i `git diff --stat`, **zapytaj o zgodę na push i otwarcie PR** (w opisie `Closes #<nr>`, etykieta `do przeglądu`). Po zgodzie dopisz w issue notatkę przekazania i zaproponuj następne zadanie z tego samego pasa.
+6. Po zakończeniu: pokaż listę commitów i `git diff --stat`, **zapytaj o zgodę na push i otwarcie PR** (w opisie `Closes #<nr>`), potem `python scripts/tablica.py przeglad TNN`. Po zgodzie dopisz w issue notatkę przekazania i zaproponuj następne zadanie z tego samego pasa.
