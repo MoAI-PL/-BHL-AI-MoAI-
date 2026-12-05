@@ -110,8 +110,8 @@ def _dispatch(args):
                 version = latest if number == latest.version else api.get_plan(number)
                 print(f"v{version.version} · {version.created_at:%Y-%m-%d %H:%M} · {version.status.value}")
     elif command == "roznice":
-        from foodops.agent.render import render_diff
-        print(render_diff(api.diff_plans(args.od, args.do)))
+        from foodops.agent.render import context_from_engine, render_diff
+        print(render_diff(api.diff_plans(args.od, args.do), context_from_engine()))
     elif command == "procedura":
         hits = api.search_procedures(" ".join(args.zapytanie))
         if not hits:

@@ -99,6 +99,19 @@ def get_inventory(
             measurements = [TemperatureReading.model_validate(dict(row)) for row in db.execute(
                 query + " ORDER BY t.zone_id, t.ts, t.source", measurement_params
             )]
+        # Słowniki do raportu 4.2: nazwy odbiorców, produktów i pojazdów zamiast identyfikatorów (T37).
+        from foodops.domain import models as _m
+
+        def table(name: str, key: str, model):
+            return [model.model_validate(dict(row)) for row in db.execute(f'SELECT * FROM "{name}" ORDER BY "{key}"')]
+
+        dictionaries = {
+            "products": table("products", "product_id", _m.Product),
+            "recipients": table("recipients", "recipient_id", _m.Recipient),
+            "vehicles": table("vehicles", "vehicle_id", _m.Vehicle),
+            "routes": table("routes", "route_id", _m.Route),
+            "requests": table("requests", "request_id", _m.Request),
+        }
     reserved = {}
     for reservation in reservations:
         reserved[reservation.lot_id] = reserved.get(reservation.lot_id, 0) + reservation.qty
@@ -112,6 +125,7 @@ def get_inventory(
         measurements=measurements,
         data_as_of=meta["export_ts"],
         plan_now=now(),
+        **dictionaries,
     )
 
 
