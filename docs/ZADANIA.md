@@ -7,7 +7,7 @@ Pełne opisy i kryteria gotowości: `MASTER_PROMPT.md`, sekcja 5.3, oraz każde 
 <!-- TABLICA:START -->
 _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie edytuj jej ręcznie._
 
-⏳ czeka: **20** · ✅ gotowe: **10** · 🔨 w toku: **3** · 🟢 do wzięcia: **4**
+⏳ czeka: **20** · ✅ gotowe: **10** · 🔨 w toku: **4** · 🟢 do wzięcia: **3**
 
 **Biorę zadanie:** `python3 scripts/tablica.py biore T10` · **Oddaję:** `python3 scripts/tablica.py zwolnij T10` · **Gotowe:** scalony PR z `Closes #<nr>` zamyka issue.
 
@@ -34,7 +34,7 @@ _Ta tabela aktualizuje się sama (GitHub Action) przy każdej zmianie issue. Nie
 | T17 | ★ | 🧭 | Wyszukiwanie w procedurach | ✅ gotowe | @bianka-git | — | #95 |
 | T18 | ★ | 🧠 | Zdarzenia i zgłoszenia | 🔨 w toku | @bianka-git | — | #96 |
 | T19 | ★ | 🧭 | Pętla agenta | ✅ gotowe | @NadiaKlimek | — | #97 |
-| T20 | ★ | 🧭 | Strażnik liczb i źródeł | 🟢 do wzięcia | — | — | #98 |
+| T20 | ★ | 🧭 | Strażnik liczb i źródeł | 🔨 w toku | @kamil2143 | — | #98 |
 | T21 | P0 | 🧭 | Ewaluacja agenta | ⏳ czeka | — | T06, T16, T20 | #99 |
 | T22 | P0 | 🧠 | Czarna skrzynka i kopie zapasowe | ⏳ czeka | — | T18 | #100 |
 | T23 | ★ | 🧠 | Raport planu | ⏳ czeka | — | T16 | #101 |
