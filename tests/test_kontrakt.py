@@ -36,11 +36,6 @@ def test_format_ollama():
     assert "$ref" not in str(tools), "schematy mają być płaskie dla małych modeli"
 
 
-def test_niezaimplementowane_podaje_wlasciciela():
-    with pytest.raises(api.NotImplementedYet, match="T16"):
-        api.get_plan()
-
-
 def test_zgloszenie_wymaga_produktu_albo_grupy():
     base = dict(request_id="Z-1", recipient_id="R-1", qty=1, unit="op.", priority=1,
                 due=datetime(2026, 12, 5, 18), created_at=datetime(2026, 12, 5, 14), idempotency_key="k")

@@ -173,7 +173,12 @@ def compute_plan(horizon_h: float = 12) -> PlanVersion:
     Nic nie zapisuje. Ustawia `draft_id` (np. skrót treści planu), po którym agent zapisuje projekt. Plan z naruszeniami ma niepuste `violations`. Właściciel: T15 (walidacja: T16).
     """
     from foodops.engine.allocation import build_plan
-    return build_plan(horizon_h, now())
+    from foodops.engine.validate import validate_plan
+    plan = build_plan(horizon_h, now())
+    with connect(database_path()) as db:
+        db.execute("BEGIN")
+        plan.violations = validate_plan(plan, db, plan.created_at)
+    return plan
 
 
 # ------------------------------------------------------------ zapis i porównanie
@@ -183,17 +188,20 @@ def save_plan(plan: PlanVersion) -> SavePlanResult:
 
     Plan z naruszeniami NIE jest zapisywany: saved=False i lista naruszeń. Właściciel: T16.
     """
-    raise NotImplementedYet("save_plan", "T16")
+    from foodops.engine import versions
+    return versions.save_plan(plan, now())
 
 
 def get_plan(version: Optional[int] = None) -> PlanVersion:
     """Zapisana wersja planu (domyślnie ostatnia). Właściciel: T16."""
-    raise NotImplementedYet("get_plan", "T16")
+    from foodops.engine import versions
+    return versions.get_plan(version)
 
 
 def diff_plans(from_version: int, to_version: int) -> PlanDiff:
     """Lista zmian między wersjami: co, było → jest, powód. Właściciel: T16."""
-    raise NotImplementedYet("diff_plans", "T16")
+    from foodops.engine import versions
+    return versions.diff_plans(from_version, to_version)
 
 
 # ------------------------------------------------------------ czarna skrzynka i kopie (T22)
