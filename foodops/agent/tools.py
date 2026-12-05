@@ -14,6 +14,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ValidationError
 
+from foodops import audit
 from foodops.agent.tools_spec import TOOLS_BY_NAME
 from foodops.domain import models as m
 from foodops.engine import api
@@ -189,10 +190,15 @@ def _plan_summary(plan: m.PlanVersion) -> dict:
 
 
 def execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> ToolOutcome:
-    try:
-        return _execute(name, raw_args, session, prompt)
-    except Exception as e:  # ostatnia siatka: operator dostaje komunikat, pętla działa dalej
-        return ToolOutcome(name, dict(raw_args or {}), False, error=f"Błąd przy obsłudze {name}: {e}")
+    with audit.acting_as(f"agent ({session.operator})"):
+        try:
+            out = _execute(name, raw_args, session, prompt)
+        except Exception as e:  # ostatnia siatka: operator dostaje komunikat, pętla działa dalej
+            out = ToolOutcome(name, dict(raw_args or {}), False, error=f"Błąd przy obsłudze {name}: {e}")
+            audit.record("blad", name, out.args, ok=False, summary=out.error)
+        if out.validation_error:  # takie wywołanie nie dochodzi do silnika, więc zapisujemy je tutaj
+            audit.record("odrzucone", name, out.args, ok=False, summary=out.error)
+        return out
 
 
 def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> ToolOutcome:
