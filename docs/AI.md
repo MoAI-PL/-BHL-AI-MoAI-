@@ -1,0 +1,54 @@
+# AI: model lokalny i pomiary (T03)
+
+## Wybór modelu
+
+Szukamy **małego modelu 4B**, żeby agent działał na zwykłym laptopie bez mocnej karty graficznej. Model nie liczy (liczy silnik), tylko wybiera narzędzie, wypełnia jego argumenty, dopytuje o brakujące dane i pisze 1–2 zdania.
+
+Porównaliśmy dwa warianty Qwen3 4B z biblioteki Ollamy (oba Apache-2.0, Q4_K_M, ok. 2,5 GB):
+
+| Model | Co to jest |
+|---|---|
+| `qwen3:4b` | wariant **z myśleniem**: przed odpowiedzią rozpisuje rozumowanie. **Nie da się go wyłączyć** (`think=False` nic nie zmienia, model i tak pisze „Okay, let's see…” po angielsku) |
+| `qwen3:4b-instruct` | ten sam model 4B **bez myślenia**: od razu wywołuje narzędzie albo odpowiada |
+
+## Wyniki benchmarku
+
+`scripts/bench_models.py`: 12 poleceń po polsku (oba polecenia ze scenariusza 3.4, odczyty, zdarzenia, plan, porównanie wersji, zgłoszenie bez terminu, prośba o dopuszczenie wstrzymanej partii), temperatura 0, kontekst 8192. Model tylko wybiera narzędzie, nic nie jest zapisywane.
+
+Sprzęt: laptop Kamila (AMD Ryzen 7 7840HS, 16 GB RAM, NVIDIA RTX 4060 Laptop 8 GB), Ollama 0.40.19, 5.12.2026. Tryb „CPU” to ten sam laptop z wyłączoną kartą graficzną (`num_gpu=0`), czyli przybliżenie zwykłego laptopa bez GPU.
+
+| Model | Tryb | Trafne narzędzie | Poprawne argumenty | 1. token (mediana) | Odpowiedź (mediana) | Odpowiedź (p90) |
+|---|---|---|---|---|---|---|
+| `qwen3:4b-instruct` | GPU, 3 przebiegi | **36/36 (100%)** | 24/33 (73%) | 0,60 s | **0,91 s** | 1,78 s |
+| `qwen3:4b-instruct` | **CPU**, 1 przebieg | **12/12 (100%)** | 8/11 (73%) | 3,78 s | **5,86 s** | 11,02 s |
+| `qwen3:4b` | GPU, 1 przebieg | 9/12 (75%) | 6/6 (100%) | 0,05 s* | 21,56 s | 50,33 s |
+
+\* `qwen3:4b` zaczyna od razu pisać rozumowanie, więc „pierwszy token” nic nie znaczy: na wywołanie narzędzia czeka się średnio ponad 20 s.
+
+**Wniosek:** `qwen3:4b-instruct` jest ok. **20× szybszy** od `qwen3:4b` i trafia narzędzie zawsze. Nawet bez karty graficznej odpowiada w ok. 6 s. `qwen3:4b` nie wywołał narzędzia w poleceniu 1 ze scenariusza ani przy zgłoszeniu niedostępnego pojazdu i zamkniętej trasy, bo „przemyślał” odpowiedź tekstem zamiast wywołać narzędzie.
+
+## Błędy modelu, które musi łapać kod (dla T19 i T20)
+
+Ten sam błąd powtarza się we wszystkich przebiegach, więc jest przewidywalny i da się go obsłużyć kodem:
+
+| Błąd | Przykład | Co z tym zrobić |
+|---|---|---|
+| **Zmyślony termin** (`due`), gdy operator go nie podał | „DPS prosi o 20 l mleka” → `due: 2026-12-05 15:00` | pętla agenta (T19) odrzuca `due`, którego nie ma w poleceniu operatora, i zgłoszenie wraca z `missing_fields: [due]` (8.7) |
+| **Zbędny filtr** | „pomiary w CH-02” → `product_id: P-MAK-500` | odrzucić `product_id`, którego nazwy nie ma w poleceniu (T19/T20) |
+| **Grupa produktów słownie** | `product_group: "żywność sucha"` zamiast `sucha` | walidacja pydantic zwraca błąd, model poprawia w drugiej próbie (T19); lista grup w prompcie systemowym pomaga |
+| **Liczby jako tekst** | `qty: "80"` | pydantic przyjmuje i zamienia na liczbę |
+
+Każdy taki błąd zatrzymuje walidacja argumentów albo strażnik (T20), zanim cokolwiek trafi do bazy. To dlatego liczy kod, a nie model.
+
+## Jak powtórzyć
+
+```bash
+ollama pull qwen3:4b-instruct
+python scripts/bench_models.py --models qwen3:4b-instruct          # GPU, 3 przebiegi
+python scripts/bench_models.py --models qwen3:4b-instruct --cpu    # bez karty graficznej
+python scripts/bench_models.py --models qwen3:4b --runs 1          # porównanie z wariantem z myśleniem
+```
+
+Pełne wyniki (każde polecenie, argumenty, czasy) zapisują się w `var/bench/` (poza gitem).
+
+**Do zrobienia:** ten sam pomiar na najsłabszym laptopie zespołu (czasy na slajd „działa na zwykłym laptopie”).
