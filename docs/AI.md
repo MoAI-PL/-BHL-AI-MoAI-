@@ -2,6 +2,8 @@
 
 ## Wybór modelu
 
+**Wybrany model: `qwen3:4b-instruct`** (`FOODOPS_MODEL` w `.env.example`). Uzasadnienie: pomiary niżej.
+
 Szukamy **małego modelu 4B**, żeby agent działał na zwykłym laptopie bez mocnej karty graficznej. Model nie liczy (liczy silnik), tylko wybiera narzędzie, wypełnia jego argumenty, dopytuje o brakujące dane i pisze 1–2 zdania.
 
 Porównaliśmy dwa warianty Qwen3 4B z biblioteki Ollamy (oba Apache-2.0, Q4_K_M, ok. 2,5 GB):

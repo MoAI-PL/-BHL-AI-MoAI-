@@ -83,7 +83,7 @@ class OllamaLLM:
     """Ollama z natywnym tool calling. Limit czasu, 1 ponowna próba, kontekst 8192, bez trybu „thinking”."""
 
     def __init__(self, model: str | None = None, host: str | None = None, timeout_s: float | None = None):
-        self.model = model or _env("FOODOPS_MODEL", "qwen3:4b")
+        self.model = model or _env("FOODOPS_MODEL", "qwen3:4b-instruct")
         self.host = host or _env("OLLAMA_HOST", "http://127.0.0.1:11434")
         self.timeout_s = timeout_s or float(_env("FOODOPS_LLM_TIMEOUT_S", "60"))
         self._client = None
