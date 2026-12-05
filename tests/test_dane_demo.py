@@ -258,3 +258,23 @@ def test_kursy_mieszcza_sie_w_horyzoncie(d):
     for r in d["requests"]:
         assert now < r.due <= now + timedelta(hours=12)
         assert r.created_at <= d["meta"]["export_ts"]
+
+
+# ---------------------------------------------------------------- import do bazy (kryterium gotowości T05)
+
+def test_loader_t13_wczytuje_dane_demo(tmp_path, monkeypatch):
+    """To samo co `python scripts/reset_demo.py`, ale do tymczasowej bazy: dane przechodzą walidację loadera."""
+    from foodops.data_import.loader import reset_demo
+    from foodops.engine import api
+
+    db = tmp_path / "foodops.db"
+    reset_demo(DEMO, db)
+    monkeypatch.setenv("FOODOPS_DB", str(db))
+    monkeypatch.setenv("FOODOPS_NOW", _plan_now().isoformat())
+    inv = api.get_inventory(include_measurements=True)
+    assert len(inv.lots) == len(_csv("lots.csv"))
+    assert len(inv.reservations) == len(_csv("reservations.csv"))
+    assert len(inv.measurements) == len(_csv("temperatures.csv"))
+    assert inv.data_as_of == _yaml("meta.yaml")["export_ts"]
+    mleko = next(x for x in inv.lots if x.lot.lot_id == "L-MLE-0415")
+    assert mleko.available_qty == 0

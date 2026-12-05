@@ -25,7 +25,7 @@ W magazynie jest 30 produktów (sucha, chłodzona, mrożona) w 38 partiach, w st
 | Brak paliwa | V1: 34 l, rezerwa 8 l; kursy do szpitala (12 km), DPS (18 km) i sklepu (85 km) to razem 32,2 l > 26 l | sklep (najniższy priorytet) bez kursu: `BRAK_PALIWA` |
 | Towar chłodzony i mrożony | tylko V1 ma chłodnię | chłodzone i mrożone tylko V1 (`BRAK_POJAZDU_CHLODZONEGO` przy braku) |
 | Remis priorytetów | szkoła i bank mają priorytet 3 | rozstrzyga wcześniejszy termin (szkoła 19:30, bank 21:00) |
-| Polecenie 2: szpital +80 porcji suchych | porcje suche: 380 dostępne, zgłoszenia grupowe 320 (szkoła 120 + bank 200) | po +80 brakuje 20 porcji: traci bank (niższy priorytet, późniejszy termin) |
+| Polecenie 2: szpital +80 porcji suchych | porcje suche: 380 dostępne, zgłoszenia grupowe 320 (szkoła 120 + bank 200) | po +80 traci bank (niższy priorytet, późniejszy termin): przy wydawaniu całych opakowań (założenie 6) brakuje mu ok. 26 porcji |
 
 ## Pliki
 
@@ -50,4 +50,4 @@ Puste pole w CSV oznacza brak wartości. Pola `from` w trasach nie zmieniamy (w 
 python -m pytest -q tests/test_dane_demo.py
 ```
 
-Test waliduje każdy plik modelami z kontraktu (błąd podaje plik i wiersz), sprawdza powiązania między plikami i obecność każdego przypadku z tabeli. Wczytanie do bazy: `python scripts/reset_demo.py` (T13).
+Test waliduje każdy plik modelami z kontraktu (błąd podaje plik i wiersz), sprawdza powiązania między plikami i obecność każdego przypadku z tabeli, a na koniec wczytuje całość loaderem z T13 do tymczasowej bazy. Wczytanie do bazy roboczej: `python scripts/reset_demo.py`.

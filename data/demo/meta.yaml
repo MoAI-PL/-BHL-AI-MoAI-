@@ -1,5 +1,5 @@
 # DEMO: fikcyjny „ostatni eksport WMS” magazynu Północ. Dane nie dotyczą żadnej prawdziwej firmy.
+# Źródło: ostatni eksport WMS przed utratą łączności z systemem centralnym.
 export_ts: 2026-12-05T13:45:00
 warehouse: Magazyn „Północ” (DEMO)
 demo: true
-source: ostatni eksport WMS przed utratą łączności z systemem centralnym
