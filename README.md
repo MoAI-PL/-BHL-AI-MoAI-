@@ -155,7 +155,8 @@ wstrzymanych”):
 - **Kursy**: harmonogram pojazdów na 12 h i karty kursów (ładunek, paliwo, co jedzie z którego regału).
 - **Kompletacja**: lista do wydania według stref z odhaczaniem i wydrukiem A4 (miejsca na podpisy, ostrzeżenie o
   wstrzymanych partiach).
-- **Magazyn**: strefy z wykresem temperatury i progiem, wstrzymane partie z procedurą, pojazdy, trasy.
+- **Magazyn**: rejestrator temperatury strefy z granicą normy i pomiarami ręcznymi, tabela stref, wstrzymane partie
+  z procedurą, pojazdy i trasy.
 - **Asystent AI** (panel z prawej): ta sama pętla co w Air, z widocznymi krokami i kartą „Zapisz / Odrzuć” przed
   każdym zapisem. Odpowiedź to karta (plan, cytat z procedury, pytanie o brakujące dane), a pełny raport 4.2 jest
   zwinięty pod spodem. Gdy model nie działa, panel to mówi, a przyciski działają dalej.

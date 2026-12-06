@@ -10,14 +10,10 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="logo" viewBox="0 0 40 40">
-      <path d="M20 17.5 33 24v1.2L20 32 7 25.2V24z" fill="#1E3A2F"/>
-      <path d="M7 24l13 6.5V38L7 31.5z" fill="#335749"/>
-      <path d="M33 24 20 30.5V38l13-6.5z" fill="#24443A"/>
-      <path d="M7 24 20 17.5 33 24 20 30.5z" fill="#4C7D67"/>
-      <path d="M20 24.2c-.2-5.6 2.3-11.6 10.4-14.7.9 7.4-3.3 12.6-10.4 14.7z" fill="#A6D7B2"/>
-      <path d="M20 24.2c-1.6-4.7-4.6-7.6-9.6-8.6-.2 4.9 3.4 8.4 9.6 8.6z" fill="#7FBF94"/>
-      <path d="M20 24.4c1.5-4.6 4.3-8.6 8.4-11.6" stroke="#2C5A44" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <symbol id="logo" viewBox="0 0 24 24">
+      <path d="M3.5 10.5 12 14.5l8.5-4M3.5 10.5v8L12 22.5l8.5-4v-8M12 14.5v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M12 12.6c-.3-4.6 1.7-8.6 7.4-10.6.6 5.3-2.4 9.3-7.4 10.6z" fill="currentColor"/>
+      <path d="M12 12.6c-1.2-3-3.4-4.9-6.8-5.4 0 3.3 2.5 5.4 6.8 5.4z" fill="currentColor" opacity=".55"/>
     </symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></symbol>
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
@@ -31,6 +27,7 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-2.5-6.5z"/></symbol>
     <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.3-2.6M10.7 6a15 15 0 0 1 11.3 3.5"/><circle cx="12" cy="20" r=".6"/></symbol>
@@ -42,26 +39,22 @@
 
 <div class="app">
   <nav class="side" aria-label="Nawigacja">
-    <div class="side-brand">
-      <svg class="logo" viewBox="0 0 40 40"><use href="#logo"/></svg>
-      <div class="wordmark"><span class="wm-name">FoodOps</span><span class="wm-tag">OFFLINE</span></div>
-    </div>
-    <div class="site">
-      <span class="site-label">Magazyn</span>
-      <span class="site-name">Północ <em>DEMO</em></span>
-    </div>
+    <div class="brand"><svg class="logo" viewBox="0 0 24 24"><use href="#logo"/></svg><span class="wm">FoodOps</span></div>
+    <div class="site">Magazyn Północ · dane demo</div>
+    <p class="nav-label">Dyżur</p>
     <ul class="nav" id="nav">
-      <li><a href="#sytuacja" data-view="sytuacja"><svg class="ic"><use href="#i-grid"/></svg><span>Sytuacja</span><b class="badge" id="b-sytuacja"></b></a></li>
-      <li><a href="#kursy" data-view="kursy"><svg class="ic"><use href="#i-route"/></svg><span>Kursy</span><b class="badge" id="b-kursy"></b></a></li>
-      <li><a href="#kompletacja" data-view="kompletacja"><svg class="ic"><use href="#i-list"/></svg><span>Kompletacja</span><b class="badge" id="b-kompletacja"></b></a></li>
-      <li><a href="#magazyn" data-view="magazyn"><svg class="ic"><use href="#i-box"/></svg><span>Magazyn</span><b class="badge" id="b-magazyn"></b></a></li>
+      <li><a href="#sytuacja" data-view="sytuacja"><svg class="ic"><use href="#i-grid"/></svg><span>Sytuacja</span><b class="count" id="b-sytuacja"></b></a></li>
+      <li><a href="#kursy" data-view="kursy"><svg class="ic"><use href="#i-route"/></svg><span>Kursy</span><b class="count" id="b-kursy"></b></a></li>
+      <li><a href="#kompletacja" data-view="kompletacja"><svg class="ic"><use href="#i-list"/></svg><span>Kompletacja</span><b class="count" id="b-kompletacja"></b></a></li>
+      <li><a href="#magazyn" data-view="magazyn"><svg class="ic"><use href="#i-box"/></svg><span>Magazyn</span><b class="count" id="b-magazyn"></b></a></li>
     </ul>
-    <button class="side-agent" id="open-agent" type="button">
-      <svg class="ic"><use href="#i-spark"/></svg><span>Asystent AI</span><i class="mdot" id="model-dot"></i>
-    </button>
+    <p class="nav-label">Pomoc</p>
+    <ul class="nav">
+      <li><button id="open-agent" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Asystent</span><i class="dot" id="model-dot" style="margin-left:auto"></i></button></li>
+    </ul>
     <div class="side-foot">
-      <div class="offline"><svg class="ic"><use href="#i-wifi-off"/></svg><div><b>Tryb offline</b><span>Działa lokalnie, bez internetu</span></div></div>
-      <button class="link-quiet" id="reset" type="button">Wczytaj dane DEMO od nowa</button>
+      <span class="status"><svg class="ic"><use href="#i-wifi-off"/></svg>Działa bez internetu</span>
+      <button class="link-quiet" id="reset" type="button">Wczytaj dane demo od nowa</button>
     </div>
   </nav>
 
@@ -89,8 +82,8 @@
 
 <aside class="drawer" id="agent" aria-label="Asystent AI" hidden>
   <header class="dr-head">
-    <div class="dr-title"><svg class="ic"><use href="#i-spark"/></svg>Asystent AI</div>
-    <span class="chip-model" id="model-line">model lokalny</span>
+    <div class="dr-title">Asystent</div>
+    <span class="chip-model" id="model-line"><i class="dot"></i>model lokalny</span>
     <button class="icon-btn" id="close-agent" type="button" aria-label="Zamknij"><svg class="ic"><use href="#i-x"/></svg></button>
   </header>
   <div class="dr-body" id="chat">
@@ -104,10 +97,10 @@
     </div>
   </div>
   <form class="dr-foot" id="ask">
-    <textarea id="ask-text" rows="1" placeholder="Np. „V2 ma awarię, przelicz plan”" aria-label="Polecenie dla asystenta"></textarea>
+    <textarea id="ask-text" rows="1" placeholder="Np. V2 ma awarię, przelicz plan" aria-label="Polecenie dla asystenta"></textarea>
     <button class="send" type="submit" id="ask-send" aria-label="Wyślij"><svg class="ic"><use href="#i-send"/></svg></button>
   </form>
-  <div class="dr-note">Enter wysyła · liczby zawsze z silnika planu, nie z modelu</div>
+  <div class="dr-note">Enter wysyła. Liczby zawsze pochodzą z silnika planu, nie z modelu</div>
 </aside>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
