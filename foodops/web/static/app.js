@@ -94,9 +94,9 @@ function renderChrome() {
   const old = S.data_age_min >= 60;
   $("#fresh").className = "fresh" + (old ? " old" : "");
   $("#fresh").innerHTML = `Dane z WMS ${tm(S.data_as_of)}, ${S.data_age_min} min temu`;
-  $("#tb-action").innerHTML = unsaved()
+  $("#tb-action").innerHTML = unsaved() && view !== "sytuacja"
     ? `<button class="btn btn-primary" type="button" data-save>${ic("check")}Zatwierdź plan v${nextV()}</button>`
-    : (S.saved_version ? `<span class="status t2"><i class="dot ok"></i>Plan v${S.saved_version} obowiązuje od ${esc(S.saved_at)}</span>` : "");
+    : (unsaved() ? "" : S.saved_version ? `<span class="status t2"><i class="dot ok"></i>Plan v${S.saved_version} obowiązuje od ${esc(S.saved_at)}</span>` : "");
 
   const alarms = S.alarms.filter((a) => a.level === "alarm").length;
   const count = (id, val, cls = "") => { const b = $(id); b.textContent = val || ""; b.className = "count " + cls; };
@@ -106,14 +106,16 @@ function renderChrome() {
   count("#b-magazyn", d.holds.length, d.holds.length ? "red" : "");
 }
 
+const who = (s) => String(s).replace("zgłosił: ", "zgłosił ").replace(" (panel)", "");
+
 function renderIncident() {
   const d = S.draft;
   const red = S.alarms.filter((a) => a.level === "alarm");
   const warn = S.alarms.filter((a) => a.level !== "alarm");
   const band = red.map((a) => {
-    const [since, by] = a.detail.split(" · ");
+    const [since, by] = who(a.detail).split(" · ");
     return `<div class="incident" role="alert">${ic("thermo")}
-      <div><div class="inc-title">${esc(a.title)}</div><div class="inc-meta">${esc(since)}${by ? ` · ${esc(by)}` : ""}</div></div>
+      <div><div class="inc-title">${esc(a.title)}</div><div class="inc-meta">${esc(since)}${by ? `, ${esc(by)}` : ""}</div></div>
       <div class="inc-facts">
         ${a.held ? `<span><b>${a.held}</b>${plural(a.held, "partia wstrzymana", "partie wstrzymane", "partii wstrzymanych")}</span>` : ""}
         ${d.counts.shortages ? `<span><b>${d.counts.shortages}</b>${plural(d.counts.shortages, "potrzeba bez pokrycia", "potrzeby bez pokrycia", "potrzeb bez pokrycia")}</span>` : ""}
@@ -121,7 +123,7 @@ function renderIncident() {
       </div></div>`;
   }).join("");
   const warns = warn.length ? `<div class="warns">${warn.map((a) =>
-    `<span class="status"><i class="dot amber"></i><b>${esc(a.title)}</b>${tm(a.detail)}</span>`).join("")}</div>` : "";
+    `<span class="status"><i class="dot amber"></i><b>${esc(a.title)}</b>${tm(who(a.detail).replace(" · ", ", "))}</span>`).join("")}</div>` : "";
   $("#incident").innerHTML = band + warns;
 }
 
@@ -130,8 +132,7 @@ function renderIncident() {
 function shiftTitle() {
   const d = new Date(S.now);
   const day = d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
-  return `<div class="page-h"><h2>${esc(day[0].toUpperCase() + day.slice(1))} <span>${esc(S.now_hm)}</span></h2>
-    <span class="t">dyżur, magazyn Północ</span></div>`;
+  return `<div class="page-h"><h2>${esc(day[0].toUpperCase() + day.slice(1))} <span>${esc(S.now_hm)}</span></h2></div>`;
 }
 
 function logger(z) {
@@ -141,9 +142,9 @@ function logger(z) {
     <div class="lg-top"><span>${esc(z.id)}</span><span>${esc(z.type)}</span><i class="lg-led ${bad ? "" : "ok"}"></i></div>
     <div class="lcd ${bad ? "" : "ok"}">
       <div class="lcd-row"><span class="lcd-num"><span class="lcd-ghost" aria-hidden="true">${n(last.v).replace(/[0-9]/g, "8")}</span><span class="lcd-v">${n(last.v)}</span></span><span class="lcd-u">°C</span></div>
-      <div class="lcd-meta"><span>${esc(last.t)} ${last.manual ? "ręczny" : "czujnik"}</span><span>max ${n(z.max)}°</span></div>
+      <div class="lcd-meta"><span>${esc(last.t)}, ${last.manual ? "pomiar ręczny" : "czujnik"}</span><span>norma do ${n(z.max)}°</span></div>
     </div>
-    <div class="lg-foot"><span>${bad ? `awaria od ${esc(z.since || last.t)}` : "w normie"}</span><span>${z.held ? `${z.held} wstrzym.` : `${z.lots} partii`}</span></div>
+    <div class="lg-foot"><span>${bad ? `awaria od ${esc(z.since || last.t)}` : "w normie"}</span><span>${z.held ? `${z.held} ${plural(z.held, "partia wstrzymana", "partie wstrzymane", "partii wstrzymanych")}` : `${z.lots} ${plural(z.lots, "partia", "partie", "partii")}`}</span></div>
   </div></div>`;
 }
 
@@ -154,10 +155,10 @@ function renderSytuacja() {
     <div>
       <h2 class="sec-title">Co się stało</h2>
       <div class="actions">
-        <button class="act red" type="button" data-flow="zone_failure">${ic("thermo")}<div><b>Awaria chłodni</b><span>strefa przestała chłodzić</span></div><kbd>1</kbd></button>
-        <button class="act" type="button" data-flow="vehicle_unavailable">${ic("truck")}<div><b>Pojazd niedostępny</b><span>auto nie może jechać</span></div><kbd>2</kbd></button>
-        <button class="act" type="button" data-flow="route_closed">${ic("road")}<div><b>Droga zamknięta</b><span>nie dojedziemy do odbiorcy</span></div><kbd>3</kbd></button>
-        <button class="act" type="button" data-flow="request">${ic("plus")}<div><b>Nowe zgłoszenie</b><span>odbiorca potrzebuje więcej</span></div><kbd>4</kbd></button>
+        <button class="act red" type="button" data-flow="zone_failure">${ic("thermo")}<div><b>Awaria chłodni</b><span>strefa nie chłodzi</span></div><kbd>1</kbd></button>
+        <button class="act" type="button" data-flow="vehicle_unavailable">${ic("truck")}<div><b>Pojazd niedostępny</b><span>auto nie pojedzie</span></div><kbd>2</kbd></button>
+        <button class="act" type="button" data-flow="route_closed">${ic("road")}<div><b>Droga zamknięta</b><span>nie dojedziemy</span></div><kbd>3</kbd></button>
+        <button class="act" type="button" data-flow="request">${ic("plus")}<div><b>Nowe zgłoszenie</b><span>odbiorca chce więcej</span></div><kbd>4</kbd></button>
       </div>
     </div>
     ${decision()}
@@ -173,8 +174,7 @@ function renderSytuacja() {
 }
 
 function change(now, before, worseIfUp) {
-  if (!S.saved || before == null) return `<div class="kpi-c">pierwszy plan</div>`;
-  if (now === before) return `<div class="kpi-c">bez zmian względem v${S.saved_version}</div>`;
+  if (!S.saved || before == null || now === before) return "";
   const diff = now - before, bad = worseIfUp ? diff > 0 : diff < 0;
   return `<div class="kpi-c ${bad ? "bad" : "good"}">${diff > 0 ? "+" : "−"}${Math.abs(diff)} względem v${S.saved_version}</div>`;
 }
@@ -185,7 +185,7 @@ function decision() {
   const kpis = `<div class="kpis">
     <div class="kpi"><div class="kpi-l">Kursy do wyjazdu</div><div class="kpi-v">${d.counts.trips}</div>${change(d.counts.trips, sc.trips, false)}</div>
     <div class="kpi"><div class="kpi-l">Zgłoszenia pokryte w całości</div><div class="kpi-v">${d.counts.covered}<small> z ${d.counts.requests}</small></div>
-      ${change(d.counts.covered, sc.covered, false)}<div class="bar"><i style="width:${pct}%"></i></div></div>
+      ${change(d.counts.covered, sc.covered, false)}</div>
     <div class="kpi"><div class="kpi-l">Potrzeby bez pokrycia</div><div class="kpi-v ${d.counts.shortages ? "red" : ""}">${d.counts.shortages}</div>${change(d.counts.shortages, sc.shortages, true)}</div>
     <div class="kpi"><div class="kpi-l">Partie wstrzymane</div><div class="kpi-v">${d.counts.holds}</div>${change(d.counts.holds, sc.holds, true)}</div>
   </div>`;
@@ -241,7 +241,7 @@ function shortagesCard() {
     <td><span class="who">${esc(nm(s.who))}</span>${prio(s.priority)}<span class="sub">${esc(s.what)}</span></td>
     <td class="r red-t">${esc(s.qty)}</td>
     <td class="r">${tm(s.due)}</td>
-    <td>${esc(s.reason)}<span class="sub">${esc(s.reason_text)}</span></td></tr>`).join("");
+    <td title="${esc(s.reason_text)}">${esc(s.reason)}</td></tr>`).join("");
   const unconf = d.unconfirmed.map((u) => `<tr>
     <td><span class="who">${esc(nm(u.who) || u.subject)}</span></td><td class="r t3">—</td><td class="r t3">—</td>
     <td>${status("amber", "do potwierdzenia")}<span class="sub">${esc(u.subject)} Brakuje: ${esc(u.missing)}</span></td></tr>`).join("");
@@ -261,7 +261,7 @@ function zoneState(z) {
 
 function zonesList() {
   return `<section class="card"><div class="card-h"><h3>Strefy</h3></div><ul class="row-list">
-    ${S.zones.map((z) => `<li><div class="grow"><b>${esc(z.id)}</b><span class="sub">${z.failed ? `awaria od ${esc(z.since)}, ${z.held} wstrzym.` : `${esc(z.type)}, ${z.lots} ${plural(z.lots, "partia", "partie", "partii")}`}</span></div>
+    ${S.zones.map((z) => `<li><div class="grow"><b>${esc(z.id)}</b><span class="sub">${z.failed ? `awaria od ${esc(z.since)}, ${z.held} ${plural(z.held, "partia wstrzymana", "partie wstrzymane", "partii wstrzymanych")}` : `${esc(z.type)}, ${z.lots} ${plural(z.lots, "partia", "partie", "partii")}`}</span></div>
       <span class="num ${z.failed || z.too_warm ? "red-t" : ""}">${z.cooled && z.temp != null ? `${n(z.temp)} °C` : "—"}</span></li>`).join("")}
   </ul></section>`;
 }
@@ -322,11 +322,14 @@ function recorder(z, big, compact = false) {
 function renderKursy() {
   const d = S.draft;
   if (!d.trips.length) return `<section class="card empty">Brak kursów w tym planie</section>`;
-  const t0 = new Date(d.start_iso).getTime(), t1 = new Date(d.end_iso).getTime();
-  const pos = (iso) => Math.max(0, Math.min(100, ((new Date(iso).getTime() - t0) / (t1 - t0)) * 100));
-  const ticks = [];
-  const first = new Date(t0); first.setMinutes(0, 0, 0);
-  for (let t = first.getTime() + 3600e3; t < t1; t += 2 * 3600e3) {
+  // skala tylko na czas kursów (nie całe 12 h), żeby paski były czytelne
+  const H = 3600e3, ms = (iso) => new Date(iso).getTime();
+  const nowT = ms(S.now);
+  const t0 = Math.min(nowT, ...d.trips.map((t) => ms(t.depart_iso))) - 10 * 60e3;
+  const t1 = Math.max(t0 + 4 * H, Math.ceil((Math.max(...d.trips.map((t) => ms(t.return_iso))) + 15 * 60e3) / H) * H);
+  const pos = (iso) => Math.max(0, Math.min(100, ((ms(iso) - t0) / (t1 - t0)) * 100));
+  const ticks = [], nowP0 = ((nowT - t0) / (t1 - t0)) * 100;
+  for (let t = Math.ceil(t0 / H) * H; t <= t1; t += H) {
     ticks.push({ p: ((t - t0) / (t1 - t0)) * 100, l: `${String(new Date(t).getHours()).padStart(2, "0")}:00` });
   }
   const grid = ticks.map((t) => `<i class="tl-grid" style="left:${t.p}%"></i>`).join("");
@@ -334,9 +337,9 @@ function renderKursy() {
   const lanes = S.vehicles.map((v) => {
     const trips = d.trips.filter((t) => t.vehicle === v.id);
     const bars = v.off ? `<div class="tl-off">Niedostępny</div>` : trips.map((t) => {
-      const l = pos(t.depart_iso), w = Math.max(pos(t.return_iso) - l, 6);
+      const l = pos(t.depart_iso), w = Math.max(pos(t.return_iso) - l, 8);
       return `<div class="tl-trip ${t.priority === 1 ? "p1" : ""}" style="left:calc(${l}% + 2px);width:calc(${w}% - 4px)" title="${esc(t.label)}, ${esc(nm(t.recipient))}, ${esc(t.depart)}–${esc(t.return)}">
-        <b>${esc(t.label)} ${esc(nm(t.recipient))}</b><span>${esc(t.depart)}</span></div>`;
+        <b>${esc(nm(t.recipient))}</b><span>${esc(t.label)}, ${esc(t.depart)}–${esc(t.return)}</span></div>`;
     }).join("");
     return `<div class="tl-lane"><div class="tl-veh"><b>${esc(v.id)}</b><span>${v.refrigerated ? "z chłodnią" : "bez chłodzenia"}, ${n(v.capacity_kg)} kg</span></div>
       <div class="tl-track">${grid}${bars}${nowP >= 0 && nowP < 100 ? `<i class="tl-now" style="left:${nowP}%"></i>` : ""}</div></div>`;
@@ -344,28 +347,27 @@ function renderKursy() {
   return `<div class="stack">
     <section class="card"><div class="card-h"><h3>Harmonogram</h3><span class="t3">drogi według lokalnego wykazu</span>
       <span class="right">${unsaved() ? status("amber", `projekt v${nextV()}`) : status("ok", `plan v${S.saved_version}`)}</span></div>
-      <div class="timeline"><div class="tl-scale">${ticks.map((t) => `<span style="left:${t.p}%">${t.l}</span>`).join("")}${nowP >= 0 && nowP < 100 ? `<b class="tl-now-l" style="left:${Math.max(nowP, 2)}%">teraz ${esc(S.now_hm)}</b>` : ""}</div>${lanes}</div>
+      <div class="timeline"><div class="tl-scale">${ticks.filter((t) => Math.abs(t.p - nowP0) > 7 && t.p < 99).map((t) => `<span style="left:${t.p}%">${t.l}</span>`).join("")}${nowP >= 0 && nowP < 100 ? `<b class="tl-now-l" style="left:${nowP}%">teraz ${esc(S.now_hm)}</b>` : ""}</div>${lanes}</div>
     </section>
     <section class="card"><div class="card-h"><h3>Kursy i ładunek</h3><span class="t3">co jedzie, skąd i dla kogo</span></div>
       <div class="trip-list">${d.trips.map(tripRow).join("")}</div></section>
   </div>`;
 }
 
-function meter(label, used, max, unit) {
-  if (!max) return `<div><div class="l">${label}</div><div class="v">${n(used)} ${unit}</div></div>`;
-  const pct = Math.min(100, Math.round((used / max) * 100));
-  return `<div><div class="l">${label}</div><div class="v">${n(used)} <small>z ${n(max)} ${unit}</small></div>
-    <div class="bar ${pct > 85 ? "hi" : ""}"><i style="width:${pct}%"></i></div></div>`;
-}
-
 function tripRow(t) {
+  const fuel = t.fuel_l ? `${n(t.fuel_needed_l)} z ${n(t.fuel_l)} l` : `${n(t.fuel_needed_l)} l`;
   return `<article class="trip">
-    <div class="trip-meta">
+    <header class="trip-h">
       <div class="trip-title"><span class="k">${esc(t.label)}</span><b>${esc(nm(t.recipient))}</b>${prio(t.priority)}</div>
-      <div class="t2">${tm(`${t.depart} → ${t.return}`)} · ${esc(t.vehicle)}${t.refrigerated ? ", z chłodnią" : ""}</div>
-      <div class="trip-m">${meter("Ładunek", t.load_kg, t.capacity_kg, "kg")}${meter("Paliwo na kurs", t.fuel_needed_l, t.fuel_l, "l")}</div>
-    </div>
-    <ul class="trip-lines">${t.lines.map((l) => `<li><span>${esc(l.product)}</span>${tm(`${l.location} · ${l.lot}`)}<span class="q">${esc(l.qty)}</span></li>`).join("")}</ul>
+      <dl class="trip-facts">
+        <div><dt>Wyjazd i powrót</dt><dd>${esc(t.depart)}–${esc(t.return)}</dd></div>
+        <div><dt>Pojazd</dt><dd>${esc(t.vehicle)}${t.refrigerated ? ", z chłodnią" : ""}</dd></div>
+        <div><dt>Ładunek</dt><dd>${n(t.load_kg)} <small>z ${n(t.capacity_kg)} kg</small></dd></div>
+        <div><dt>Paliwo na kurs</dt><dd>${fuel}</dd></div>
+      </dl>
+    </header>
+    <table class="tbl trip-lines"><thead><tr><th>Produkt</th><th>Miejsce</th><th>Partia</th><th class="r">Ilość</th></tr></thead>
+      <tbody>${t.lines.map((l) => `<tr><td>${esc(l.product)}</td><td class="mono">${esc(l.location)}</td><td class="mono">${esc(l.lot)}</td><td class="r q">${esc(l.qty)}</td></tr>`).join("")}</tbody></table>
   </article>`;
 }
 
@@ -402,7 +404,7 @@ function renderKompletacja() {
   }
   return `<section class="card">
     <div class="card-h"><h3>Lista kompletacyjna</h3><span class="t3">${unsaved() ? `projekt v${nextV()}, jeszcze niezatwierdzony` : `plan v${S.saved_version}`}</span>
-      <span class="right"><span class="progress">${done} z ${d.picks.length}<span class="bar"><i style="width:${pct}%"></i></span></span>
+      <span class="right"><span class="progress">odhaczone ${done} z ${d.picks.length}<span class="bar"><i style="width:${pct}%"></i></span></span>
       <button class="btn btn-secondary" type="button" id="print">${ic("print")}Drukuj</button></span></div>
     ${d.picks.length ? `<table class="tbl"><thead><tr><th></th><th>Miejsce</th><th>Produkt</th><th class="r">Ilość</th><th>Partia</th><th>Kurs i odbiorca</th></tr></thead><tbody>${rows}</tbody></table>`
       : `<div class="empty">Nic do wydania w tym planie</div>`}
@@ -448,8 +450,8 @@ function renderMagazyn() {
     <td>${z.temp_ts ? tm(`${z.temp_ts} · ${z.temp_src === "pomiar ręczny" ? "ręczny" : "czujnik"}`) : ""}</td>
     <td class="r">${z.lots}</td><td class="r ${z.held ? "red-t" : "t3"}">${z.held || "—"}</td></tr>`).join("");
   const holds = d.holds.map((h) => `<tr><td>${esc(h.product)}<span class="sub mono">${esc(h.lot)}</span></td>
-    <td class="mono">${esc(h.location)}</td><td class="r">${esc(h.qty)}</td><td>${tm(h.measure)}</td>
-    <td>${status("red", h.reason)}</td><td>${h.source ? `<span class="src">${ic("doc")}${esc(h.source)}</span>` : ""}</td></tr>`).join("");
+    <td class="mono">${esc(h.location)}</td><td class="r">${esc(h.qty)}</td><td class="nowrap">${tm(String(h.measure).replace(/\s*\(.*\)$/, ""))}</td>
+    <td>${status("red", h.reason)}</td><td class="nowrap">${h.source ? `<span class="src" title="${esc(h.source)}">${ic("doc")}${esc(String(h.source).replace(/ v[\d.]+/, ""))}</span>` : ""}</td></tr>`).join("");
   const excl = d.exclusions.map((e) => `<tr><td>${esc(e.product)}<span class="sub mono">${esc(e.lot)}</span></td>
     <td>${status("amber", e.reason || e.code)}</td><td class="goods">${esc(e.reason_text)}</td></tr>`).join("");
   const vehs = S.vehicles.map((v) => {
