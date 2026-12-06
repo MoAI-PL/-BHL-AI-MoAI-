@@ -743,7 +743,7 @@ function add(html, cls) {
 }
 
 function answerCard(a) {
-  const raw = a.text ? `<details class="ans-raw"><summary>Pełny raport agenta (format 4.2)</summary><pre>${esc(a.text)}</pre></details>` : "";
+  const raw = a.text ? `<details class="ans-raw"><summary>Pełna odpowiedź agenta</summary><pre>${esc(a.text)}</pre></details>` : "";
   const savedList = (a.saved || []).length ? `<p class="t2">Zapisano: ${a.saved.map(esc).join(", ")}</p>` : "";
   switch (a.kind) {
     case "error":

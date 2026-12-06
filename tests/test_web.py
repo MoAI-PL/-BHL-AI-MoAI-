@@ -110,3 +110,13 @@ def test_brak_danych_to_czytelny_komunikat(panel):
     code, out = panel("/api/zapis", {"type": "request", "recipient": "R-SZP", "group": "sucha", "qty": "80",
                                      "unit": "porcje", "key": "k3"})
     assert code == 200 and not out["ok"] and "Brakuje" in out["message"]
+
+
+def test_tryb_scisly_panel_nie_pokazuje_zdan_modelu(monkeypatch):
+    from foodops.agent.loop import AgentResult
+    from foodops.web.server import describe
+    result = AgentResult(text="Tekst z kodu.", intro="Zdanie modelu.", stop_reason="end_turn")
+    monkeypatch.setenv("FOODOPS_STRICT", "1")
+    assert describe(result)["intro"] == "" and describe(result)["text"] == "Tekst z kodu."
+    monkeypatch.setenv("FOODOPS_STRICT", "0")
+    assert describe(result)["intro"] == "Zdanie modelu."

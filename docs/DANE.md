@@ -12,6 +12,8 @@ Dokument wymagany przez organizatorów: jakie dane wykorzystuje Offline FoodOps,
 
 Fikcyjny „ostatni eksport WMS” magazynu żywności w dniu awarii łączności (sobota 5.12.2026, eksport 13:45, czas planu 14:32). Format plików: `MASTER_PROMPT.md` 6.6. Pola i typy: kontrakt `foodops/domain/models.py`. Wczytuje je `python scripts/reset_demo.py` do lokalnej bazy SQLite (`var/foodops.db`, poza gitem).
 
+Pokaz na żywo w innym dniu: w `.env` ustaw `FOODOPS_NOW=2026-12-06T10:32:00` i `FOODOPS_DEMO_SHIFT_H=20`, potem `python scripts/reset_demo.py`. Pliki zostają bez zmian, a do bazy trafiają czasy przesunięte o 20 h (daty ważności o 1 dzień), więc plan jest taki sam, tylko o innych godzinach. Testy zawsze liczą na 5.12, 14:32 (`tests/conftest.py`).
+
 | Plik | Zawartość | Rekordów |
 |---|---|---|
 | `meta.yaml` | czas eksportu, nazwa magazynu, znacznik `demo: true` | 1 |

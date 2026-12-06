@@ -186,6 +186,7 @@ class Agent:
 
 def describe(result) -> dict[str, Any]:
     """Odpowiedź agenta dla panelu: rodzaj + dane do czytelnej karty (surowy tekst 4.2 tylko jako zapas)."""
+    from foodops.agent import guard
     from foodops.agent.guard import _clean_procedure_text
     from foodops.agent.tools import TITLES
     rejected = [TITLES.get(o.name, o.name) for o in result.outcomes if o.rejected]
@@ -218,6 +219,9 @@ def describe(result) -> dict[str, Any]:
         kind = "text"
     intro = (result.intro or "").strip()
     if kind == "rejected":  # zdanie z kodu zamiast powtórzonego komunikatu
+        intro = ""
+    elif guard.strict_mode() and kind not in ("refused", "question"):
+        # Tryb ścisły (domyślny): operator nie widzi zdań modelu, tylko tekst złożony przez kod (`text`).
         intro = ""
     return {"kind": kind, "intro": intro, "text": result.text, "stop": stop, "saved": result.saved,
             "rejected": rejected, "procedures": procedures, "plan": counts, "error": result.error}

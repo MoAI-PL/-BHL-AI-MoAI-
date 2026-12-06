@@ -1,6 +1,6 @@
 """Walidacja i import fikcyjnego eksportu WMS."""
 import csv
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import logging
 from math import isfinite
 from pathlib import Path
@@ -10,7 +10,7 @@ from typing import Literal, Optional, get_args
 from pydantic import BaseModel, ConfigDict, NaiveDatetime, ValidationError
 import yaml
 
-from foodops.db.connection import connect
+from foodops.db.connection import connect, setting
 from foodops.domain import models
 
 
@@ -208,6 +208,47 @@ def _backup_around_reset(database: Path, reason: str) -> None:
         logging.getLogger(__name__).warning("nie udało się skopiować bazy (%s): %s", reason, error)
 
 
+def _shift_hours() -> float:
+    """FOODOPS_DEMO_SHIFT_H: o ile godzin przesunąć cały scenariusz demo (pokaz na żywo w innym dniu i godzinie).
+
+    Pliki danych zostają bez zmian (testy i złote przypadki liczą na 5.12, 14:32); przesuwa się tylko to,
+    co trafia do bazy. Puste lub 0 = bez przesunięcia.
+    """
+    raw = (setting("FOODOPS_DEMO_SHIFT_H") or "0").strip().replace(",", ".")
+    try:
+        hours = float(raw or 0)
+    except ValueError as error:
+        raise ImportError(f"FOODOPS_DEMO_SHIFT_H musi być liczbą godzin, np. 20 (jest: {raw})") from error
+    if not isfinite(hours) or abs(hours) > 24 * 366:
+        raise ImportError("FOODOPS_DEMO_SHIFT_H: podaj liczbę godzin z zakresu ±1 rok")
+    return hours
+
+
+def _when(annotation):
+    """datetime / date z adnotacji pola (także Optional[...]); None dla innych typów."""
+    kinds = (annotation, *get_args(annotation))
+    if datetime in kinds:
+        return datetime
+    if date in kinds:
+        return date
+    return None
+
+
+def _shift(model, row: dict, hours: float, days: int) -> dict:
+    """Czasy przesunięte o `hours`, same daty (np. data ważności) o tyle dni, o ile przesunął się dzień scenariusza."""
+    out = dict(row)
+    for name, field in model.model_fields.items():
+        key = field.alias or name
+        value, kind = out.get(key), _when(field.annotation)
+        if value in (None, "") or kind is None:
+            continue
+        if kind is datetime:
+            out[key] = (datetime.fromisoformat(value) + timedelta(hours=hours)).isoformat()
+        else:
+            out[key] = (date.fromisoformat(value) + timedelta(days=days)).isoformat()
+    return out
+
+
 def reset_demo(source: Path, database: Path) -> None:
     meta_path = source / "meta.yaml"
     try:
@@ -218,6 +259,15 @@ def reset_demo(source: Path, database: Path) -> None:
     batches = [(Path(name).stem, list(records(source / (mapping[name].export if mapping else name), model,
                                               mapping[name] if mapping else None)))
                for name, model in SOURCES]
+    hours = _shift_hours()
+    if hours:
+        exported = datetime.fromisoformat(meta["export_ts"])
+        moved = exported + timedelta(hours=hours)
+        days = (moved.date() - exported.date()).days
+        meta = {**meta, "export_ts": moved.isoformat()}
+        models_by_table = {Path(name).stem: model for name, model in SOURCES}
+        batches = [(table, [(loc, _shift(models_by_table[table], row, hours, days)) for loc, row in rows])
+                   for table, rows in batches]
     schema = Path(__file__).resolve().parents[1] / "db" / "schema.sql"
     database.parent.mkdir(parents=True, exist_ok=True)
     _backup_around_reset(database, "przed-reset")
