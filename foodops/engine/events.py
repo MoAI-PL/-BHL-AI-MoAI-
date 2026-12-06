@@ -319,6 +319,20 @@ def record_request(
             params = (group.value,) if unit == Unit.PORCJE else (group.value, unit.value)
             if db.execute(f'SELECT 1 FROM products WHERE "group" = ? AND {column}', params).fetchone() is None:
                 return _rejected(f"w grupie {group.value} nie ma produktów w jednostce {unit.value}")
+        # To samo zgłoszenie innymi słowami (inny klucz) = powtórzenie (PRC-ZG-001 §4.2). Wyjątek: operator
+        # mówi wprost, że to kolejne, osobne zgłoszenie. Zgłoszenia z eksportu WMS nie są porównywane.
+        if not re.search(r"\b(drugie|kolejne|jeszcze\s+jedno|osobne|ponowne)\b", text.lower()):
+            same = db.execute(
+                'SELECT request_id FROM requests WHERE recipient_id = ? AND COALESCE(product_id, "") = ? '
+                'AND COALESCE(product_group, "") = ? AND unit = ? AND qty = ? AND due = ? '
+                'AND idempotency_key NOT LIKE "wms-%" ORDER BY request_id LIMIT 1',
+                (found, product_found or "", group.value if group else "", unit.value, float(qty),
+                 due.isoformat())).fetchone()
+            if same is not None:
+                return RecordResult(
+                    saved=True, record_id=same[0], duplicate=True,
+                    message=f"takie samo zgłoszenie jest już zapisane jako {same[0]}; nic nie zdublowano. "
+                            f"Jeśli to osobne, kolejne zgłoszenie, napisz to wprost (np. „drugie zgłoszenie”)")
         source_note = text
         level = default_priority
         if priority is not None and priority != default_priority:

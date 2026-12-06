@@ -353,7 +353,13 @@ def test_model_bez_narzedzi_dostaje_ponaglenie(engine):
 def test_zmyslony_wynik_bez_narzedzi_oznaczony(engine):
     llm = ScriptedLLM(LLMReply(content="Awaria została zapisana."), LLMReply(content="Awaria została zapisana."))
     res = loop.run("Zgłoś awarię CH-02", llm=llm)
-    assert "nie wywołano żadnego narzędzia" in res.text and engine == []
+    # Pancerny agent: model niczego nie wywołał, ale polecenie jest jednoznaczne, więc zdarzenie zapisuje kod
+    # (wartości ze słów operatora), a operator nie dostaje zmyślonego „zapisano”.
+    assert [n for n, _ in engine] == ["record_event"] and engine[0][1]["target_id"] == "CH-02"
+    assert [o.name for o in res.outcomes] == ["record_event"]
+    res = loop.run("Zgłoś awarię", llm=ScriptedLLM(LLMReply(content="Awaria została zapisana."),
+                                                    LLMReply(content="Awaria została zapisana.")))
+    assert "nie wywołano żadnego narzędzia" in res.text and len(engine) == 1
 
 
 def test_przelicz_plan_bez_compute_plan_liczy_kod(engine):
