@@ -38,7 +38,7 @@ def test_zapisz_i_odrzuc_w_ide(monkeypatch, engine):
     last_end = [u for u in conn.updates if u.session_update == "tool_call_update"][-1]
     assert last_end.status == "failed" and "odrzucił" in last_end.content[0].content.text
     text = conn.updates[-1].content.text
-    assert "Operator odrzucił zapis" in text and "zdarzenie E-001" in text and "PROJEKT" in text
+    assert "Operator odrzucił zapis" in text and "zdarzenie E-001" in text and "Projekt do zatwierdzenia" in text
 
 
 def test_anulowana_prosba_to_odrzucenie(monkeypatch, engine):

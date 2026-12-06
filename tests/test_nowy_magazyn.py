@@ -48,4 +48,4 @@ def test_agent_awaria_strefy_i_plan(magazyn):
     assert res.saved and res.plan.version == 1 and not res.plan.violations
     assert res.plan.holds and all(h.procedure_ref.startswith("PRC-CH-001") for h in res.plan.holds
                                   if h.reason_code.value == "WSTRZYMANA_AWARIA")
-    assert "PLAN v1" in res.text and magazyn["recipient"] in res.text
+    assert "Plan v1" in res.text and magazyn["recipient"].replace(" (DEMO)", "") in res.text

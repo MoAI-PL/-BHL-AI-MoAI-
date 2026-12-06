@@ -110,9 +110,9 @@ def test_polecenie_1_wlasciwe_narzedzia_w_kolejnosci(engine):
     ev = engine[0][1]
     assert ev["by"] == "operator" and ev["idempotency_key"].startswith("rec-")
     assert engine[2][1]["plan"].draft_id == "D1"  # silnik dostał oryginalny projekt, nie przepisany przez model
-    for fragment in ("PLAN v2", "KURSY", "LISTA KOMPLETACYJNA", "WSTRZYMANE DO OCENY (📄 PRC-CH-001 v1.2 §3)",
-                     "ostatni pomiar 9,1°C (13:20)", "NIEZREALIZOWANE", "ZMIANY względem v1", "NIE POTWIERDZONO",
-                     "paliwo 18,4 l", "sprzed 47 min"):
+    for fragment in ("### Plan v2", "W skrócie", "Kursy", "Wstrzymane do oceny", "procedura PRC-CH-001 v1.2 §3",
+                     "ostatni pomiar 9,1 °C o 13:20", "Czego nie dowieziemy", "Co się zmieniło od v1",
+                     "Do Twojej decyzji", "sprzed 47 min"):
         assert fragment in res.text, fragment
 
 
@@ -255,7 +255,7 @@ def test_niezapisany_projekt_zapisywany_automatycznie(engine):
     llm = ScriptedLLM(call("compute_plan", horizon_h=12), LLMReply(content="Plan gotowy."))
     res = loop.run("przygotuj plan", llm=llm)
     assert [n for n, _ in engine] == ["compute_plan", "save_plan"]
-    assert res.saved == ["plan v2"] and "PLAN v2" in res.text
+    assert res.saved == ["plan v2"] and "Plan v2" in res.text
 
 
 @pytest.mark.parametrize("prompt,raw,target,want", [
@@ -361,7 +361,7 @@ def test_przelicz_plan_bez_compute_plan_liczy_kod(engine):
     llm = ScriptedLLM(LLMReply(content="Czy chcesz plan na 12 godzin?"), LLMReply(content="Czy chcesz plan na 12 godzin?"))
     res = loop.run("Czy dowieziemy dziś porcje do szkoły? Przelicz plan.", llm=llm)
     assert [n for n, _ in engine] == ["compute_plan", "save_plan"] and engine[0][1] == {"horizon_h": 12.0}
-    assert res.plan is not None and "PLAN v2" in res.text
+    assert res.plan is not None and "Plan v2" in res.text
 
 
 def test_pokaz_plan_nie_przelicza(engine):

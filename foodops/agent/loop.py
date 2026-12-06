@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from foodops import audit
-from foodops.agent import guard, render
+from foodops.agent import chat_view, guard, render
 from foodops.agent.prompts import SYSTEM_PROMPT
 from foodops.agent.tools import MUTATING, Session, ToolOutcome, execute, missing_question
 from foodops.agent.tools_spec import TOOLS_BY_NAME, ollama_tools
@@ -243,9 +243,10 @@ def run(prompt: str, session: Optional[Session] = None, llm: Optional[LLM] = Non
     if failed and stop == "end_turn":
         parts.append("Nie wykonano: " + "; ".join(o.error for o in failed))
     if plan is not None:
-        parts.append(render.render_plan(plan, diff=diff, ctx=render.context_from_engine()))
+        # Czat (Air, `zapytaj`): wnioski i decyzje najpierw; pełny format 4.2 jest w raporcie i w CLI `plan`.
+        parts.append(chat_view.render_plan_chat(plan, diff=diff, ctx=render.context_from_engine()))
     elif diff is not None:
-        parts.append(render.render_diff(diff, render.context_from_engine()))
+        parts.append(chat_view.render_diff_chat(diff, render.context_from_engine()))
 
     text = "\n\n".join(p for p in parts if p).strip()
     session.history += [{"role": "user", "content": prompt}, {"role": "assistant", "content": (intro or text)[:300]}]
