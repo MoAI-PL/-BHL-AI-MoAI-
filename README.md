@@ -142,17 +142,27 @@ python -m foodops.web
 ```
 
 Przeglądarka otworzy się sama na `http://127.0.0.1:8765/` (zajęty port: następny wolny; `--port 9000`,
-`--bez-przegladarki`). Gdy nie ma bazy, panel sam wczyta dane DEMO.
+`--bez-przegladarki`). Gdy nie ma bazy, panel sam wczyta dane DEMO. Na Windows wystarczy **dwuklik w `panel.cmd`**.
 
-- **Pas alarmu** na górze: co się dzieje (np. „Awaria chłodni CH-02 · 7 partii wstrzymanych”).
-- **„Co się stało?”**: cztery duże przyciski (klawisze 1–4): awaria chłodni, pojazd niedostępny, droga zamknięta, nowe
-  zgłoszenie. Wybór klikiem, podgląd skutków („7 partii z CH-02 zostanie wstrzymanych”, procedura), potem jedno
-  potwierdzenie. Bez modelu: wynik w ułamku sekundy.
-- **„Co się zmieniło”**: kto dostanie mniej, kto więcej i dlaczego; pod spodem pełna lista zmian z silnika.
-- **Kursy, braki, wstrzymania, stan stref i pojazdów**; lista kompletacyjna według regałów z przyciskiem „Drukuj”.
-- **„Zapisz plan vN”** na dole: nowa wersja planu dopiero po kliknięciu (stan magazynu się nie zmienia).
-- **„Zapytaj agenta”**: ta sama pętla co w Air, z widocznymi krokami i kartą „Zapisz / Odrzuć” przed każdym zapisem.
-  Gdy model nie działa, panel to mówi, a przyciski działają dalej.
+Menu po lewej ma cztery widoki, a nad każdym z nich wisi **pas alarmu** (np. „Awaria chłodni CH-02 · 7 partii
+wstrzymanych”):
+
+- **Sytuacja**: cztery duże przyciski „Co się stało?” (klawisze 1–4: awaria chłodni, pojazd niedostępny, droga
+  zamknięta, nowe zgłoszenie). Wybór klikiem, podgląd skutków („7 partii z CH-02 zostanie wstrzymanych”, procedura),
+  potem jedno potwierdzenie. Bez modelu: wynik w ułamku sekundy. Pod spodem karta decyzji „Zatwierdź plan vN” z
+  liczbami i różnicą względem zapisanej wersji, tabela „Wpływ na odbiorców” (kto dostanie mniej i dlaczego) oraz
+  „Czego nie pokryjemy”.
+- **Kursy**: harmonogram pojazdów na 12 h i karty kursów (ładunek, paliwo, co jedzie z którego regału).
+- **Kompletacja**: lista do wydania według stref z odhaczaniem i wydrukiem A4 (miejsca na podpisy, ostrzeżenie o
+  wstrzymanych partiach).
+- **Magazyn**: strefy z wykresem temperatury i progiem, wstrzymane partie z procedurą, pojazdy, trasy.
+- **Asystent AI** (panel z prawej): ta sama pętla co w Air, z widocznymi krokami i kartą „Zapisz / Odrzuć” przed
+  każdym zapisem. Odpowiedź to karta (plan, cytat z procedury, pytanie o brakujące dane), a pełny raport 4.2 jest
+  zwinięty pod spodem. Gdy model nie działa, panel to mówi, a przyciski działają dalej.
+
+**Przed pokazem na innym komputerze:** `python scripts/sprawdz_demo.py`. Skrypt niczego nie zmienia, tylko sprawdza
+Pythona, `.env`, paczki, Ollamę z modelem `qwen3:4b-instruct`, bazę, panel i wpis agenta w Air, a przy każdym braku
+podpowiada polecenie. Hosting nie jest potrzebny: wszystko działa na `127.0.0.1` tego komputera, bez internetu.
 
 ## 4. CLI (terminal, także bez modelu)
 

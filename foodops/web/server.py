@@ -170,17 +170,55 @@ class Agent:
         self.session.approve = job.approve
         try:
             result = run(job.text, self.session, on_event=on_event)
-            job.answer = {"text": result.text, "intro": result.intro, "stop": result.stop_reason,
-                          "saved": result.saved, "has_plan": result.plan is not None, "error": result.error}
+            job.answer = describe(result)
         except Exception as e:  # model wyłączony, przerwane połączenie: operator ma dalej przyciski
             log.exception("agent")
-            job.answer = {"text": "", "intro": "", "stop": "llm_error", "saved": [], "has_plan": False,
+            job.answer = {"kind": "error", "text": "", "intro": "", "stop": "llm_error", "saved": [],
                           "error": str(e)}
         finally:
             self.session.approve = None
             job.done = True
             job.push("end")
             self.busy.release()
+
+
+def describe(result) -> dict[str, Any]:
+    """Odpowiedź agenta dla panelu: rodzaj + dane do czytelnej karty (surowy tekst 4.2 tylko jako zapas)."""
+    from foodops.agent.guard import _clean_procedure_text
+    from foodops.agent.tools import TITLES
+    rejected = [TITLES.get(o.name, o.name) for o in result.outcomes if o.rejected]
+    procedures = []
+    for o in result.outcomes:
+        if o.name == "search_procedures" and o.ok:
+            for h in (o.result or [])[:3]:
+                if isinstance(h, m.ProcedureHit):
+                    procedures.append({"id": h.procedure_id, "version": h.version, "section": h.section,
+                                       "text": _clean_procedure_text(h.text)[1][:700], "line": h.line,
+                                       "file": Path(h.path).name})
+    counts = None
+    if result.plan is not None:
+        counts = {"trips": len(result.plan.trips), "shortages": len(result.plan.shortages),
+                  "holds": len(result.plan.holds), "version": result.plan.version}
+    stop = result.stop_reason
+    if stop in ("llm_error", "bad_args", "max_steps"):
+        kind = "error"
+    elif stop == "refused":
+        kind = "refused"
+    elif stop == "missing_fields":
+        kind = "question"
+    elif rejected:
+        kind = "rejected"
+    elif counts:
+        kind = "plan"
+    elif procedures:
+        kind = "procedure"
+    else:
+        kind = "text"
+    intro = (result.intro or "").strip()
+    if kind == "rejected":  # zdanie z kodu zamiast powtórzonego komunikatu
+        intro = ""
+    return {"kind": kind, "intro": intro, "text": result.text, "stop": stop, "saved": result.saved,
+            "rejected": rejected, "procedures": procedures, "plan": counts, "error": result.error}
 
 
 AGENT = Agent()

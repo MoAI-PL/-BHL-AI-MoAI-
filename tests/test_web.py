@@ -58,7 +58,7 @@ def _events(db):
 def test_tylko_lokalnie_i_bez_zasobow_z_sieci(panel):
     assert panel.httpd.server_address[0] == "127.0.0.1"
     code, html = panel("/")
-    assert code == 200 and "Co się stało?" in html
+    assert code == 200 and "FoodOps" in html and "Sytuacja" in html
     for f in STATIC.iterdir():
         text = f.read_text(encoding="utf-8")
         assert not re.search(r"""(src|href)\s*=\s*["']https?://|url\(\s*["']?https?://|fetch\(\s*["']https?://|@import""", text), f.name

@@ -83,6 +83,9 @@ def state() -> dict[str, Any]:
     off_vehicles = {e["target_id"]: e for e in ev if e["kind"] == "vehicle_unavailable"}
     closed_routes = {e["target_id"]: e for e in ev if e["kind"] == "route_closed"}
     last_reading: dict[str, m.TemperatureReading] = {}
+    series: dict[str, list] = defaultdict(list)
+    for r in sorted(inv.measurements, key=lambda r: r.ts):
+        series[r.zone_id].append({"t": hm(r.ts), "v": r.temp_c, "manual": r.source != m.ReadingSource.CZUJNIK})
     for r in inv.measurements:
         if r.zone_id not in last_reading or r.ts >= last_reading[r.zone_id].ts:
             last_reading[r.zone_id] = r
@@ -109,7 +112,7 @@ def state() -> dict[str, Any]:
             "failed": z["zone_id"] in failed, "since": hm(datetime.fromisoformat(failed[z["zone_id"]]["ts"]))
             if z["zone_id"] in failed else None,
             "lots": lots_in_zone[z["zone_id"]], "held": held_by_zone[z["zone_id"]],
-            "cooled": z["temp_max_c"] is not None,
+            "cooled": z["temp_max_c"] is not None, "series": series.get(z["zone_id"], []),
         })
 
     recipients = {r.recipient_id: r for r in inv.recipients}
@@ -222,6 +225,7 @@ def plan_json(plan: m.PlanVersion, ctx: RenderContext) -> dict[str, Any]:
         trips.append({
             "label": labels[t.trip_id], "vehicle": t.vehicle_id, "refrigerated": bool(v and v.refrigerated),
             "depart": hm(t.depart), "return": hm(t.return_), "recipient": _recipient(ctx, t.recipient_id),
+            "depart_iso": t.depart.isoformat(), "return_iso": t.return_.isoformat(),
             "priority": ctx.recipients[t.recipient_id].priority if t.recipient_id in ctx.recipients else None,
             "load_kg": t.load_kg, "capacity_kg": v.capacity_kg if v else None,
             "fuel_needed_l": t.fuel_needed_l, "fuel_l": v.fuel_l if v else None,
@@ -265,6 +269,7 @@ def plan_json(plan: m.PlanVersion, ctx: RenderContext) -> dict[str, Any]:
     return {
         "version": plan.version, "draft_id": plan.draft_id, "status": plan.status.value,
         "horizon_h": num(plan.horizon_h), "until": hm(end), "created": hm(plan.created_at),
+        "start_iso": plan.created_at.isoformat(), "end_iso": end.isoformat(),
         "data_as_of": hm(plan.data_as_of),
         "data_age_min": int((plan.created_at - plan.data_as_of).total_seconds() // 60),
         "routes_as_of": ctx.routes_valid_as_of.isoformat() if ctx.routes_valid_as_of else None,

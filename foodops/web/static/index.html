@@ -3,112 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offline FoodOps · panel operatora</title>
+<title>Offline FoodOps</title>
 <link rel="stylesheet" href="/static/app.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23335749'/%3E%3Cpath d='M9 22V10h12M9 16h9' stroke='%23F5F1E8' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><path d="M12 9v7"/><path d="M17 6h3M17 10h3"/></symbol>
-  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 10h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M4 3l16 16" class="cross"/></symbol>
-  <symbol id="i-road" viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2"/><path d="M4 12h16" class="bar"/></symbol>
-  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7z"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <defs>
+    <symbol id="logo" viewBox="0 0 40 40">
+      <path d="M20 17.5 33 24v1.2L20 32 7 25.2V24z" fill="#1E3A2F"/>
+      <path d="M7 24l13 6.5V38L7 31.5z" fill="#335749"/>
+      <path d="M33 24 20 30.5V38l13-6.5z" fill="#24443A"/>
+      <path d="M7 24 20 17.5 33 24 20 30.5z" fill="#4C7D67"/>
+      <path d="M20 24.2c-.2-5.6 2.3-11.6 10.4-14.7.9 7.4-3.3 12.6-10.4 14.7z" fill="#A6D7B2"/>
+      <path d="M20 24.2c-1.6-4.7-4.6-7.6-9.6-8.6-.2 4.9 3.4 8.4 9.6 8.6z" fill="#7FBF94"/>
+      <path d="M20 24.4c1.5-4.6 4.3-8.6 8.4-11.6" stroke="#2C5A44" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><path d="M12 9v7"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 10h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3"/><path d="M5 12h14" /><path d="M12 5v2M12 16v2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-2.5-6.5z"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M14.5 10.6A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.3-2.6M10.7 6a15 15 0 0 1 11.3 3.5"/><circle cx="12" cy="20" r=".6"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  </defs>
 </svg>
 
-<header class="top">
-  <div class="brand">
-    <span class="mark" aria-hidden="true"></span>
-    <div>
-      <div class="name">Offline FoodOps</div>
-      <div class="sub">Magazyn Północ · dane DEMO</div>
+<div class="app">
+  <nav class="side" aria-label="Nawigacja">
+    <div class="side-brand">
+      <svg class="logo" viewBox="0 0 40 40"><use href="#logo"/></svg>
+      <div class="wordmark"><span class="wm-name">FoodOps</span><span class="wm-tag">OFFLINE</span></div>
     </div>
-  </div>
-  <dl class="facts" id="facts"></dl>
-  <div class="top-right">
-    <span class="pill pill-ok" title="Panel działa na tym komputerze, bez połączenia z siecią"><i class="dot"></i>Działa bez internetu</span>
-    <button class="btn btn-quiet" id="open-agent" type="button"><svg class="ic"><use href="#i-chat"/></svg>Zapytaj agenta<span class="model-dot" id="model-dot" title=""></span></button>
-  </div>
-</header>
+    <div class="site">
+      <span class="site-label">Magazyn</span>
+      <span class="site-name">Północ <em>DEMO</em></span>
+    </div>
+    <ul class="nav" id="nav">
+      <li><a href="#sytuacja" data-view="sytuacja"><svg class="ic"><use href="#i-grid"/></svg><span>Sytuacja</span><b class="badge" id="b-sytuacja"></b></a></li>
+      <li><a href="#kursy" data-view="kursy"><svg class="ic"><use href="#i-route"/></svg><span>Kursy</span><b class="badge" id="b-kursy"></b></a></li>
+      <li><a href="#kompletacja" data-view="kompletacja"><svg class="ic"><use href="#i-list"/></svg><span>Kompletacja</span><b class="badge" id="b-kompletacja"></b></a></li>
+      <li><a href="#magazyn" data-view="magazyn"><svg class="ic"><use href="#i-box"/></svg><span>Magazyn</span><b class="badge" id="b-magazyn"></b></a></li>
+    </ul>
+    <button class="side-agent" id="open-agent" type="button">
+      <svg class="ic"><use href="#i-spark"/></svg><span>Asystent AI</span><i class="mdot" id="model-dot"></i>
+    </button>
+    <div class="side-foot">
+      <div class="offline"><svg class="ic"><use href="#i-wifi-off"/></svg><div><b>Tryb offline</b><span>Działa lokalnie, bez internetu</span></div></div>
+      <button class="link-quiet" id="reset" type="button">Wczytaj dane DEMO od nowa</button>
+    </div>
+  </nav>
 
-<div id="alarm" class="alarm" role="status" aria-live="polite"></div>
-
-<main class="layout">
-  <div class="col-main">
-    <section class="act" aria-labelledby="act-h">
-      <h2 id="act-h" class="h-sec">Co się stało?</h2>
-      <div class="act-grid">
-        <button class="act-btn act-red" data-flow="zone_failure" type="button">
-          <svg class="ic-lg"><use href="#i-thermo"/></svg>
-          <span class="act-t">Awaria chłodni</span>
-          <span class="act-d">Strefa przestała chłodzić</span>
-          <kbd>1</kbd>
-        </button>
-        <button class="act-btn" data-flow="vehicle_unavailable" type="button">
-          <svg class="ic-lg"><use href="#i-truck"/></svg>
-          <span class="act-t">Pojazd niedostępny</span>
-          <span class="act-d">Awaria, brak kierowcy</span>
-          <kbd>2</kbd>
-        </button>
-        <button class="act-btn" data-flow="route_closed" type="button">
-          <svg class="ic-lg"><use href="#i-road"/></svg>
-          <span class="act-t">Droga zamknięta</span>
-          <span class="act-d">Nie dojedziemy do odbiorcy</span>
-          <kbd>3</kbd>
-        </button>
-        <button class="act-btn act-navy" data-flow="request" type="button">
-          <svg class="ic-lg"><use href="#i-note"/></svg>
-          <span class="act-t">Nowe zgłoszenie</span>
-          <span class="act-d">Ktoś potrzebuje towaru</span>
-          <kbd>4</kbd>
-        </button>
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <h1 id="page-title">Sytuacja</h1>
+        <span class="tb-sub" id="page-sub"></span>
       </div>
-    </section>
-
-    <section class="plan" id="plan" aria-live="polite"><p class="thinking"><span class="spin"></span>Liczę plan z lokalnych danych…</p></section>
-  </div>
-
-  <aside class="col-side" id="side"></aside>
-</main>
-
-<section class="picks" id="picks"></section>
-
-<footer class="foot">
-  <span>Offline FoodOps · liczy kod, model tylko pomaga · każda liczba z silnika planu</span>
-  <button class="link" id="reset" type="button">Wczytaj dane DEMO od nowa</button>
-</footer>
-
-<div class="dock" id="dock" hidden></div>
-
-<dialog id="flow" class="sheet" aria-labelledby="flow-title"></dialog>
-
-<aside class="drawer" id="agent" aria-label="Agent" hidden>
-  <div class="drawer-head">
-    <div>
-      <div class="drawer-t">Zapytaj agenta</div>
-      <div class="drawer-s" id="model-line">Model lokalny</div>
+      <div class="tb-right">
+        <span class="fresh" id="fresh"></span>
+        <span id="tb-action"></span>
+      </div>
+    </header>
+    <div id="incident"></div>
+    <div class="content" id="view" aria-live="polite">
+      <div class="loading"><span class="spin"></span>Liczę plan z lokalnych danych…</div>
     </div>
+  </div>
+</div>
+
+<div class="print-doc" id="print-doc" aria-hidden="true"></div>
+
+<dialog id="flow" class="modal" aria-labelledby="flow-title"></dialog>
+
+<aside class="drawer" id="agent" aria-label="Asystent AI" hidden>
+  <header class="dr-head">
+    <div class="dr-title"><svg class="ic"><use href="#i-spark"/></svg>Asystent AI</div>
+    <span class="chip-model" id="model-line">model lokalny</span>
     <button class="icon-btn" id="close-agent" type="button" aria-label="Zamknij"><svg class="ic"><use href="#i-x"/></svg></button>
-  </div>
-  <div class="drawer-body" id="chat">
-    <p class="chat-hint">Opisz sytuację własnymi słowami. Agent korzysta z tych samych danych co przyciski, a zanim cokolwiek zapisze, zapyta Cię o zgodę.</p>
-    <div class="chips" id="chips">
-      <button type="button" class="chip">Zgłoś awarię chłodni CH-02. Przygotuj plan wydań i dostaw na najbliższe 12 godzin.</button>
-      <button type="button" class="chip">Szpital zgłasza dodatkowe zapotrzebowanie na 80 porcji z grupy żywności suchej. Zapisz zgłoszenie i przelicz plan.</button>
-      <button type="button" class="chip">Pokaż procedurę awarii chłodni</button>
+  </header>
+  <div class="dr-body" id="chat">
+    <div class="dr-intro" id="dr-intro">
+      <p>Opisz sytuację własnymi słowami. Asystent korzysta z tych samych danych co panel i <b>przed każdym zapisem pyta o zgodę</b>.</p>
+      <div class="suggest" id="chips">
+        <button type="button" data-q="Zgłoś awarię chłodni CH-02. Przygotuj plan wydań i dostaw na najbliższe 12 godzin."><span>Awaria CH-02 i plan na 12 h</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+        <button type="button" data-q="Szpital zgłasza dodatkowe zapotrzebowanie na 80 porcji z grupy żywności suchej. Zapisz zgłoszenie i przelicz plan."><span>Szpital: +80 porcji żywności suchej</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+        <button type="button" data-q="Pokaż procedurę awarii chłodni"><span>Procedura awarii chłodni</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+      </div>
     </div>
   </div>
-  <form class="drawer-foot" id="ask">
-    <textarea id="ask-text" rows="2" placeholder="Np. „V2 ma awarię, przelicz plan”" aria-label="Polecenie dla agenta"></textarea>
-    <button class="btn btn-green" type="submit" id="ask-send">Wyślij</button>
+  <form class="dr-foot" id="ask">
+    <textarea id="ask-text" rows="1" placeholder="Np. „V2 ma awarię, przelicz plan”" aria-label="Polecenie dla asystenta"></textarea>
+    <button class="send" type="submit" id="ask-send" aria-label="Wyślij"><svg class="ic"><use href="#i-send"/></svg></button>
   </form>
+  <div class="dr-note">Enter wysyła · liczby zawsze z silnika planu, nie z modelu</div>
 </aside>
 
-<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="/static/app.js"></script>
 </body>
