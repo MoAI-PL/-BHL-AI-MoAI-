@@ -20,9 +20,10 @@ const tm = (s) => `<span class="t">${esc(s)}</span>`;   // znak rozpoznawczy: go
 let S = null;                 // ostatni stan z serwera
 let view = "sytuacja";
 let recZone = null;           // strefa pokazana w rejestratorze (widok Magazyn)
-const picked = new Set();     // odhaczone pozycje kompletacji, zapamiętane w tej przeglądarce dla danej wersji planu
+const picked = new Set();     // pozycje ODZNACZONE z kompletacji (domyślnie wszystkie są zaznaczone), zapamiętane w tej przeglądarce dla danej wersji planu
 let pickedFor = null;
-const pickStore = () => `foodops.odhaczone.${S.draft.draft_id}`;
+const pickStore = () => `foodops.odznaczone.${S.draft.draft_id}`;
+const isOn = (p) => !picked.has(pickKey(p));
 function loadPicked() {
   if (pickedFor === S.draft.draft_id) return;
   pickedFor = S.draft.draft_id;
@@ -110,10 +111,10 @@ function renderChrome() {
   count("#b-sytuacja", S.alarms.length, alarms ? "red" : "");
   $("#b-sytuacja").title = S.alarms.length ? `${S.alarms.length} ${plural(S.alarms.length, "aktywne zdarzenie", "aktywne zdarzenia", "aktywnych zdarzeń")}` : "";
   $("#b-kursy").title = "kursy w planie";
-  $("#b-kompletacja").title = "pozycje do odhaczenia";
+  $("#b-kompletacja").title = "pozycje zaznaczone do wydania";
   $("#b-magazyn").title = "partie wstrzymane";
   count("#b-kursy", d.counts.trips);
-  count("#b-kompletacja", d.picks.length - d.picks.filter((p) => picked.has(pickKey(p))).length);
+  count("#b-kompletacja", d.picks.filter(isOn).length);
   count("#b-magazyn", d.holds.length, d.holds.length ? "red" : "");
 }
 
@@ -417,15 +418,15 @@ function groupPicks() {
 
 function renderKompletacja() {
   const d = S.draft;
-  const done = d.picks.filter((p) => picked.has(pickKey(p))).length;
+  const done = d.picks.filter(isOn).length;
   const pct = d.picks.length ? Math.round((done / d.picks.length) * 100) : 0;
   let rows = "";
   for (const [z, list] of groupPicks()) {
     rows += `<tr class="pick-zone"><td colspan="6">Strefa ${esc(z)}<span>${list.length} ${plural(list.length, "pozycja", "pozycje", "pozycji")}</span></td></tr>`;
     rows += list.map((p) => {
       const k = pickKey(p);
-      return `<tr class="pick ${picked.has(k) ? "done" : ""}" data-row="${esc(k)}">
-        <td style="width:48px"><button class="box" type="button" data-pick="${esc(k)}" aria-pressed="${picked.has(k)}" aria-label="Odhacz ${esc(p.product)}">${ic("check")}</button></td>
+      return `<tr class="pick ${picked.has(k) ? "off" : "done"}" data-row="${esc(k)}">
+        <td style="width:48px"><button class="box" type="button" data-pick="${esc(k)}" aria-pressed="${!picked.has(k)}" aria-label="${picked.has(k) ? "Zaznacz" : "Odznacz"} ${esc(p.product)}">${ic("check")}</button></td>
         <td class="mono">${esc(p.location)}</td><td class="prod">${esc(p.product)}</td>
         <td class="r">${esc(p.qty)}</td><td class="mono">${esc(p.lot)}</td>
         <td>${esc(p.trip)}, ${esc(nm(p.to))}</td></tr>`;
@@ -439,12 +440,12 @@ function renderKompletacja() {
       : d.picks.length ? `<button class="btn btn-primary btn-lg" type="button" data-print>${ic("print")}Drukuj listę</button>` : "");
   return `<div class="stack">${head}<section class="card">
     <div class="card-h"><h3>Lista kompletacyjna</h3><span class="t3">${unsaved() ? `wersja ${nextV()}, niezatwierdzona` : `wersja ${S.saved_version}, zatwierdzona`}</span>
-      <span class="right"><span class="progress">odhaczone ${done} z ${d.picks.length}<span class="bar"><i style="width:${pct}%"></i></span></span>
-      ${done ? `<button class="btn btn-ghost" type="button" data-unpick>Wyczyść</button>` : ""}
+      <span class="right"><span class="progress">zaznaczone ${done} z ${d.picks.length}<span class="bar"><i style="width:${pct}%"></i></span></span>
+      ${picked.size ? `<button class="btn btn-ghost" type="button" data-unpick>Zaznacz wszystkie</button>` : ""}
       ${unsaved() ? `<button class="btn btn-secondary" type="button" data-print>${ic("print")}Drukuj projekt</button>` : ""}</span></div>
     ${d.picks.length ? `<table class="tbl"><thead><tr><th></th><th>Miejsce</th><th>Produkt</th><th class="r">Ilość</th><th>Partia</th><th>Kurs i odbiorca</th></tr></thead><tbody>${rows}</tbody></table>`
       : `<div class="empty">Nic do wydania w tym planie</div>`}
-    ${d.picks.length ? `<div class="foot-note">${ic("check")}Odhaczenia zostają po odświeżeniu strony, w tej przeglądarce i dla tej wersji planu. Na hali używaj wydruku z podpisami</div>` : ""}
+    ${d.picks.length ? `<div class="foot-note">${ic("check")}Na wydruk trafiają tylko zaznaczone pozycje. Kliknij wiersz, aby go odznaczyć. Wybór zostaje po odświeżeniu strony, w tej przeglądarce i dla tej wersji planu</div>` : ""}
     ${d.holds.length ? `<div class="foot-note"><i class="dot red"></i>${d.holds.length} ${plural(d.holds.length, "partia jest wstrzymana", "partie są wstrzymane", "partii jest wstrzymanych")} i nie trafia na listę. Wydanie wyłącznie po decyzji kierownika zmiany</div>` : ""}
   </section></div>`;
 }
@@ -452,7 +453,9 @@ function renderKompletacja() {
 function buildPrint() {
   const d = S.draft;
   let rows = "", no = 0;
-  for (const [z, list] of groupPicks()) {
+  for (const [z, all] of groupPicks()) {
+    const list = all.filter(isOn);
+    if (!list.length) continue;
     rows += `<tr class="z"><td colspan="7">Strefa ${esc(z)}</td></tr>`;
     rows += list.map((p) => `<tr><td><span class="sq"></span></td><td>${++no}</td><td class="m">${esc(p.location)}</td>
       <td>${esc(p.product)}</td><td class="r">${esc(p.qty)}</td><td class="m">${esc(p.lot)}</td><td>${esc(p.trip)}, ${esc(nm(p.to))}</td></tr>`).join("");
@@ -462,7 +465,7 @@ function buildPrint() {
     <div class="pd-head"><svg viewBox="0 0 24 24"><use href="#logo"/></svg>
       <div><div class="brand">FoodOps · Magazyn Północ (dane demo)</div><h1>Lista kompletacyjna</h1></div>
       <div class="meta">stan na ${esc(S.now_hm)} (scenariusz demo)<br>${esc(ver)}<br>${esc(d.created)}–${esc(d.until)}</div></div>
-    <div class="pd-info"><span><b>${d.picks.length}</b> ${plural(d.picks.length, "pozycja", "pozycje", "pozycji")}</span>
+    <div class="pd-info"><span><b>${no}</b> ${plural(no, "pozycja", "pozycje", "pozycji")}${no < d.picks.length ? ` z ${d.picks.length} w planie (pozostałe odznaczone w panelu)` : ""}</span>
       <span>Kursy: ${d.trips.map((t) => `${esc(t.label)} ${esc(t.vehicle)} ${esc(t.depart)}`).join(", ")}</span>
       <span>Dane z WMS ${esc(S.data_as_of)}</span></div>
     ${d.holds.length ? `<div class="pd-alert"><b>Uwaga:</b> ${d.holds.length} ${plural(d.holds.length, "partia wstrzymana", "partie wstrzymane", "partii wstrzymanych")} (${d.holds.map((h) => esc(h.lot)).join(", ")}). Nie wydawać bez decyzji kierownika${d.hold_sources.length ? `, według ${esc(d.hold_sources.join(", "))}` : ""}.</div>` : ""}
