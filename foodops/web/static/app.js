@@ -101,9 +101,9 @@ function renderChrome() {
   count("#b-magazyn", d.holds.length, d.holds.length ? "red" : "");
 }
 
+// dane demo mają stały czas scenariusza (FOODOPS_NOW); nie udajemy dzisiejszej daty
 function dayName() {
-  const t = new Date(S.now).toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
-  return `${t[0].toUpperCase() + t.slice(1)}, ${S.now_hm}`;
+  return `Stan na ${S.now_hm}, scenariusz demo`;
 }
 
 const who = (s) => String(s).replace("zgłosił: ", "zgłosił ").replace(" (panel)", "");
@@ -291,12 +291,12 @@ function recorder(z, big, compact = false) {
   const y = (v) => H - ((v - lo) / (hi - lo)) * H;
   const pY = (v) => (y(v) / H) * 100;
   const bad = z.failed || z.too_warm;
-  const col = bad ? "#E5533D" : "#8CC7A0";
+  const col = bad ? "#C8412C" : "#335749";
   const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(2)}`).join(" ");
   const area = `0,${H} ${line} ${W},${H}`;
   const last = pts[pts.length - 1];
   const dots = pts.map((p, i) => p.manual
-    ? `<i style="position:absolute;left:calc(40px + (100% - 40px) * ${i / (pts.length - 1)});top:${pY(p.v)}%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid ${col};background:#19191B"></i>` : "").join("");
+    ? `<i style="position:absolute;left:calc(40px + (100% - 40px) * ${i / (pts.length - 1)});top:${pY(p.v)}%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid ${col};background:#F7F4EC"></i>` : "").join("");
   const xi = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
   return `<div class="rec">
     ${compact ? "" : `<div class="rec-head"><span class="rec-v ${bad ? "red" : ""}">${n(last.v)} °C</span>
@@ -305,8 +305,8 @@ function recorder(z, big, compact = false) {
     <div class="rec-plot ${big ? "big" : ""}" ${compact ? 'style="height:120px"' : ""}>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Temperatura ${esc(z.id)} od ${esc(pts[0].t)} do ${esc(last.t)}">
         <defs><linearGradient id="fill-${esc(z.id)}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".16"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-        ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(237,237,237,.06)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("")}
-        ${z.max != null ? `<line x1="0" x2="${W}" y1="${y(z.max)}" y2="${y(z.max)}" stroke="#E5533D" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ""}
+        ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(13,36,77,.08)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("")}
+        ${z.max != null ? `<line x1="0" x2="${W}" y1="${y(z.max)}" y2="${y(z.max)}" stroke="#C8412C" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ""}
         <polygon points="${area}" fill="url(#fill-${esc(z.id)})"/>
         <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       </svg>
@@ -428,7 +428,6 @@ function renderKompletacja() {
 
 function buildPrint() {
   const d = S.draft;
-  const date = new Date(S.now).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
   let rows = "", no = 0;
   for (const [z, list] of groupPicks()) {
     rows += `<tr class="z"><td colspan="7">Strefa ${esc(z)}</td></tr>`;
@@ -439,7 +438,7 @@ function buildPrint() {
   $("#print-doc").innerHTML = `
     <div class="pd-head"><svg viewBox="0 0 24 24"><use href="#logo"/></svg>
       <div><div class="brand">FoodOps · Magazyn Północ (dane demo)</div><h1>Lista kompletacyjna</h1></div>
-      <div class="meta">${esc(date)}, ${esc(S.now_hm)}<br>${esc(ver)}<br>${esc(d.created)}–${esc(d.until)}</div></div>
+      <div class="meta">stan na ${esc(S.now_hm)} (scenariusz demo)<br>${esc(ver)}<br>${esc(d.created)}–${esc(d.until)}</div></div>
     <div class="pd-info"><span><b>${d.picks.length}</b> ${plural(d.picks.length, "pozycja", "pozycje", "pozycji")}</span>
       <span>Kursy: ${d.trips.map((t) => `${esc(t.label)} ${esc(t.vehicle)} ${esc(t.depart)}`).join(", ")}</span>
       <span>Dane z WMS ${esc(S.data_as_of)}</span></div>
