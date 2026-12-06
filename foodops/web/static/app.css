@@ -271,8 +271,8 @@ details.engine li { padding: 8px 0; border-top: 1px solid var(--line); }
 .box .ic { width: 12px; height: 12px; stroke-width: 2.5; opacity: 0; }
 tr.done .box { background: var(--accent); border-color: var(--accent); }
 tr.done .box .ic { opacity: 1; }
-tr.done td:not(:first-child) { color: var(--text-3); }
-tr.done td.prod { text-decoration: line-through; }
+tr.off td:not(:first-child) { color: var(--text-3); }
+tr.off td.prod { text-decoration: line-through; }
 .progress { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-2); }
 .progress .bar { width: 120px; margin: 0; }
 
