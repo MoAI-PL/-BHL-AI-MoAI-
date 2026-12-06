@@ -106,7 +106,13 @@ def panel_ok():
             html = r.read().decode("utf-8")
         assert "FoodOps" in html
         c = st["draft"]["counts"]
-        wynik("OK", f"panel liczy plan (kursy: {c['trips']}, braki: {c['shortages']}, wstrzymania: {c['holds']})")
+        if c["trips"]:
+            wynik("OK", f"panel liczy plan (kursy: {c['trips']}, braki: {c['shortages']}, wstrzymania: {c['holds']})")
+        else:
+            # Najczęściej czas planu nie pasuje do danych: FOODOPS_NOW zmieniony bez FOODOPS_DEMO_SHIFT_H (albo odwrotnie).
+            wynik("BRAK", f"plan bez kursów (czas planu {st.get('now_hm', '?')}, dane z WMS {st.get('data_as_of', '?')})",
+                  "w .env: FOODOPS_NOW=2026-12-05T14:32:00 + FOODOPS_DEMO_SHIFT_H=0 albo FOODOPS_NOW=2026-12-06T10:32:00 + "
+                  "FOODOPS_DEMO_SHIFT_H=20, potem python scripts/reset_demo.py")
     except Exception as e:
         wynik("BRAK", f"panel nie działa: {e}", "uruchom python -m foodops.web i przeczytaj błąd w oknie")
     finally:
