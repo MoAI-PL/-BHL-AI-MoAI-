@@ -508,3 +508,36 @@ input[type=time].inp { width: 128px; }
   .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-head { flex-direction: column; align-items: flex-start; gap: 20px; }
 }
+
+/* pole asystenta na górze: polecenie jak przez radio, zawsze pod ręką */
+.cmd { flex: 1; max-width: 480px; margin: 0 auto 0 24px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 12px;
+  background: var(--card); border: 1px solid var(--line-2); border-radius: 8px; transition: border-color .15s var(--ease); }
+.cmd:focus-within { border-color: var(--accent); }
+.cmd .ic { color: var(--text-3); }
+.cmd input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--text); font: inherit; }
+.cmd input:focus { outline: none; }
+.cmd input::placeholder { color: var(--text-3); }
+.cmd:focus-within kbd { visibility: hidden; }
+.tb-right { margin-left: 0; }
+
+/* pas awarii: jedna linia, ostrzeżenia w środku */
+.inc-also { font-size: 13px; opacity: .85; white-space: normal; text-align: right; max-width: 360px; }
+.btn-on-red .ic { width: 14px; height: 14px; }
+
+/* kursy zwijane */
+.trip > summary { list-style: none; cursor: pointer; }
+.trip > summary::-webkit-details-marker { display: none; }
+.trip > summary:hover .trip-title b { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); }
+.chev { color: var(--text-3); transition: transform .15s var(--ease); }
+.trip[open] .chev { transform: rotate(90deg); }
+.trip:not([open]) { padding-bottom: 16px; }
+
+/* kompletacja: klik w cały wiersz */
+tr.pick { cursor: pointer; }
+.box { width: 22px; height: 22px; border-radius: 6px; }
+.box .ic { width: 14px; height: 14px; }
+
+@media (max-width: 1360px) {
+  .tb-sub { display: none; }
+  .cmd { margin-left: 16px; }
+}

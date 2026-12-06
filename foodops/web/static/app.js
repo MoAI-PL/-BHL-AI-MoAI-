@@ -109,21 +109,23 @@ function dayName() {
 const who = (s) => String(s).replace("zgłosił: ", "zgłosił ").replace(" (panel)", "");
 
 function renderIncident() {
-  const d = S.draft;
   const red = S.alarms.filter((a) => a.level === "alarm");
   const warn = S.alarms.filter((a) => a.level !== "alarm");
-  const band = red.map((a) => {
-    const [since, by] = who(a.detail).split(" · ");
-    return `<div class="incident" role="alert">${ic("thermo")}
-      <div><div class="inc-title">${esc(a.title)}</div><div class="inc-meta">${esc(since)}${by ? `, ${esc(by)}` : ""}</div></div>
-      <div class="inc-facts">
-        ${a.held ? `<span><b>${a.held}</b>${plural(a.held, "partia wstrzymana", "partie wstrzymane", "partii wstrzymanych")}</span>` : ""}
-        ${view !== "magazyn" ? `<a class="btn btn-on-red" href="#magazyn">Co z wstrzymanymi</a>` : ""}
-      </div></div>`;
-  }).join("");
-  const warns = warn.length ? `<div class="warns">${warn.map((a) =>
-    `<span class="status"><i class="dot amber"></i><b>${esc(a.title)}</b>${tm(who(a.detail).replace(" · ", ", "))}</span>`).join("")}</div>` : "";
-  $("#incident").innerHTML = band + warns;
+  const also = warn.map((a) => `${esc(a.title)}, ${esc(who(a.detail).split(" · ")[0])}`).join("; ");
+  if (red.length) {
+    $("#incident").innerHTML = red.map((a, i) => {
+      const [since, by] = who(a.detail).split(" · ");
+      return `<div class="incident" role="alert">${ic("thermo")}
+        <div><div class="inc-title">${esc(a.title)}</div><div class="inc-meta">${esc(since)}${by ? `, ${esc(by)}` : ""}</div></div>
+        <div class="inc-facts">
+          ${i === 0 && also ? `<span class="inc-also">Także: ${also}</span>` : ""}
+          ${view !== "magazyn" && a.held ? `<a class="btn btn-on-red" href="#magazyn">${a.held} ${plural(a.held, "partia wstrzymana", "partie wstrzymane", "partii wstrzymanych")} ${ic("arrow")}</a>` : ""}
+        </div></div>`;
+    }).join("");
+  } else {
+    $("#incident").innerHTML = warn.length ? `<div class="warns">${warn.map((a) =>
+      `<span class="status"><i class="dot amber"></i><b>${esc(a.title)}</b>${tm(who(a.detail).replace(" · ", ", "))}</span>`).join("")}</div>` : "";
+  }
 }
 
 // nagłówek widoku: jedno zdanie o tym, co tu jest najważniejsze, i najwyżej jeden przycisk
@@ -354,26 +356,27 @@ function renderKursy() {
       <span class="right">${unsaved() ? status("amber", `projekt v${nextV()}`) : status("ok", `plan v${S.saved_version}`)}</span></div>
       <div class="timeline"><div class="tl-scale">${ticks.filter((t) => Math.abs(t.p - nowP0) > 7 && t.p < 99).map((t) => `<span style="left:${t.p}%">${t.l}</span>`).join("")}${nowP >= 0 && nowP < 100 ? `<b class="tl-now-l" style="left:${nowP}%">teraz ${esc(S.now_hm)}</b>` : ""}</div>${lanes}</div>
     </section>
-    <section class="card"><div class="card-h"><h3>Kursy i ładunek</h3><span class="t3">co jedzie, skąd i dla kogo</span></div>
-      <div class="trip-list">${d.trips.map(tripRow).join("")}</div></section>
+    <section class="card"><div class="card-h"><h3>Kursy i ładunek</h3><span class="t3">kliknij kurs, żeby zobaczyć, co wiezie</span></div>
+      <div class="trip-list">${d.trips.map((t, i) => tripRow(t, i)).join("")}</div></section>
   </div>`;
 }
 
-function tripRow(t) {
+function tripRow(t, i) {
   const fuel = t.fuel_l ? `${n(t.fuel_needed_l)} z ${n(t.fuel_l)} l` : `${n(t.fuel_needed_l)} l`;
-  return `<article class="trip">
-    <header class="trip-h">
+  return `<details class="trip" ${i === 0 ? "open" : ""}>
+    <summary class="trip-h">${ic("arrow", "ic chev")}
       <div class="trip-title"><span class="k">${esc(t.label)}</span><b>${esc(nm(t.recipient))}</b>${prio(t.priority)}</div>
       <dl class="trip-facts">
         <div><dt>Wyjazd i powrót</dt><dd>${esc(t.depart)}–${esc(t.return)}</dd></div>
         <div><dt>Pojazd</dt><dd>${esc(t.vehicle)}${t.refrigerated ? ", z chłodnią" : ""}</dd></div>
         <div><dt>Ładunek</dt><dd>${n(t.load_kg)} <small>z ${n(t.capacity_kg)} kg</small></dd></div>
         <div><dt>Paliwo na kurs</dt><dd>${fuel}</dd></div>
+        <div><dt>Pozycje</dt><dd>${t.lines.length}</dd></div>
       </dl>
-    </header>
+    </summary>
     <table class="tbl trip-lines"><thead><tr><th>Produkt</th><th>Miejsce</th><th>Partia</th><th class="r">Ilość</th></tr></thead>
       <tbody>${t.lines.map((l) => `<tr><td>${esc(l.product)}</td><td class="mono">${esc(l.location)}</td><td class="mono">${esc(l.lot)}</td><td class="r q">${esc(l.qty)}</td></tr>`).join("")}</tbody></table>
-  </article>`;
+  </details>`;
 }
 
 // ------------------------------------------------------------ widok: Kompletacja
@@ -400,8 +403,8 @@ function renderKompletacja() {
     rows += `<tr class="pick-zone"><td colspan="6">Strefa ${esc(z)}<span>${list.length} ${plural(list.length, "pozycja", "pozycje", "pozycji")}</span></td></tr>`;
     rows += list.map((p) => {
       const k = pickKey(p);
-      return `<tr class="${picked.has(k) ? "done" : ""}">
-        <td style="width:48px"><button class="box" type="button" data-pick="${esc(k)}" aria-label="Odhacz ${esc(p.product)}">${ic("check")}</button></td>
+      return `<tr class="pick ${picked.has(k) ? "done" : ""}" data-row="${esc(k)}">
+        <td style="width:48px"><button class="box" type="button" data-pick="${esc(k)}" aria-pressed="${picked.has(k)}" aria-label="Odhacz ${esc(p.product)}">${ic("check")}</button></td>
         <td class="mono">${esc(p.location)}</td><td class="prod">${esc(p.product)}</td>
         <td class="r">${esc(p.qty)}</td><td class="mono">${esc(p.lot)}</td>
         <td>${esc(p.trip)}, ${esc(nm(p.to))}</td></tr>`;
@@ -503,11 +506,9 @@ function renderMagazyn() {
 function bindView() {
   $$("[data-flow]").forEach((b) => (b.onclick = () => openFlow(b.dataset.flow)));
   $$("[data-save]").forEach((b) => (b.onclick = savePlan));
-  $$("[data-pick]").forEach((b) => (b.onclick = () => {
-    const k = b.dataset.pick;
-    picked.has(k) ? picked.delete(k) : picked.add(k);
-    render();
-  }));
+  const toggle = (k) => { picked.has(k) ? picked.delete(k) : picked.add(k); render(); };
+  $$("[data-row]").forEach((r) => (r.onclick = () => toggle(r.dataset.row)));
+  $$("[data-pick]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); toggle(b.dataset.pick); }));
   $$("[data-zone]").forEach((b) => (b.onclick = () => { recZone = b.dataset.zone; render(); }));
   $$("[data-print]").forEach((b) => (b.onclick = () => { buildPrint(); window.print(); }));
 }
@@ -834,6 +835,12 @@ async function ask(text) {
 // ------------------------------------------------------------ zdarzenia globalne
 
 $("#open-agent").onclick = openAgent;
+$("#cmd").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("#cmd-text").value.trim();
+  openAgent();
+  if (t) { $("#cmd-text").value = ""; ask(t); }
+};
 $("#close-agent").onclick = () => ($("#agent").hidden = true);
 $("#ask").onsubmit = (e) => { e.preventDefault(); ask($("#ask-text").value); };
 $("#ask-text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(e.target.value); } };
@@ -849,10 +856,11 @@ $("#reset").onclick = async () => {
 window.addEventListener("hashchange", route);
 window.addEventListener("beforeprint", () => { if (S) buildPrint(); });
 document.addEventListener("keydown", (e) => {
-  if (dlg.open || e.target.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (dlg.open || e.target.closest?.("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
   const flows = { 1: "zone_failure", 2: "vehicle_unavailable", 3: "route_closed", 4: "request" };
   if (flows[e.key]) openFlow(flows[e.key]);
   if (e.key === "Escape") $("#agent").hidden = true;
+  if (e.key === "/") { e.preventDefault(); $("#cmd-text").focus(); }
 });
 
 route();
