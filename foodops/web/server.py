@@ -23,6 +23,8 @@ from foodops.domain import models as m
 from foodops.engine import api
 from foodops.web import view
 
+mimetypes.add_type("font/woff2", ".woff2")  # Windows nie zna tego typu, a czcionki panelu są w woff2
+
 STATIC = Path(__file__).resolve().parent / "static"
 OPERATOR = "operator (panel)"
 log = logging.getLogger("foodops.web")
