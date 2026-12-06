@@ -43,6 +43,16 @@ FIELD_PL = {
     "ts": "czas zdarzenia",
 }
 
+FIELD_ACC = {
+    "recipient_id": "odbiorcę", "product_id": "produkt", "product_group": "produkt albo grupę produktów",
+    "qty": "ilość (liczbę większą od zera)", "unit": "jednostkę (szt., op., kg, l albo porcje)",
+    "due": "termin dostawy (dzień i godzinę, np. „dziś 18:00”)", "priority": "priorytet",
+    "kind": "rodzaj zdarzenia", "target_id": "czego dotyczy (strefę, pojazd albo trasę)", "by": "kto zgłasza",
+    "ts": "czas zdarzenia", "priority_reason": "kto podnosi priorytet i dlaczego (np. „decyzja kierownika zmiany "
+    "Jana Kowalskiego, bo …”)",
+}
+FIELD_PL["priority_reason"] = "uzasadnienie podniesienia priorytetu (kto i dlaczego)"
+
 MAX_RESULT_CHARS = 6000  # ok. 2 tys. tokenów; kontekst modelu to 8192
 
 MUTATING = {"record_event", "record_request", "save_plan"}
@@ -61,7 +71,7 @@ _ENUM_HINTS = {
 }
 
 
-_TIME_RE = re.compile(r"\b(jutr|dzis|dzisiaj|rano|wieczor|poludni|godz|pojutrze|w nocy|za \d|teraz|natychmiast|"
+_TIME_RE = re.compile(r"\b(jutr|dzis|wczoraj|dzisiaj|rano|wieczor|poludni|godz|pojutrze|w nocy|za \d|teraz|natychmiast|"
                       r"termin|do konca dnia|grudni|stycz)")
 
 
@@ -88,12 +98,24 @@ def _check_due(args: dict, prompt: str) -> dict:
         return args  # walidacja zgłosi błędny format
     # Małe modele mylą datę (np. rok 2023). Dzień liczymy z czasu planu, godzinę bierzemy od modelu.
     now = _plan_now()
-    shift = 2 if "pojutrze" in text else 1 if "jutr" in text else 0 if ("dzis" in text or dt.date() < now.date()) else None
+    from foodops.agent import guard  # import lokalny: guard importuje ten moduł
+    clause = guard._clause_for(prompt, args.get("qty"))
+    if clause and guard._DATE_HINT.search(guard.norm(clause)):
+        text = guard.norm(clause)  # „…na 18:00, a jutro o 9:00 DPS…”: dzień z fragmentu tego zgłoszenia
+    elif clause and any(guard._DATE_HINT.search(guard.norm(c)) and guard.quantities_in(c)
+                        for c in guard._CLAUSE_SPLIT.split(guard.clean_prompt(prompt))
+                        if c and c.strip() and guard.norm(c) != guard.norm(clause)):
+        text = "dzis"  # słowo dnia należy do innego zgłoszenia w tym poleceniu
+    shift = (2 if "pojutrze" in text else 1 if "jutr" in text else -1 if "wczoraj" in text
+             else 0 if ("dzis" in text or dt.date() < now.date()) else None)
     if shift is not None:
         dt = datetime.combine(now.date() + timedelta(days=shift), dt.time())
         args["due"] = dt.isoformat()
     mentioned = _TIME_RE.search(text) or re.search(rf"(?<!\d)0?{dt.hour}(?!\d)", text) \
         or re.search(rf"(?<!\d)0?{dt.day}(?!\d)", text)
+    if not mentioned:
+        from foodops.agent import guard  # słownie: „na osiemnastą” (import lokalny: guard importuje ten moduł)
+        mentioned = (dt.hour, dt.minute) in guard.times_in(prompt)
     if not mentioned:
         args.pop("due")
     return args
@@ -130,6 +152,7 @@ class Session:
     # Narzędzie, które w poprzedniej turze czekało na brakujące dane (np. termin), i polecenie z tamtej tury.
     # Tylko dla niego strażnik bierze wartości z wcześniejszego polecenia (dopowiedzenie „dziś do 18:00”).
     pending: Optional[tuple[str, str]] = None
+    context: str = ""  # polecenie z poprzedniej tury + bieżące (dopowiedzenie), ustawia pętla
 
 
 @dataclass
@@ -144,6 +167,7 @@ class ToolOutcome:
     validation_error: bool = False
     rejected: bool = False          # T12: operator odrzucił zapis, nic nie zmieniono
     locations: list[dict] = field(default_factory=list)  # {"path", "line"} dla IDE
+    unchanged: bool = False         # save_plan: plan identyczny z ostatnią wersją, nowej wersji nie ma
 
     @property
     def title(self) -> str:
@@ -216,9 +240,20 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
     # Nieznane pola (model dopisuje np. product_group do get_inventory) pomijamy zamiast odrzucać całe wywołanie.
     args = _normalize({k: v for k, v in dict(raw_args or {}).items() if k in spec.args.model_fields})
     if name == "record_request" and "due" in args:
-        args = _check_due(args, prompt)
-    if name == "record_request" and "priorytet" not in prompt.lower():
+        args = _check_due(args, session.context or prompt)
+    if name == "record_request" and "priorytet" not in (session.context or prompt).lower():
         args.pop("priority", None)  # ZALOZENIA 7: priorytet zmienia tylko wyraźne polecenie; domyślnie priorytet odbiorcy
+    if name == "record_request" and args.get("priority") not in (None, "") and args.get("recipient_id"):
+        said = (session.context or prompt).lower().translate(_PL)
+        base = _default_priority(str(args["recipient_id"]))
+        try:
+            higher = base is not None and int(args["priority"]) < base
+        except (TypeError, ValueError):
+            higher = False
+        if higher and not (re.search(r"\b(bo|poniewaz|gdyz|z\s+powodu|ze\s+wzgledu|aby|zeby)\b", said)
+                           and re.search(r"kierownik|decyzj|polecil|polecenie|zarzadzil|zgod", said)):
+            return ToolOutcome(name, args, True, missing_fields=["priority_reason"],
+                               model_text='{"saved":false,"missing_fields":["priority_reason"]}')
     if "idempotency_key" in spec.args.model_fields:
         args["idempotency_key"] = idempotency_key(name, args, prompt)
     if name == "diff_plans" and session.last_plan is not None and session.last_plan.version:
@@ -243,6 +278,14 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
         if draft.version is not None:
             return ToolOutcome(name, args, True, result=None,
                                model_text=f'{{"saved":true,"version":{draft.version},"uwaga":"ten projekt jest już zapisany"}}')
+        same = _same_as_latest(draft)
+        if same is not None:
+            draft.version = same
+            session.last_plan = draft
+            out = ToolOutcome(name, args, True, result=m.SavePlanResult(saved=False, version=same),
+                              model_text=f'{{"saved":false,"version":{same},"uwaga":"plan bez zmian, nie zapisano nowej wersji"}}')
+            out.unchanged = True
+            return out
         call = {"plan": draft}
 
     if name in MUTATING and session.approve is not None and _needs_approval(name, call):
@@ -316,6 +359,33 @@ def _execute(name: str, raw_args: dict, session: Session, prompt: str = "") -> T
     return out
 
 
+def _default_priority(recipient_id: str) -> Optional[int]:
+    try:
+        from foodops.db.connection import connect, database_path
+        with connect(database_path()) as db:
+            row = db.execute("SELECT priority FROM recipients WHERE recipient_id = ? COLLATE NOCASE",
+                             (recipient_id,)).fetchone()
+        return int(row[0]) if row else None
+    except Exception:
+        return None
+
+
+def _same_as_latest(draft: m.PlanVersion) -> Optional[int]:
+    """Numer ostatniej zapisanej wersji, jeśli projekt niczym się od niej nie różni (wtedy nie dublujemy wersji)."""
+    try:
+        from foodops.engine import versions
+        latest = api.get_plan()
+        if latest is None or latest.version is None:
+            return None
+        if latest.data_as_of != draft.data_as_of or latest.horizon_h != draft.horizon_h:
+            return None
+        if versions.compare(latest, draft.model_copy(update={"version": latest.version + 1})).changes:
+            return None
+        return latest.version
+    except Exception:
+        return None
+
+
 def _needs_approval(name: str, call: dict) -> bool:
     """Nie pytamy o zgodę, gdy silnik i tak niczego nie zapisze (brak wymaganych pól => pytanie o dane, 8.7)."""
     if name == "record_request":
@@ -351,5 +421,9 @@ def change_preview(name: str, call: dict) -> str:
 
 def missing_question(fields: list[str]) -> str:
     names = [FIELD_PL.get(f, f) for f in fields]
-    return "Brakuje danych: " + ", ".join(names) + ". Podaj " + (names[0] if len(names) == 1 else "te informacje") + \
-        ", a zapiszę i przeliczę plan."
+    if fields == ["priority_reason"]:
+        return ("Podniesienie priorytetu wymaga decyzji kierownika zmiany (PRC-ZG-001 §5.3). Podaj "
+                + FIELD_ACC["priority_reason"] + ", a zapiszę zgłoszenie.")
+    ask = FIELD_ACC.get(fields[0], names[0]) if len(fields) == 1 else ", ".join(FIELD_ACC.get(f, FIELD_PL.get(f, f))
+                                                                                 for f in fields)
+    return "Brakuje danych: " + ", ".join(names) + ". Podaj " + ask + ", a zapiszę i przeliczę plan."

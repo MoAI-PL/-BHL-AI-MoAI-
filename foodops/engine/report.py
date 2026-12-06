@@ -59,7 +59,14 @@ def write_report(db, plan: m.PlanVersion, diff: m.PlanDiff | None) -> None:
                     markdown.append(f"  - {reading.zone_id} · {reading.ts:%Y-%m-%d %H:%M} · "
                                     f"{reading.temp_c:g} °C · {reading.source.value}")
 
-    directory = ROOT / Path(setting("FOODOPS_REPORT_DIR", "reports") or "reports")
+    configured = setting("FOODOPS_REPORT_DIR", "")
+    if configured:
+        directory = ROOT / Path(configured)
+    else:
+        from foodops.db.connection import database_path
+        db_path = database_path().resolve()
+        default_db = (ROOT / "var" / "foodops.db").resolve()
+        directory = ROOT / "reports" if db_path == default_db else db_path.parent / "reports"
     directory.mkdir(parents=True, exist_ok=True)
     name = f"plan_v{plan.version}"
     destinations = {

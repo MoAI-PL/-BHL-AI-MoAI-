@@ -201,7 +201,7 @@ def test_agent_scenariusz_3_4_z_atrapa_modelu(fresh_demo):
         call("record_event", kind="zone_failure", target_id="CH-02"), call("compute_plan", horizon_h=12), draft_from,
         LLMReply(content="Gotowe.")))
     assert r1.saved and r1.plan.version == 1 and r1.plan.holds
-    assert "PLAN v1" in r1.text and "WSTRZYMANE" in r1.text and "PRC-CH-001" in r1.text
+    assert "Plan v1" in r1.text and "Wstrzymane do oceny" in r1.text and "PRC-CH-001" in r1.text
 
     p2 = ("Szpital zgłasza dodatkowe zapotrzebowanie na 80 porcji z grupy żywności suchej. Zapisz zgłoszenie, "
           "przelicz plan i pokaż, które wcześniejsze przydziały się zmieniły oraz dlaczego.")
@@ -215,3 +215,22 @@ def test_agent_scenariusz_3_4_z_atrapa_modelu(fresh_demo):
         call("compute_plan", horizon_h=12), draft_from, LLMReply(content="Przeliczone.")))
     assert any(x.startswith("zgłoszenie") for x in r3.saved) and r3.plan.version == 2
     assert r3.diff is not None and r3.diff.changes and "v1" in r3.text
+
+
+def test_plan_w_czacie_czytelny_dla_pracownika(fresh_demo):
+    """Czat (Air): najpierw skrót i decyzje, kursy w tabeli, bez kodów przyczyn i numerów partii;
+    pełny format 4.2 zostaje w raporcie."""
+    from foodops.agent import chat_view, render
+    api.record_event(kind="zone_failure", target_id="CH-02", by="operator", idempotency_key="czat-ch02")
+    plan = api.compute_plan(12)
+    saved = api.save_plan(plan)
+    plan = plan.model_copy(update={"version": saved.version})
+    text = chat_view.render_plan_chat(plan, ctx=render.context_from_engine())
+    order = [text.index(x) for x in ("W skrócie", "Do Twojej decyzji", "Czego nie dowieziemy", "Kursy", "Wstrzymane do oceny")]
+    assert order == sorted(order)
+    assert "| Kurs | Pojazd |" in text and "Szpital Miejski" in text and "PRC-CH-001" in text
+    assert "[BRAK_" not in text and "L-JOG-" not in text and "LISTA KOMPLETACYJNA" not in text
+    assert "Szkoła Podstawowa nr 3" in text.split("Do Twojej decyzji")[1].split("Czego nie")[0]
+    assert "plan_v1.md" in text
+    md = (fresh_demo / "reports" / "plan_v1.md").read_text(encoding="utf-8")
+    assert "LISTA KOMPLETACYJNA" in md and "BRAK_TRASY" in md
