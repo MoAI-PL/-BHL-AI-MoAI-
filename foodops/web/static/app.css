@@ -7,7 +7,7 @@
    Znak rozpoznawczy: kody miejsc i partii w kroju mono, jak na etykiecie regału. Reszta tekstu zwykłym krojem.
    Odstępy na siatce 4 px. Zero zasobów z sieci: czcionki systemowe.
    Przegląd wyglądu metodą unslop (Damir Sokolovsky, @heydamir, CC BY 4.0). */
-/* Czcionki w repo (IBM Plex, licencja OFL, fonts/OFL.txt): działają bez internetu i bez instalowania. Trzeci krój to systemowy DIN do dużych liczb. */
+/* Czcionki w repo (IBM Plex, licencja OFL, fonts/OFL.txt): działają bez internetu i bez instalowania. Trzeci krój, Barlow Condensed (OFL, fonts/OFL-barlow.txt), na nagłówki i duże liczby jak na tablicach w magazynie. */
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/static/fonts/plex-sans-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/static/fonts/plex-sans-latin-ext-400.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("/static/fonts/plex-sans-latin-500.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -16,6 +16,11 @@
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("/static/fonts/plex-sans-latin-ext-600.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/static/fonts/plex-mono-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/static/fonts/plex-mono-latin-ext-400.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("/static/fonts/barlow-cond-latin-500.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("/static/fonts/barlow-cond-latin-ext-500.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("/static/fonts/barlow-cond-latin-600.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("/static/fonts/barlow-cond-latin-ext-600.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 :root {
   color-scheme: dark;
@@ -39,7 +44,8 @@
   --amber-dot: #E3A33B;
   --ok: #4CC38A;
   --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --fig: "DIN Alternate", "Bahnschrift", "D-DIN", var(--font);
+  --fig: "Barlow Condensed", "DIN Alternate", "Bahnschrift", var(--font);
+  --head: "Barlow Condensed", var(--font);
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --hi: inset 0 1px 0 rgba(255, 255, 255, .04);
@@ -567,3 +573,21 @@ tr.pick { cursor: pointer; }
 .card-h h3 { font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -0.01em; padding-bottom: 12px; }
 .card-h h3::after { width: 40px; height: 3px; border-radius: 2px; }
 .hero h2, .page-head h2 { font-weight: 500; letter-spacing: -0.02em; }
+
+/* nagłówki krojem Barlow Condensed: wąskie i wysokie jak oznaczenia w magazynie */
+.tb-left h1 { font: 600 26px/32px var(--head); letter-spacing: 0; }
+.hero h2, .page-head h2 { font: 600 56px/60px var(--head); letter-spacing: -0.005em; }
+.card-h h3 { font: 600 28px/32px var(--head); letter-spacing: 0; padding-bottom: 12px; }
+.inc-title { font: 600 22px/26px var(--head); }
+.wm { font: 600 22px/24px var(--head); }
+.m-head h2 { font: 600 28px/32px var(--head); }
+.dr-title { font: 600 20px/24px var(--head); }
+.fig b { font-weight: 600; font-size: 64px; line-height: 64px; }
+.fig b small { font-weight: 500; font-size: 24px; }
+.rec-v { font-weight: 600; font-size: 48px; line-height: 52px; }
+.num { font: 600 20px/24px var(--fig); }
+.count { font-weight: 600; font-size: 17px; }
+@media (max-width: 1360px) {
+  .hero h2, .page-head h2 { font-size: 48px; line-height: 52px; }
+  .fig b { font-size: 52px; line-height: 56px; }
+}
