@@ -541,3 +541,6 @@ tr.pick { cursor: pointer; }
   .tb-sub { display: none; }
   .cmd { margin-left: 16px; }
 }
+
+/* cień cyfr wyświetlacza to ozdoba: nie da się go zaznaczyć ani skopiować */
+.lcd-ghost { user-select: none; -webkit-user-select: none; pointer-events: none; }
