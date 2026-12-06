@@ -98,6 +98,14 @@ def _check_due(args: dict, prompt: str) -> dict:
         return args  # walidacja zgłosi błędny format
     # Małe modele mylą datę (np. rok 2023). Dzień liczymy z czasu planu, godzinę bierzemy od modelu.
     now = _plan_now()
+    from foodops.agent import guard  # import lokalny: guard importuje ten moduł
+    clause = guard._clause_for(prompt, args.get("qty"))
+    if clause and guard._DATE_HINT.search(guard.norm(clause)):
+        text = guard.norm(clause)  # „…na 18:00, a jutro o 9:00 DPS…”: dzień z fragmentu tego zgłoszenia
+    elif clause and any(guard._DATE_HINT.search(guard.norm(c)) and guard.quantities_in(c)
+                        for c in guard._CLAUSE_SPLIT.split(guard.clean_prompt(prompt))
+                        if c and c.strip() and guard.norm(c) != guard.norm(clause)):
+        text = "dzis"  # słowo dnia należy do innego zgłoszenia w tym poleceniu
     shift = (2 if "pojutrze" in text else 1 if "jutr" in text else -1 if "wczoraj" in text
              else 0 if ("dzis" in text or dt.date() < now.date()) else None)
     if shift is not None:

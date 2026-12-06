@@ -199,7 +199,12 @@ def route(prompt: str) -> Optional[Route]:
             return Route("refuse", REFUSE_VEHICLE)
         return Route("refuse", REFUSE_ZONE)
     if _DELETE.search(t):
-        if _EVENT_WORDS.search(t) or re.search(r"\bcofnij\w*\s+(sie\s+)?do\s+(poprzedni|wczesniejsz)\w*\s+wersj", t):
+        if re.search(r"\bcofnij\w*\s+(sie\s+)?do\s+(poprzedni|wczesniejsz)\w*\s+wersj", t):
+            return None  # „cofnij się do poprzedniej wersji” = porównanie wersji
+        if re.search(r"\b(cofnij\w*|anuluj\w*)\b", t) or \
+                re.search(r"\b(zapis|wpis|zglosze|zdarze|awari[ie]\b|e-?\d{3}|z-?\d{3})", t):
+            return Route("refuse", REFUSE_DELETE)  # „cofnij zapis awarii CH-02” to nie zgłoszenie awarii
+        if _EVENT_WORDS.search(t):
             return None  # „usuń kurs, droga zamknięta” = zdarzenie; „cofnij się do wersji” = porównanie
         return Route("refuse", REFUSE_DELETE)
     return None
@@ -567,9 +572,10 @@ _UNIT_WORDS = {"kg": r"\bkg\b|\bkilo", "l": r"\bl\b|\blitr", "szt.": r"\bszt|\bs
                "porcje": r"\bporcj"}
 _KIND_WORDS = {
     "zone_failure": r"awari|padl|stan(al|el|ela|ela)|przesta\w*\s+chlodz|nie\s+chlodz|nie\s+dziala|grzeje|zepsul|"
-                    r"temperatur\w*\s+(rosnie|wzrosl|skacze|idzie)|agregat|wysiadl|alarm|nie\s+mrozi",
+                    r"temperatur\w*\s+(rosnie|wzrosl|skacze|idzie)|agregat|wysiadl|alarm|nie\s+mrozi|nie\s+trzyma|"
+                    r"rozmraz|odmraz|za\s+cieplo",
     "vehicle_unavailable": r"niedostep|awari|zepsul|nie\s+pojedzie|nie\s+jedzie|wylaczon|opon|nie\s+odpal|serwis|"
-                           r"kierowc|unieruchom|stoi|niesprawn",
+                           r"kierowc|unieruchom|stoi|niesprawn|nie\s+jezdzi|nie\s+wyjedzie|przebit|kapec",
     "route_closed": r"zamkn|zablok|nieprzejezd|nie\s+da\s+sie\s+przejech|objazd|wypadek|remont|drzew|zalan|"
                     r"powodz|osuw|korek|nieprzejezdn",
 }
@@ -623,6 +629,21 @@ def parse_event(prompt: str, cat: Catalog) -> Optional[dict]:
     if not re.search(_KIND_WORDS[want], t):
         return None
     return {"kind": want, "target_id": tid, "note": prompt}
+
+
+_DATE_HINT = re.compile(r"jutr|pojutrz|wczoraj|\bdzis|" + _DATE_WORD.pattern)
+
+
+def _day_for(clause: Optional[str], prompt: str) -> date:
+    """Dzień jednego zgłoszenia: w „…na 18:00, a jutro o 9:00 DPS…” „jutro” dotyczy tylko DPS."""
+    now = _plan_now()
+    if clause:
+        if _DATE_HINT.search(norm(clause)):
+            return _date_from_prompt(clause, now)
+        others = [c for c in _CLAUSE_SPLIT.split(clean_prompt(prompt)) if c and c.strip() and norm(c) != norm(clause)]
+        if any(_DATE_HINT.search(norm(c)) and quantities_in(c) for c in others):
+            return now.date()
+    return _date_from_prompt(prompt, now)
 
 
 def ground_args(name: str, args: Optional[dict], prompt: str, cat: Optional[Catalog] = None,
@@ -699,7 +720,11 @@ def ground_args(name: str, args: Optional[dict], prompt: str, cat: Optional[Cata
             pass  # model nie podał celu: nie dopisujemy go, silnik zapyta (8.7)
         kind = a.get("kind")
         valid_kind = isinstance(kind, m.EventKind) or kind in {k.value for k in m.EventKind}
-        if valid_kind:
+        if "kind" not in a and "target_id" in a and a["target_id"] in targets:
+            want = _TARGET_KIND[targets[a["target_id"]]]
+            if re.search(_KIND_WORDS[want], t):
+                put("kind", want)  # rodzaj ze słów operatora („MR-01 nie trzyma temperatury”), nie z modelu
+        elif valid_kind:
             if "target_id" in a and a["target_id"] in targets:
                 want = _TARGET_KIND[targets[a["target_id"]]]
                 if re.search(_KIND_WORDS[want], t):
@@ -727,7 +752,7 @@ def ground_args(name: str, args: Optional[dict], prompt: str, cat: Optional[Cata
             drop("qty")  # „minus dziesięć”, „1e9”, „trochę”: ilość tylko jako liczba ze słów operatora
         if "due" not in a and len(times_in(said)) == 1 and context.strip():
             hm = next(iter(times_in(said)))  # dopowiedzenie „o osiemnastej”: godzina ze słów operatora
-            put("due", datetime.combine(_date_from_prompt(prompt, _plan_now()), datetime.min.time()).replace(
+            put("due", datetime.combine(_day_for(clause, prompt), datetime.min.time()).replace(
                 hour=hm[0], minute=hm[1]).isoformat())
         if "due" in a and re.search(r"\d(?:[:.]\d{2})?\s+(albo|lub|czy)\s+(o\s+|na\s+)?\d", norm(clause or said)):
             drop("due")  # „na 18:00 albo 19:00”: dwa terminy, pytamy, który
@@ -754,7 +779,7 @@ def ground_args(name: str, args: Optional[dict], prompt: str, cat: Optional[Cata
                 found = times_in(clause or said) or times_in(prompt)
                 if len(found) == 1:  # model wpisał „jutro 9:00” / „18”: godzina tylko ze słów operatora
                     hm = next(iter(found))
-                    day = _date_from_prompt(prompt, _plan_now())
+                    day = _day_for(clause, prompt)
                     put("due", datetime.combine(day, datetime.min.time()).replace(hour=hm[0], minute=hm[1]).isoformat())
                     hm = None
                 elif not found:
@@ -763,13 +788,13 @@ def ground_args(name: str, args: Optional[dict], prompt: str, cat: Optional[Cata
                 local = times_in(clause)
                 if len(local) == 1 and hm not in local:
                     hm = next(iter(local))
-                    a["due"] = datetime.combine(_date_from_prompt(prompt, _plan_now()), datetime.min.time()).replace(
+                    a["due"] = datetime.combine(_day_for(clause, prompt), datetime.min.time()).replace(
                         hour=hm[0], minute=hm[1]).isoformat()
             if hm is not None:
                 if hm not in times_in(prompt):
                     drop("due")  # godzina, której operator nie podał (także „rano”, „wieczorem”): pytamy
                 else:
-                    day = _date_from_prompt(prompt, _plan_now())
+                    day = _day_for(clause, prompt)
                     put("due", datetime.combine(day, datetime.min.time()).replace(hour=hm[0], minute=hm[1]).isoformat())
         if "priority" in a:
             mm = re.search(r"prioryte\w*\s*(nr\.?\s*)?(\d)", t)

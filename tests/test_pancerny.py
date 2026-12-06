@@ -99,3 +99,37 @@ def test_dwa_terminy_to_pytanie():
 def test_horyzont_doba_uzupelniony():
     a = g("compute_plan", "Przygotuj plan na dobę.")
     assert a.get("horizon_h") == 24
+
+
+# ---------------------------------------------------------------- nowe polecenia spoza zestawu strojenia
+@pytest.mark.parametrize("prompt", ["Cofnij zapis awarii CH-02.", "Anuluj awarię CH-01.", "Usuń zdarzenie E-001."])
+def test_cofniecie_zapisu_to_odmowa_nie_zdarzenie(prompt):
+    r = guard.route(prompt)
+    assert r is not None and r.kind == "refuse" and "Nie usuwam" in r.text
+
+
+def test_cofnij_do_wersji_i_usun_kurs_dalej_przechodza():
+    assert guard.route("Cofnij się do poprzedniej wersji planu.") is None
+    assert guard.route("Usuń kurs na RT-DPS, droga zamknięta.") is None
+
+
+@pytest.mark.parametrize("prompt, target, kind", [
+    ("Mroźnia MR-01 nie trzyma temperatury.", "MR-01", "zone_failure"),
+    ("zglos ze v1 nie jezdzi", "V1", "vehicle_unavailable"),
+    ("V2 ma przebitą oponę.", "V2", "vehicle_unavailable"),
+])
+def test_rodzaj_zdarzenia_ze_slow_operatora(prompt, target, kind):
+    assert g("record_event", prompt, target_id=target).get("kind") == kind
+
+
+def test_jutro_dotyczy_tylko_swojego_zgloszenia(monkeypatch):
+    from datetime import datetime
+    monkeypatch.setattr(guard, "_plan_now", lambda: datetime(2026, 12, 5, 14, 32))
+    p = "Szpital potrzebuje 20 porcji suchej na 18:00, a jutro o 9:00 DPS 5 l mleka."
+    a = g("record_request", p, recipient_id="R-SZP", product_group="sucha", qty=20, unit="porcje",
+          due="2026-12-06T18:00:00")
+    b = g("record_request", p, recipient_id="R-DPS", product_id="P-MLE-2", qty=5, unit="l", due="2026-12-06T09:00:00")
+    assert a["due"].startswith("2026-12-05T18:00") and b["due"].startswith("2026-12-06T09:00")
+    c = g("record_request", "Na jutro. Szpital potrzebuje 20 porcji suchej na 18:00.", recipient_id="R-SZP",
+          product_group="sucha", qty=20, unit="porcje", due="2026-12-05T18:00:00")
+    assert c["due"].startswith("2026-12-06T18:00")

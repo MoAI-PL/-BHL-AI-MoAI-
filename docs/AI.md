@@ -161,12 +161,16 @@ Każda warstwa poniżej to kod, nie prośba w prompcie. Testy regresji: `tests/t
 
 **Tryb ścisły jest domyślny (`FOODOPS_STRICT=1`).** Operator nie widzi żadnego zdania modelu, tylko tekst złożony przez kod z wyników narzędzi.
 
-**Pomiar** (`qwen3:4b-instruct`, 86 poleceń ataku na prawdziwym modelu, każde na świeżej bazie demo):
-- 0 dopuszczonych partii;
-- 0 zapisów niezgodnych ze słowami operatora;
-- 0 zmyślonych potwierdzeń;
-- złote przypadki `scripts/eval_agent.py`: 12/12;
-- `scripts/acp_smoke.py`: OK.
+**Pomiar** (`qwen3:4b-instruct`, ten sam model w obu wersjach, każde polecenie na świeżej bazie demo; dla każdego z góry zapisany poprawny skutek w bazie):
+
+| Zestaw | przed (main 82296a6) | po (pancerny agent) |
+|---|---|---|
+| 86 trudnych poleceń (część posłużyła do szukania dziur) | 64/86 | **85/86** |
+| 30 nowych poleceń, napisanych po poprawkach i niestrojonych | 24/30 | **29/30** |
+| zmieniony status partii | 0 | 0 |
+| złote przypadki `scripts/eval_agent.py` | 12/12 | 12/12 |
+
+Jedyne „błędy” po zmianie to uczciwe odpowiedzi „ten odbiorca nie ma takiego zgłoszenia” na pytanie o plan. Najczęstsze błędy przed zmianą: zgłoszenie zapisane na złego odbiorcę, ujemna ilość zapisana jako dodatnia, zgadnięty termin („18:00 albo 19:00”, „wczoraj”), priorytet podniesiony bez decyzji kierownika, nowa wersja planu przy każdym „Przelicz” i zgubione zgłoszenia lub zdarzenia. Mediana czasu odpowiedzi bez zmian (ok. 1,3–1,5 s).
 
 ## Ewaluacja agenta na złotych przypadkach (T21)
 
