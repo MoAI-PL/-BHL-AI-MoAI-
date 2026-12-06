@@ -150,10 +150,10 @@ function logger(z) {
 function flowLine() {
   const open = unsaved(), blocked = S.draft.violations.length > 0;
   const steps = [
-    ["Zgłoszone", S.alarms.length || S.saved_version ? "done" : "next"],
-    ["Skutki policzone", "done"],
-    [open ? `Zatwierdź v${nextV()}` : blocked ? "Plan zablokowany" : `Zatwierdzony v${S.saved_version}`, open ? "now" : blocked ? "bad" : "done"],
-    ["Wydaj towar", open || blocked ? "next" : "now"],
+    ["Zdarzenie zgłoszone", S.alarms.length || S.saved_version ? "done" : "next"],
+    ["Skutki przeliczone", "done"],
+    [open ? `Zatwierdź plan v${nextV()}` : blocked ? "Plan zablokowany" : `Plan v${S.saved_version} zatwierdzony`, open ? "now" : blocked ? "bad" : "done"],
+    ["Wydanie towaru", open || blocked ? "next" : "now"],
   ];
   return `<ol class="flow-line" aria-label="Kolejność na dyżurze">${steps.map(([t, st], i) =>
     `<li class="${st}"><i>${st === "done" ? ic("check") : i + 1}</i>${esc(t)}</li>`).join("")}</ol>`;
@@ -176,12 +176,12 @@ function hero() {
         c.new_holds && `${c.new_holds} ${plural(c.new_holds, "nowa partia wstrzymana", "nowe partie wstrzymane", "nowych partii wstrzymanych")}`]
         .filter(Boolean).join(", ") || "Zmieniły się dane z magazynu";
     title = `Plan v${nextV()} czeka na zatwierdzenie`;
-    lead = `${why}. Sprawdź niżej, kto na tym traci. Zatwierdzenie nie zmienia stanu magazynu`;
+    lead = `${why}. Przed zatwierdzeniem sprawdź braki w dostawach poniżej. Zatwierdzenie nie zmienia stanów magazynowych`;
     btns = `<button class="btn btn-primary btn-lg" type="button" data-save>${ic("check")}Zatwierdź plan v${nextV()}</button>
       <a class="btn btn-ghost btn-lg" href="#kursy">Zobacz kursy</a>`;
   } else {
     title = `Plan v${S.saved_version} obowiązuje`;
-    lead = `Zatwierdzony o ${S.saved_at}. Gdy coś się zmieni, zgłoś to, a plan przeliczy się sam`;
+    lead = `Zatwierdzony o ${S.saved_at}. Każde nowe zdarzenie przelicza plan automatycznie`;
     btns = `<a class="btn btn-primary btn-lg" href="#kompletacja">${ic("list")}Lista do wydania</a>
       <a class="btn btn-ghost btn-lg" href="#kursy">Zobacz kursy</a>`;
   }
@@ -201,7 +201,7 @@ function hero() {
       <div class="hero-btns">${btns}</div>
       <div class="figs">
         ${fig(d.counts.trips, plural(d.counts.trips, "kurs do wyjazdu", "kursy do wyjazdu", "kursów do wyjazdu"), "", "trips")}
-        ${fig(d.counts.covered, "zgłoszeń pokrytych w całości", "", "covered", false, ` z ${d.counts.requests}`)}
+        ${fig(d.counts.covered, "zgłoszeń zrealizowanych w całości", "", "covered", false, ` z ${d.counts.requests}`)}
         ${fig(d.counts.shortages, plural(d.counts.shortages, "potrzeba bez pokrycia", "potrzeby bez pokrycia", "potrzeb bez pokrycia"), d.counts.shortages ? "red" : "", "shortages", true)}
         ${fig(d.counts.holds, plural(d.counts.holds, "partia wstrzymana", "partie wstrzymane", "partii wstrzymanych"), "", "holds", true)}
       </div>
@@ -223,9 +223,9 @@ function renderSytuacja() {
 }
 
 function eventsList() {
-  const ev = [["zone_failure", "thermo", "Awaria chłodni", "strefa nie chłodzi", 1], ["vehicle_unavailable", "truck", "Pojazd niedostępny", "auto nie pojedzie", 2],
-    ["route_closed", "road", "Droga zamknięta", "nie dojedziemy", 3], ["request", "plus", "Nowe zgłoszenie", "odbiorca chce więcej", 4]];
-  return `<section class="card"><div class="card-h"><h3>Coś się zmieniło?</h3><span class="t3">plan przeliczy się sam</span></div>
+  const ev = [["zone_failure", "thermo", "Awaria chłodni", "strefa nie utrzymuje temperatury", 1], ["vehicle_unavailable", "truck", "Pojazd niedostępny", "awaria albo brak kierowcy", 2],
+    ["route_closed", "road", "Droga zamknięta", "brak dojazdu do odbiorcy", 3], ["request", "plus", "Nowe zgłoszenie", "dodatkowe zapotrzebowanie", 4]];
+  return `<section class="card"><div class="card-h"><h3>Zgłoś zdarzenie</h3><span class="t3">plan przeliczy się automatycznie</span></div>
     <div class="events">${ev.map(([k, i, t, s, no]) => `<button class="ev" type="button" data-flow="${k}">${ic(i)}<span class="grow"><b>${t}</b><span>${s}</span></span><kbd>${no}</kbd></button>`).join("")}</div></section>`;
 }
 
@@ -245,13 +245,13 @@ function losses() {
     <td class="r t2">do ${esc(s.due)}</td></tr>`).join("");
   const unRows = d.unconfirmed.map((u) => `<tr>
     <td><span class="who">${esc(nm(u.who) || u.subject)}</span><span class="sub">${esc(u.subject)}</span></td>
-    <td>${status("amber", "do potwierdzenia")}<span class="sub">brakuje: ${esc(u.missing)}</span></td><td class="r t3">—</td></tr>`).join("");
+    <td>${status("amber", "do potwierdzenia")}<span class="sub">do uzupełnienia: ${esc(u.missing)}</span></td><td class="r t3">—</td></tr>`).join("");
   const total = d.shortages.length + d.unconfirmed.length;
-  return `${changes.length ? `<section class="card"><div class="card-h"><h3>Co się zmieni po zatwierdzeniu</h3><span class="t3">względem v${c.from}</span></div>
+  return `${changes.length ? `<section class="card"><div class="card-h"><h3>Zmiany po zatwierdzeniu</h3><span class="t3">w porównaniu z planem v${c.from}</span></div>
       <table class="tbl"><thead><tr><th>Odbiorca</th><th>Dostanie</th><th class="r">Zmiana</th></tr></thead><tbody>${chRows}</tbody></table>
       <details class="engine"><summary>Szczegóły z silnika planu (${c.engine.length})</summary>
         <ul>${c.engine.map((e) => `<li><span class="mono">${esc(e.what)}</span>: ${esc(e.before || "—")} → ${esc(e.after || "—")}, ${esc(e.reason)}</li>`).join("")}</ul></details></section>` : ""}
-    <section class="card"><div class="card-h"><h3>Kto nie dostanie wszystkiego</h3><span class="t3">${total ? `${total}, od najważniejszego odbiorcy` : ""}</span></div>
+    <section class="card"><div class="card-h"><h3>Braki w dostawach</h3><span class="t3">${total ? `${total} ${plural(total, "pozycja", "pozycje", "pozycji")}, od najwyższego priorytetu` : ""}</span></div>
       ${total ? `<table class="tbl"><thead><tr><th>Odbiorca</th><th>Brakuje</th><th class="r">Termin</th></tr></thead><tbody>${shRows}${unRows}</tbody></table>`
         : `<div class="empty">Wszystkie zgłoszenia pokryte w całości</div>`}</section>`;
 }
@@ -349,14 +349,14 @@ function renderKursy() {
   }).join("");
   const first = d.trips[0];
   const off = S.vehicles.filter((v) => v.off).map((v) => v.id);
-  const head = pageHead(`${d.trips.length} ${plural(d.trips.length, "kurs", "kursy", "kursów")} w tym planie`,
-    `Pierwszy wyjazd o ${esc(first.depart)}, ${esc(first.vehicle)}, odbiorca ${esc(nm(first.recipient))}.${off.length ? ` ${esc(off.join(", "))} ${off.length > 1 ? "są niedostępne" : "jest niedostępny"}, kursy jadą bez ${off.length > 1 ? "nich" : "niego"}.` : ""}`);
+  const head = pageHead(`${d.trips.length} ${plural(d.trips.length, "kurs", "kursy", "kursów")} do realizacji`,
+    `Pierwszy wyjazd o ${esc(first.depart)}: pojazd ${esc(first.vehicle)}, odbiorca ${esc(nm(first.recipient))}.${off.length ? ` ${off.length > 1 ? "Pojazdy" : "Pojazd"} ${esc(off.join(", "))} ${off.length > 1 ? "są niedostępne, kursy zaplanowano bez nich" : "jest niedostępny, kursy zaplanowano bez niego"}.` : ""}`);
   return `<div class="stack">${head}
-    <section class="card"><div class="card-h"><h3>Harmonogram</h3><span class="t3">drogi według lokalnego wykazu</span>
+    <section class="card"><div class="card-h"><h3>Harmonogram</h3><span class="t3">trasy z lokalnego wykazu dróg</span>
       <span class="right">${unsaved() ? status("amber", `projekt v${nextV()}`) : status("ok", `plan v${S.saved_version}`)}</span></div>
       <div class="timeline"><div class="tl-scale">${ticks.filter((t) => Math.abs(t.p - nowP0) > 7 && t.p < 99).map((t) => `<span style="left:${t.p}%">${t.l}</span>`).join("")}${nowP >= 0 && nowP < 100 ? `<b class="tl-now-l" style="left:${nowP}%">teraz ${esc(S.now_hm)}</b>` : ""}</div>${lanes}</div>
     </section>
-    <section class="card"><div class="card-h"><h3>Kursy i ładunek</h3><span class="t3">kliknij kurs, żeby zobaczyć, co wiezie</span></div>
+    <section class="card"><div class="card-h"><h3>Kursy i ładunek</h3><span class="t3">rozwiń kurs, aby zobaczyć ładunek</span></div>
       <div class="trip-list">${d.trips.map((t, i) => tripRow(t, i)).join("")}</div></section>
   </div>`;
 }
@@ -412,17 +412,17 @@ function renderKompletacja() {
   }
   const zonesN = groupPicks().size;
   const head = pageHead(`${d.picks.length} ${plural(d.picks.length, "pozycja", "pozycje", "pozycji")} do wydania`,
-    `${zonesN} ${plural(zonesN, "strefa", "strefy", "stref")}, ${d.trips.length} ${plural(d.trips.length, "kurs", "kursy", "kursów")}. Lista idzie strefami, żeby nie chodzić dwa razy.` +
-    (unsaved() ? ` <span class="warn-t">To projekt v${nextV()}: zatwierdź plan przed wydaniem.</span>` : ""),
+    `${zonesN} ${plural(zonesN, "strefa", "strefy", "stref")}, ${d.trips.length} ${plural(d.trips.length, "kurs", "kursy", "kursów")}. Lista jest ułożona według stref, aby skrócić drogę kompletacji.` +
+    (unsaved() ? ` <span class="warn-t">To projekt planu v${nextV()}. Zatwierdź go przed wydaniem towaru.</span>` : ""),
     unsaved() ? `<button class="btn btn-primary btn-lg" type="button" data-save>${ic("check")}Zatwierdź plan v${nextV()}</button>`
       : d.picks.length ? `<button class="btn btn-primary btn-lg" type="button" data-print>${ic("print")}Drukuj listę</button>` : "");
   return `<div class="stack">${head}<section class="card">
-    <div class="card-h"><h3>Lista kompletacyjna</h3><span class="t3">${unsaved() ? `projekt v${nextV()}, jeszcze niezatwierdzony` : `plan v${S.saved_version}`}</span>
+    <div class="card-h"><h3>Lista kompletacyjna</h3><span class="t3">${unsaved() ? `projekt v${nextV()}, niezatwierdzony` : `plan v${S.saved_version}, zatwierdzony`}</span>
       <span class="right"><span class="progress">odhaczone ${done} z ${d.picks.length}<span class="bar"><i style="width:${pct}%"></i></span></span>
       ${unsaved() ? `<button class="btn btn-secondary" type="button" data-print>${ic("print")}Drukuj projekt</button>` : ""}</span></div>
     ${d.picks.length ? `<table class="tbl"><thead><tr><th></th><th>Miejsce</th><th>Produkt</th><th class="r">Ilość</th><th>Partia</th><th>Kurs i odbiorca</th></tr></thead><tbody>${rows}</tbody></table>`
       : `<div class="empty">Nic do wydania w tym planie</div>`}
-    ${d.holds.length ? `<div class="foot-note"><i class="dot red"></i>${d.holds.length} ${plural(d.holds.length, "partia jest wstrzymana", "partie są wstrzymane", "partii jest wstrzymanych")} i nie trafia na listę. Nie wydawać bez decyzji kierownika</div>` : ""}
+    ${d.holds.length ? `<div class="foot-note"><i class="dot red"></i>${d.holds.length} ${plural(d.holds.length, "partia jest wstrzymana", "partie są wstrzymane", "partii jest wstrzymanych")} i nie trafia na listę. Wydanie wyłącznie po decyzji kierownika zmiany</div>` : ""}
   </section></div>`;
 }
 
@@ -478,10 +478,10 @@ function renderMagazyn() {
   const fz = failedZone();
   const head = fz
     ? pageHead(`${fz.id} ${fz.failed ? `nie chłodzi od ${fz.since}` : "jest za ciepła"}`,
-      `${d.holds.length} ${plural(d.holds.length, "partia czeka", "partie czekają", "partii czeka")} na ocenę. O dopuszczeniu do wydania decyduje kierownik według procedury, nie system.`)
+      `${d.holds.length} ${plural(d.holds.length, "partia czeka", "partie czekają", "partii czeka")} na ocenę. O dopuszczeniu do wydania decyduje kierownik zmiany zgodnie z procedurą, nie system.`)
     : pageHead("Wszystkie strefy w normie", `${S.zones.length} ${plural(S.zones.length, "strefa", "strefy", "stref")}, ${S.vehicles.length} ${plural(S.vehicles.length, "pojazd", "pojazdy", "pojazdów")}. Nic nie jest wstrzymane.`);
   return `<div class="stack">${head}
-    <section class="card"><div class="card-h"><h3>Wstrzymane do oceny</h3><span class="t3">od najnowszej awarii</span></div>
+    <section class="card"><div class="card-h"><h3>Partie wstrzymane</h3><span class="t3">do decyzji kierownika zmiany</span></div>
       ${holds ? `<table class="tbl"><thead><tr><th>Partia</th><th>Miejsce</th><th class="r">Ilość</th><th>Ostatni pomiar</th><th>Powód</th><th>Procedura</th></tr></thead><tbody>${holds}</tbody></table>`
         : `<div class="empty">Brak wstrzymanych partii</div>`}</section>
     ${rz ? `<section class="card"><div class="card-h"><h3>Rejestrator temperatury</h3><span class="t3">${esc(rz.type)} ${esc(rz.id)}</span>
@@ -568,7 +568,7 @@ function openFlow(kind) {
   const body = `<div class="opts">${items.map((i) => `
     <button class="opt" type="button" data-id="${esc(i.id)}" ${i.dis ? "disabled" : ""}>
       <b>${esc(i.title)}</b>${i.big ? `<span class="big">${esc(i.big)}</span>` : ""}<span>${esc(i.sub)}</span></button>`).join("")}</div>`;
-  sheet(kind, "Krok 1 z 2", body, `<span class="grow">Wybierz jedną pozycję. Nic jeszcze nie zapisujemy</span>
+  sheet(kind, "Krok 1 z 2", body, `<span class="grow">Wybierz jedną pozycję. Na tym etapie nic nie jest zapisywane</span>
     <button class="btn btn-ghost" type="button" data-close>Anuluj</button>`);
   $$(".opt", dlg).forEach((b) => (b.onclick = () => previewFlow(kind, b.dataset.id)));
   dlg.querySelector("[data-close]")?.focus();
@@ -591,9 +591,9 @@ async function previewFlow(kind, target) {
     ${p.source ? `<div style="margin-top:12px"><span class="src">${ic("doc")}według procedury ${esc(p.source)}</span></div>` : ""}
     <div id="flow-err"></div>`;
   sheet(kind, "Krok 2 z 2", body, `<button class="btn btn-ghost" type="button" id="back">Wróć</button>
-    <span class="grow">Plan przeliczy się sam. Nową wersję zatwierdzisz osobno</span>
+    <span class="grow">Plan przeliczy się automatycznie. Nową wersję zatwierdzasz osobno</span>
     <button class="btn ${red ? "btn-danger" : "btn-primary"} btn-lg" type="button" id="go">${esc(p.action)}</button>`,
-  "Tak to wpłynie na plan. Potwierdź, jeśli się zgadza");
+  "Sprawdź wpływ na plan i potwierdź");
   $("#back").onclick = () => openFlow(kind);
   const go = $("#go");
   go.focus();
@@ -603,7 +603,7 @@ async function previewFlow(kind, target) {
     try {
       const r = await api("/api/zapis", { kind, target, key: k });
       dlg.close();
-      toast(r.duplicate ? r.message : `${r.message} Plan przeliczony, sprawdź wpływ i zatwierdź.`);
+      toast(r.duplicate ? r.message : `${r.message} Plan przeliczony. Sprawdź zmiany i zatwierdź nową wersję.`);
       location.hash = "#sytuacja";
       await refresh();
     } catch (e) {
@@ -642,7 +642,7 @@ function requestForm() {
         <input class="inp" type="time" id="f-time" aria-label="Inna godzina"></div></div>
     <div class="summary" id="f-sum"></div><div id="flow-err"></div>`;
   sheet("request", "Jeden krok", body, `<button class="btn btn-ghost" type="button" data-close>Anuluj</button>
-    <span class="grow">Zgłoszenie dostaje priorytet odbiorcy</span>
+    <span class="grow">Zgłoszenie otrzyma priorytet odbiorcy</span>
     <button class="btn btn-primary btn-lg" type="button" id="go" disabled>Zapisz i przelicz plan</button>`);
 
   const pick = (box, id) => $$("button", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
@@ -691,7 +691,7 @@ function requestForm() {
         qty: String(f.qty).replace(",", "."), unit: f.unit, due: f.due, key: f.key,
       });
       dlg.close();
-      toast(r.duplicate ? r.message : `${r.message} Plan przeliczony, sprawdź wpływ i zatwierdź.`);
+      toast(r.duplicate ? r.message : `${r.message} Plan przeliczony. Sprawdź zmiany i zatwierdź nową wersję.`);
       location.hash = "#sytuacja";
       await refresh();
     } catch (e) {

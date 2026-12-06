@@ -544,3 +544,11 @@ tr.pick { cursor: pointer; }
 
 /* cień cyfr wyświetlacza to ozdoba: nie da się go zaznaczyć ani skopiować */
 .lcd-ghost { user-select: none; -webkit-user-select: none; pointer-events: none; }
+
+/* nagłówki sekcji: większe, z krótkim podkreśleniem w kolorze zespołu, żeby sekcje wyraźnie się od siebie odróżniały */
+.card { border-top: 1px solid var(--line-2); }
+.card-h { flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 24px 0 16px; }
+.card-h h3 { position: relative; font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -0.01em; padding-bottom: 10px; }
+.card-h h3::after { content: ""; position: absolute; left: 0; bottom: 0; width: 32px; height: 2px; border-radius: 1px; background: var(--accent); }
+.card-h .t3 { font-size: 14px; }
+.num { font: 500 16px/24px var(--font); }
