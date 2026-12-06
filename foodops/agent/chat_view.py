@@ -58,7 +58,7 @@ def _report_link(version: Optional[int]) -> str:
     directory = Path(setting("FOODOPS_REPORT_DIR", "reports") or "reports")
     path = directory / f"plan_v{version}.md"
     shown = path.as_posix() if not path.is_absolute() else (ROOT / path).as_posix()
-    return f"📄 Pełny plan z listą kompletacyjną i numerami partii: [plan_v{version}.md]({shown})"
+    return f"**Pełny plan** z listą kompletacyjną i numerami partii: [plan_v{version}.md]({shown})"
 
 
 def render_plan_chat(plan: m.PlanVersion, diff: Optional[m.PlanDiff] = None,
@@ -80,21 +80,21 @@ def render_plan_chat(plan: m.PlanVersion, diff: Optional[m.PlanDiff] = None,
     if plan.trips:
         dest = ", ".join(f"{_short(_recipient(ctx, r))} ({', '.join(hm(t.depart) for t in ts)})"
                          for r, ts in by_recipient.items())
-        short.append(f"- 🚚 **{len(plan.trips)} {_kursy(len(plan.trips))}:** {dest}")
+        short.append(f"- **{len(plan.trips)} {_kursy(len(plan.trips))}:** {dest}")
     else:
-        short.append("- 🚚 **Brak kursów** w tym planie")
+        short.append("- **Brak kursów** w tym planie")
     if plan.holds:
         zones = sorted({ctx.lots[h.lot_id].zone_id for h in plan.holds if h.lot_id in ctx.lots})
         where = f" ({', '.join(zones)})" if zones else ""
-        short.append(f"- ⛔ **{len(plan.holds)} {_partie(len(plan.holds))} wstrzymanych do oceny**{where}"
-                     + (f" · 📄 {', '.join(refs)}" if refs else ""))
+        short.append(f"- **{len(plan.holds)} {_partie(len(plan.holds))} wstrzymanych do oceny**{where}"
+                     + (f" · procedura {', '.join(refs)}" if refs else ""))
     if plan.shortages:
         who = {ctx.requests[s.request_id].recipient_id if s.request_id in ctx.requests else s.request_id
                for s in plan.shortages}
-        short.append(f"- ⚠️ **{len(who)} {'odbiorca nie dostanie' if len(who) == 1 else 'odbiorców nie dostanie'} "
+        short.append(f"- **{len(who)} {'odbiorca nie dostanie' if len(who) == 1 else 'odbiorców nie dostanie'} "
                      f"wszystkiego** ({len(plan.shortages)} {_pozycje(len(plan.shortages))}, szczegóły niżej)")
     else:
-        short.append("- ✅ Wszystkie zgłoszenia w horyzoncie są pokryte")
+        short.append("- Wszystkie zgłoszenia w horyzoncie są pokryte")
     L += ["", "**W skrócie**", *short]
 
     # ---- decyzje operatora
@@ -107,11 +107,11 @@ def render_plan_chat(plan: m.PlanVersion, diff: Optional[m.PlanDiff] = None,
     for v in plan.violations:
         decisions.append(f"- **Plan ma błąd ({v.invariant}):** {v.message} Tego planu nie wolno zapisać.")
     if decisions:
-        L += ["", "**❓ Do Twojej decyzji**", *decisions]
+        L += ["", "**Do Twojej decyzji**", *decisions]
 
     # ---- czego nie dowieziemy
     if plan.shortages:
-        L += ["", "**⚠️ Czego nie dowieziemy**"]
+        L += ["", "**Czego nie dowieziemy**"]
         per: "OrderedDict[str, list]" = OrderedDict()
         for s in plan.shortages:
             req = ctx.requests.get(s.request_id)
@@ -130,7 +130,7 @@ def render_plan_chat(plan: m.PlanVersion, diff: Optional[m.PlanDiff] = None,
 
     # ---- kursy
     if plan.trips:
-        L += ["", "**🚚 Kursy**", "", "| Kurs | Pojazd | Odjazd → powrót | Dokąd | Co wieziemy | Ładunek |",
+        L += ["", "**Kursy**", "", "| Kurs | Pojazd | Odjazd → powrót | Dokąd | Co wieziemy | Ładunek |",
               "|---|---|---|---|---|---|"]
         for i, t in enumerate(plan.trips, 1):
             v = ctx.vehicles.get(t.vehicle_id)
@@ -146,7 +146,7 @@ def render_plan_chat(plan: m.PlanVersion, diff: Optional[m.PlanDiff] = None,
 
     # ---- wstrzymane
     if plan.holds:
-        L += ["", "**⛔ Wstrzymane do oceny**" + (f" · 📄 {', '.join(refs)}" if refs else "")]
+        L += ["", "**Wstrzymane do oceny**" + (f" · procedura {', '.join(refs)}" if refs else "")]
         groups: "OrderedDict[tuple, list[str]]" = OrderedDict()
         for h in plan.holds:
             lot = ctx.lots.get(h.lot_id)
@@ -206,7 +206,7 @@ def _qty(text: Optional[str]) -> tuple[float, str]:
 def render_diff_chat(diff: m.PlanDiff, ctx: Optional[RenderContext] = None) -> str:
     """Co się zmieniło, zdaniami per odbiorca: produkt +/− albo „z innej partii”; braki i wstrzymania zbiorczo."""
     ctx = ctx or RenderContext()
-    L = [f"**🔄 Co się zmieniło od v{diff.from_version}**"]
+    L = [f"**Co się zmieniło od v{diff.from_version}**"]
     if not diff.changes:
         return "\n".join(L + ["- nic się nie zmieniło"])
     per: "OrderedDict[str, OrderedDict[tuple[str, str], list[float]]]" = OrderedDict()
@@ -261,10 +261,10 @@ def render_diff_chat(diff: m.PlanDiff, ctx: Optional[RenderContext] = None) -> s
     if holds:
         new = [c for c in holds if not c.before]
         why = (new or holds)[0].reason.split(". ")[0].rstrip(".")
-        L.append(f"- ⛔ {len(new) or len(holds)} {_partie(len(new) or len(holds))} "
+        L.append(f"- {len(new) or len(holds)} {_partie(len(new) or len(holds))} "
                  f"{'nowo wstrzymanych' if new else 'ze zmienionym wstrzymaniem'} — {why}")
     if trips:
-        L.append(f"- 🚚 {trips} {_kursy(trips)} z nowym pojazdem, godziną albo ładunkiem (tabela wyżej)")
+        L.append(f"- {trips} {_kursy(trips)} z nowym pojazdem, godziną albo ładunkiem (tabela wyżej)")
     for c in other:
         L.append(f"- {c.what}: {c.before or '—'} → {c.after or '—'} ({c.reason})")
     return "\n".join(L)

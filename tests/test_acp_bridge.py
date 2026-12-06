@@ -75,7 +75,7 @@ def test_polecenie_1_narzedzia_plan_krokow_i_odpowiedz_4_2(monkeypatch, engine):
     final = conn.updates[-1]
     assert final.session_update == "agent_message_chunk"
     text = final.content.text
-    assert "**🚚 Kursy**" in text and "### Plan v2" in text   # plan składa kod (widok czatu), nie model
+    assert "**Kursy**" in text and "### Plan v2" in text   # plan składa kod (widok czatu), nie model
 
 
 def test_brak_terminu_pytanie_i_karta_z_brakujacym_polem(monkeypatch, engine):

@@ -110,7 +110,7 @@ def test_polecenie_1_wlasciwe_narzedzia_w_kolejnosci(engine):
     ev = engine[0][1]
     assert ev["by"] == "operator" and ev["idempotency_key"].startswith("rec-")
     assert engine[2][1]["plan"].draft_id == "D1"  # silnik dostał oryginalny projekt, nie przepisany przez model
-    for fragment in ("### Plan v2", "W skrócie", "Kursy", "Wstrzymane do oceny", "📄 PRC-CH-001 v1.2 §3",
+    for fragment in ("### Plan v2", "W skrócie", "Kursy", "Wstrzymane do oceny", "procedura PRC-CH-001 v1.2 §3",
                      "ostatni pomiar 9,1 °C o 13:20", "Czego nie dowieziemy", "Co się zmieniło od v1",
                      "Do Twojej decyzji", "sprzed 47 min"):
         assert fragment in res.text, fragment
