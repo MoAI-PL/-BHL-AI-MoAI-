@@ -4,7 +4,7 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 
 **Projekt w jednym zdaniu:** po burzy magazyn żywności traci internet, chłodnia CH-02 się psuje, są tylko 2 auta, a nasz lokalny agent AI (Ollama, bez chmury, w JetBrains Air) układa plan: **co wydać, komu, z której partii, którym autem**, i uczciwie mówi, czego się nie da i dlaczego.
 
-**Jak czytać zależności:** „Czeka na” to zadania, które muszą być ✅ na `main`, zanim zaczniesz. Priorytet ★ = bez tego nie ma demo, P0 = bardzo ważne, P1/P2 = dodatki, które ruszają po zamknięciu rdzenia (★ i P0 poza demo, prezentacją, pitchem T28–T30 i mapowaniem magazynu T38–T40).
+**Jak czytać zależności:** „Czeka na” to zadania, które muszą być ✅ na `main`, zanim zaczniesz. Priorytet ★ = bez tego nie ma demo, P0 = bardzo ważne, P1/P2 = dodatki, które ruszają po zamknięciu rdzenia (★ i P0 poza demo, prezentacją, pitchem T28–T30 i mapowaniem magazynu T38–T41).
 
 **Kamil (MASTER_PROMPT 5.6):** zadania z danymi (T05, T06, T26) są tylko dla niego, a zadania z modelem w Ollamie (T03, T19, T21, T24, T28) ma jako pierwszy.
 
@@ -233,6 +233,12 @@ Krótko o każdym zadaniu: **o co chodzi, po co to robimy i kiedy jest gotowe**.
 - **Po co:** argument dla jury: innowacyjność i wartość wdrożeniowa.
 - **Gotowe, gdy:** test przechodzi dla obu magazynów; instrukcja w README; tekst na slajd przekazany do prezentacji.
 - **Czeka na:** T38, T39.
+
+### T41 · Panel operatora (web) P0 (dodatek, dla Nadii)
+- **O co chodzi:** lokalny panel w przeglądarce (bez internetu): duże przyciski zdarzeń, pasek „co się dzieje”, plan z różnicami i jeden przycisk zatwierdzenia; rozmowa z agentem z boku.
+- **Po co:** operator w stresie klika zamiast pisać; jury widzi czytelny produkt, nie tylko czat w IDE.
+- **Gotowe, gdy:** start jednym poleceniem na Windowsie i macOS; scenariusz demo przyciskami; zapis tylko po zatwierdzeniu; test i zrzut w README.
+- **Czeka na:** nic.
 
 ---
 

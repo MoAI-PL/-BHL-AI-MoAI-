@@ -1,7 +1,7 @@
 # Architektura Offline FoodOps
 
 Jedna zasada trzyma cały projekt: **liczy kod, model tylko wybiera narzędzia i tłumaczy wynik.** JetBrains Air (ACP),
-terminal (CLI) i testy wołają ten sam silnik przez jedno wejście, `foodops/engine/api.py`. Dzięki temu ten sam plan
+panel operatora w przeglądarce, terminal (CLI) i testy wołają ten sam silnik przez jedno wejście, `foodops/engine/api.py`. Dzięki temu ten sam plan
 wychodzi w Air, w CLI bez modelu i w testach.
 
 ## Schemat
@@ -54,6 +54,12 @@ Przykład: operator pisze w Air „Zgłoś awarię chłodni CH-02 i przygotuj pl
 
 CLI (`awaria`, `plan --zapisz`, `roznice`…) pomija kroki 2–5 i woła `api.py` bezpośrednio, więc działa bez modelu.
 
+**Panel operatora (`foodops/web/`)** robi to samo co CLI, tylko przyciskami: `server.py` (serwer HTTP z biblioteki
+standardowej, wyłącznie `127.0.0.1`) woła `api.py`, a `view.py` zamienia plan na dane z nazwami odbiorców i liczy
+„co się zmieniło” funkcją `versions.compare` (projekt kontra ostatnia zapisana wersja). Podgląd zdarzenia tylko czyta;
+zapis wymaga kliknięcia i nagłówka panelu. „Zapytaj agenta” uruchamia `agent/loop.py` z tą samą zgodą przed zapisem co
+w Air (karta „Zapisz / Odrzuć” w przeglądarce zamiast okna IDE).
+
 ## Narzędzia agenta
 
 | Narzędzie | Co robi | Zapisuje? |
@@ -101,7 +107,7 @@ Pomiary modelu, ewaluacja i błędy, które łapie kod: [`AI.md`](AI.md).
 - **Nowa procedura:** plik Markdown w `data/procedures/` z ID i wersją. Wyszukiwanie zobaczy ją po `reset_demo.py`.
 - **Nowe narzędzie:** funkcja w `engine/api.py` + schemat argumentów w `agent/tools_spec.py`. Air pokaże je
   automatycznie jako kartę narzędzia.
-- **Nowy interfejs:** wystarczy wołać `engine/api.py`; ACP i CLI są tylko cienkimi warstwami.
+- **Nowy interfejs:** wystarczy wołać `engine/api.py`; ACP, CLI i panel operatora są tylko cienkimi warstwami.
 
 ## Technologie
 

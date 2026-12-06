@@ -115,12 +115,12 @@ Po burzy magazyn traci internet i połączenie z centralnym systemem. Laptop i c
 
 ### 3.5 Poza zakresem (prototyp)
 
-- dashboard i panel webowy (interfejsy to ACP i CLI);
+- dashboard analityczny i praca w sieci (interfejsy to ACP, CLI i lokalny panel operatora T41 na 127.0.0.1);
 - prawdziwa integracja z WMS (tylko import lokalnego eksportu);
 - optymalizacja tras i mapy (tylko lokalny wykaz tras i prosta heurystyka);
 - decyzje jakościowe o dopuszczeniu lub zniszczeniu partii;
 - wiele agentów, trenowanie i fine-tuning modeli: **nie robimy uczenia maszynowego**, budujemy jednego agenta na gotowym modelu lokalnym;
-- rozszerzenia (analityk wiadomości, skan zdjęć, estymacja temperatury, MCP) dopiero po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40) (grupa I w 5.3).
+- rozszerzenia (analityk wiadomości, skan zdjęć, estymacja temperatury, MCP) dopiero po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T41) (grupa I w 5.3).
 
 ### 3.6 Wyróżniki: tym wygrywamy
 
@@ -211,10 +211,10 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 - **Kolejność brania zadań (tylko spośród 🟢, tak je sortuje `wolne`):**
   1. ★, a wśród nich najpierw to, które odblokowuje najwięcej innych zadań;
   2. P0;
-  3. P1 i P2 (po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40)).
+  3. P1 i P2 (po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T41)).
   Jeśli operator woli jakiś pas, w ramach tego samego priorytetu agent proponuje najpierw zadanie z tego pasa. Kamilowi agent proponuje najpierw zadania z danymi i z modelem (5.6); innym nie proponuje zadań z danymi.
 - **Zależności są twarde.** Kolumna „Zależy od” wymienia zadania, które **muszą być ✅ gotowe (scalone na `main`)**, zanim zadanie w ogóle można zacząć. Nie pracujemy „na zapas” na atrapach cudzej pracy. Wspólne rzeczy (modele danych, sygnatury funkcji silnika) daje kontrakt T02, więc nikt nie musi zgadywać.
-- **Do wzięcia jest tylko zadanie 🟢**: nikt go nie ma, a wszystkie jego zależności są ✅. Do tego zadania P1 i P2 dopiero po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40). Skrypt to pilnuje: `python3 scripts/tablica.py wolne` pokazuje tylko takie zadania, a `biore` **odmawia** zajęcia zadania ⏳ czekającego albo zajętego.
+- **Do wzięcia jest tylko zadanie 🟢**: nikt go nie ma, a wszystkie jego zależności są ✅. Do tego zadania P1 i P2 dopiero po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T41). Skrypt to pilnuje: `python3 scripts/tablica.py wolne` pokazuje tylko takie zadania, a `biore` **odmawia** zajęcia zadania ⏳ czekającego albo zajętego.
 - **Gdy nie ma nic 🟢:** agent **niczego nie proponuje**. Mówi wprost: „Teraz nie ma wolnego zadania. Trzeba zaczekać na T19 (w toku u @…)”, i pokazuje, które zadanie odblokuje się najszybciej. W tym czasie można pomóc osobie, która ma zadanie na ścieżce krytycznej (przetestować u siebie, przeczytać kod), ale bez zajmowania jej zadania i bez commitów do jej gałęzi. Albo odpocząć.
 - **Zadanie jest gotowe**, gdy spełnia kryterium gotowości, ma testy (jeśli to logika), trzyma format 4.2 (jeśli to odpowiedź dla operatora), jest scalone do `main` i ma status „gotowe”.
 - **Synchronizacja co 3 h przez 5 minut** (18:00, 21:00, 00:00, 03:00, 06:00, 09:00): co gotowe, co blokuje, kto bierze co dalej.
@@ -325,8 +325,9 @@ Model pisze najwyżej 2 zdania wprowadzenia i odpowiada na pytania. Liczby w tym
 | T38 | 🧠 | **Mapowanie magazynu w imporcie.** (Dodatek, podpowiedź mentora; dla tatarinio.) Każdy WMS eksportuje inaczej, więc import czyta opcjonalny `mapowanie.yaml` w folderze magazynu i tłumaczy eksport na nasz format **przed** walidacją: `pliki` (nasza nazwa → plik eksportu), `kolumny` (nasze pole → kolumna eksportu, osobno dla każdego pliku), `wartosci` (np. `status: {BLOKADA: hold, DOSTEPNA: available}`, `unit: {...}`), `format_daty` (np. `"%d.%m.%Y"`). Bez pliku mapowania wszystko działa jak dziś. Procedura awarii chłodni z `meta.yaml` magazynu (`procedura_awarii_chlodni`) zamiast stałej w `engine/availability.py`. `reset_demo --source <folder>` | — | 1 h | test: eksport w obcym formacie + `mapowanie.yaml` daje w bazie to samo co nasz format; bez mapowania wynik bez zmian; nieznana kolumna lub wartość → czytelny błąd z nazwą pliku i wiersza |
 | T39 | 🔍 | **Drugi magazyn demo w obcym formacie.** (Dodatek; dane: tylko Kamil.) `data/magazyny/poludnie/`: mały fikcyjny magazyn „Południe” (DEMO) z inną strukturą (np. mroźnia zamiast drugiej chłodni, inne pojazdy i trasy), eksport z **innymi nazwami plików, kolumn i statusów** oraz datami `DD.MM.RRRR`, plus `mapowanie.yaml` w formacie z T38 i krótki `README.md`. Odbiorcy i procedury fikcyjne, oznaczone DEMO | — | 1 h | `reset_demo --source data/magazyny/poludnie` wczytuje dane bez błędów (po T38); opis w `docs/DANE.md` |
 | T40 | 🔍 | **Nowy magazyn bez programowania.** (Dodatek; dla Nadii.) Sprawdzenie i opis: Ten sam silnik i agent na obu magazynach: plan z danych „Północ” i „Południe” w CLI (i w Air, jeśli działa), bez zmiany kodu; test w `tests/`; sekcja „Jak podłączyć nowy magazyn” w `README.md` i `docs/ARCHITEKTURA.md` (eksport + `mapowanie.yaml` + procedury); jedno zdanie i punkty na slajd do prezentacji | T38, T39 | 45 min | test przechodzi dla obu magazynów; instrukcja w README; tekst na slajd przekazany do T29 |
+| T41 | 🛠️ | **Panel operatora (web, offline).** (Dodatek; dla Nadii.) Lokalny panel w przeglądarce dla operatora pod presją: `python -m foodops.web` (tylko biblioteka standardowa, serwer na 127.0.0.1, zero zasobów z internetu). Tryb alarmowy: pasek „co się dzieje”, duże przyciski zdarzeń (awaria chłodni, awaria pojazdu, zamknięta trasa, nowe zgłoszenie) wołające `engine/api.py` bez modelu, podgląd planu z różnicami i jeden przycisk zatwierdzenia; rozmowa z agentem (`agent/loop.py`) z widocznymi krokami i zgodą przed zapisem jako panel boczny. Kolory z palety zespołu, jasne tło, kontrast AA. Nie zmienia silnika, ACP ani CLI | — | 2 h | Windows i macOS: start jednym poleceniem, scenariusz 3.4 przyciskami bez modelu; zapis tylko po kliknięciu zatwierdzenia; test serwera w `tests/`; opis i zrzut w README |
 
-#### I. Rozszerzenia P1 / P2 (po zamknięciu rdzenia: ★ i P0 poza T28–T30 i T38–T40)
+#### I. Rozszerzenia P1 / P2 (po zamknięciu rdzenia: ★ i P0 poza T28–T30 i T38–T41)
 
 **Zasady dodatków** (decyzja kapitanki, nd. 6.12, 00:15): dodatek **nie zmienia działania tego, co już jest**; przed PR-em przechodzą wszystkie testy (`pytest -q`) i `scripts/acp_smoke.py`; nowa funkcja domyślnie nie wpływa na scenariusz demo 3.4. **Od 09:00 zamrożenie funkcji** (sekcja 11): niedokończony dodatek zostaje na swojej gałęzi i nie trafia na `main`.
 
@@ -365,7 +366,7 @@ Aktualną listę zadań do wzięcia zawsze pokazuje `python3 scripts/tablica.py 
 
 **Podział dla Kamila (decyzja kapitanki, obowiązuje każdego agenta):** Kamil ma najmocniejszy laptop i chce zajmować się **danymi** oraz pracą **z modelem w Ollamie**.
 - **Zadania z danymi (T05 dane demo, T06 złote przypadki, T26 `docs/DANE.md`) proponujemy WYŁĄCZNIE Kamilowi.** Innym agent ich nie proponuje.
-- **Dodatki „mapowanie magazynu” (podpowiedź mentora, robimy, jeśli starczy czasu):** T38 proponujemy tatarinio (autor importu z T13), T39 tylko Kamilowi (dane), T40 Nadii. Innym ich nie proponujemy.
+- **Dodatki „mapowanie magazynu” (podpowiedź mentora, robimy, jeśli starczy czasu):** T38 proponujemy tatarinio (autor importu z T13), T39 tylko Kamilowi (dane), T40 Nadii. Innym ich nie proponujemy. T41 (panel operatora) też dla Nadii.
 - **Zadania z modelem i laptopem demo (T03 model lokalny, T19 pętla agenta, T21 ewaluacja, T24 test offline, T28 nagranie) proponujemy najpierw Kamilowi.** Kamil nie zrobi wszystkiego sam, więc gdy ma już zadanie w toku, te zadania może wziąć ktoś inny (testy z prawdziwym modelem i tak robimy na laptopie Kamila).
 - Wszystkie pozostałe zadania proponujemy wszystkim. Skrypt `python3 scripts/tablica.py wolne` stosuje te zasady sam: każdemu pokazuje tylko to, co może mu zaproponować.
 
@@ -569,7 +570,7 @@ Sekcje mają numery, bo agent cytuje `PRC-CH-001 v1.2 §3.1`.
 
 1. **★ (ścieżka krytyczna):** kontrakt → baza → dostępność → przydział i transport → walidator i wersje → raport; ACP z narzędziami; pętla agenta i strażnik; CLI; procedury i dane demo; testy akceptacyjne; dokumentacja i prezentacja.
 2. **P0:** zgoda operatora w Air, czarna skrzynka i kopie, złote przypadki, ewaluacja, mentorzy, pitch.
-3. **P1 / P2:** tylko po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T40).
+3. **P1 / P2:** tylko po zamknięciu rdzenia (wszystkich ★ i P0 poza materiałami na koniec T28–T30 i dodatkami T38–T41).
 
 ------------------------------------------------------------------------
 

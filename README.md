@@ -3,7 +3,7 @@
 Lokalny agent AI dla magazynu żywności, który podczas utraty łączności (burza, blackout, cyberatak) przygotowuje
 **wykonalny plan wydań i dostaw**: co wydać, komu, z której partii i którym pojazdem. Przy każdym niezrealizowanym
 zgłoszeniu pokazuje, czego zabrakło i dlaczego. Działa w pełni offline, na lokalnym modelu (Ollama), w **JetBrains Air**
-(przez ACP) i w **terminalu** (CLI), na tym samym silniku.
+(przez ACP), w **panelu operatora w przeglądarce** i w **terminalu** (CLI), na tym samym silniku.
 
 **Liczy kod, nie model.** Model tylko wybiera narzędzia, dopytuje i tłumaczy wynik. Plan, liczby i walidację robi
 deterministyczny silnik, więc wynik jest powtarzalny i sprawdzalny testami.
@@ -14,6 +14,8 @@ Projekt na 12. BEST Hacking League (kategoria AI, zadanie JetBrains). Dane są *
 | Plan w JetBrains Air | Zgoda operatora przed zapisem |
 |---|---|
 | ![Plan wydań w Air](docs/img/acp-air-plan.png) | ![Prośba o zgodę w Air](docs/img/acp-air-zgoda.png) |
+
+![Panel operatora po awarii chłodni CH-02](docs/img/panel-operatora.png)
 
 ---
 
@@ -130,6 +132,39 @@ o zgodę przed każdym zapisem. Szczegóły, zrzuty i rozwiązywanie problemów:
   i raz wybierz agenta.
 - Po zmianie kodu agenta zrestartuj IDE, bo Air nie uruchamia agenta od nowa przy nowej sesji.
 
+## 3a. Panel operatora w przeglądarce (bez pisania)
+
+Dla osoby, która pod presją ma kliknąć, a nie pisać. Działa lokalnie (serwer tylko na `127.0.0.1`, zero zasobów z
+internetu), na tym samym silniku co Air i CLI.
+
+```bash
+python -m foodops.web
+```
+
+Przeglądarka otworzy się sama na `http://127.0.0.1:8765/` (zajęty port: następny wolny; `--port 9000`,
+`--bez-przegladarki`). Gdy nie ma bazy, panel sam wczyta dane DEMO. Na Windows wystarczy **dwuklik w `panel.cmd`**.
+
+Menu po lewej ma cztery widoki, a nad każdym z nich wisi **pas alarmu** (np. „Awaria chłodni CH-02 · 7 partii
+wstrzymanych”):
+
+- **Sytuacja**: cztery duże przyciski „Co się stało?” (klawisze 1–4: awaria chłodni, pojazd niedostępny, droga
+  zamknięta, nowe zgłoszenie). Wybór klikiem, podgląd skutków („7 partii z CH-02 zostanie wstrzymanych”, procedura),
+  potem jedno potwierdzenie. Bez modelu: wynik w ułamku sekundy. Pod spodem karta decyzji „Zatwierdź plan vN” z
+  liczbami i różnicą względem zapisanej wersji, tabela „Wpływ na odbiorców” (kto dostanie mniej i dlaczego) oraz
+  „Czego nie pokryjemy”.
+- **Kursy**: harmonogram pojazdów na 12 h i karty kursów (ładunek, paliwo, co jedzie z którego regału).
+- **Kompletacja**: lista do wydania według stref z odhaczaniem i wydrukiem A4 (miejsca na podpisy, ostrzeżenie o
+  wstrzymanych partiach).
+- **Magazyn**: rejestrator temperatury strefy z granicą normy i pomiarami ręcznymi, tabela stref, wstrzymane partie
+  z procedurą, pojazdy i trasy.
+- **Asystent AI** (panel z prawej): ta sama pętla co w Air, z widocznymi krokami i kartą „Zapisz / Odrzuć” przed
+  każdym zapisem. Odpowiedź to karta (plan, cytat z procedury, pytanie o brakujące dane), a pełny raport 4.2 jest
+  zwinięty pod spodem. Gdy model nie działa, panel to mówi, a przyciski działają dalej.
+
+**Przed pokazem na innym komputerze:** `python scripts/sprawdz_demo.py`. Skrypt niczego nie zmienia, tylko sprawdza
+Pythona, `.env`, paczki, Ollamę z modelem `qwen3:4b-instruct`, bazę, panel i wpis agenta w Air, a przy każdym braku
+podpowiada polecenie. Hosting nie jest potrzebny: wszystko działa na `127.0.0.1` tego komputera, bez internetu.
+
 ## 4. CLI (terminal, także bez modelu)
 
 Te same operacje co w Air, ale bez modelu. Działa, nawet gdy Ollama jest wyłączona.
@@ -189,6 +224,7 @@ foodops/agent/render.py     stały format odpowiedzi (plan składa kod, nie mode
 foodops/acp_server.py       serwer ACP dla JetBrains Air (stdio)
 foodops/acp/                most agent ↔ ACP i zgoda operatora
 foodops/cli.py              terminal
+foodops/web/                panel operatora w przeglądarce (serwer z biblioteki standardowej + HTML/CSS/JS)
 foodops/domain/models.py    model danych (kontrakt)
 data/demo/                  fikcyjny eksport WMS (DEMO)
 data/magazyny/poludnie/     drugi magazyn DEMO w obcym formacie + mapowanie.yaml
@@ -204,7 +240,7 @@ Jak to działa razem (schemat i przepływ jednego polecenia): [`docs/ARCHITEKTUR
 - Dane są fikcyjne (DEMO). Import czyta lokalny eksport w naszym formacie; nie ma integracji z prawdziwym WMS.
 - Trasy pochodzą tylko z lokalnego wykazu; nie ma map ani optymalizacji tras (jawna, testowana heurystyka).
 - Agent nie podejmuje decyzji jakościowych: nie dopuszcza ani nie niszczy partii, tylko wstrzymuje i wskazuje osobę.
-- Brak panelu webowego: interfejsy to Air i CLI.
+- Panel operatora działa tylko na tym komputerze (127.0.0.1), dla jednej osoby naraz; nie ma logowania ani pracy w sieci.
 - Air: agent nie wznawia starych rozmów (zawsze nowa sesja); listy kroków (`plan`) Air nie pokazuje osobno.
 - Mały model lokalny potrafi napisać zdanie wstępu, które nie pasuje do planu pod spodem. Liczby i plan zawsze
   pochodzą z kodu, a strażnik pilnuje liczb, identyfikatorów i źródeł, ale nie każdego sformułowania.

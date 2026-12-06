@@ -74,7 +74,7 @@ def prio_of(issue):
 
 # Zadania ★/P0, które NIE blokują dodatków P1/P2: materiały robione na sam koniec (demo, prezentacja, pitch)
 # i dodatki „mapowanie magazynu”. Dodatki czekają tylko na rdzeń (decyzja kapitanki, nd. 6.12 00:15).
-NIE_BLOKUJA_DODATKOW = {"T28", "T29", "T30", "T38", "T39", "T40"}
+NIE_BLOKUJA_DODATKOW = {"T28", "T29", "T30", "T38", "T39", "T40", "T41"}
 
 
 def blockers(issue, ts):
@@ -196,7 +196,7 @@ DLA_KAMILA = {"T05", "T06", "T26"}                 # dane: proponujemy WYŁĄCZN
 NAJPIERW_KAMIL = {"T03", "T19", "T21", "T24", "T28"}  # model/Ollama i laptop demo: najpierw Kamil;
 # inni dostają je dopiero wtedy, gdy Kamil ma już zadanie w toku (nie zrobi wszystkiego sam).
 DLA_KAMILA |= {"T39"}                                # dodatek „mapowanie magazynu”: dane
-DLA_OSOBY = {"T38": "tatarinio", "T40": "NadiaKlimek"}  # dodatki „mapowanie magazynu”: proponujemy tylko tej osobie
+DLA_OSOBY = {"T38": "tatarinio", "T40": "NadiaKlimek", "T41": "NadiaKlimek"}  # dodatki „mapowanie magazynu”: proponujemy tylko tej osobie
 
 
 def cmd_wolne(lane=None):
@@ -300,7 +300,7 @@ def parse_prompt():
         if len(cells) == 6:
             desc, dep, time, done, prio = cells[2], cells[3], cells[4], cells[5], ("★" if star else "P0")
         else:
-            desc, dep, time, done, prio = cells[2], "rdzeń ★/P0 zamknięty (bez T28–T30, T38–T40)", "—", "—", cells[3]
+            desc, dep, time, done, prio = cells[2], "rdzeń ★/P0 zamknięty (bez T28–T30, T38–T41)", "—", "—", cells[3]
         out.append(dict(id=tid, lane=lane, prio=prio, desc=desc, dep=dep, time=time, done=done,
                         name=short_name(desc)))
     return out
