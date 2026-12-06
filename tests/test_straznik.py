@@ -35,7 +35,7 @@ CAT = guard.Catalog(
 @pytest.fixture(autouse=True)
 def plan_time(monkeypatch):
     monkeypatch.setattr(api, "now", lambda: NOW)
-    monkeypatch.delenv("FOODOPS_STRICT", raising=False)
+    monkeypatch.setenv("FOODOPS_STRICT", "0")
 
 
 def lot(lot_id, pid, qty, unit, reserved=0, status="available", zone="CH-01"):

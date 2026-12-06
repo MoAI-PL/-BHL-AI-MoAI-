@@ -11,3 +11,6 @@ def _poza_prawdziwa_baza(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("FOODOPS_DB", str(directory / "brak.db"))
     monkeypatch.setenv("FOODOPS_BACKUP_DIR", str(directory / "backups"))
     monkeypatch.setenv("FOODOPS_REPORT_DIR", str(directory / "reports"))
+    # Domyślnie agent działa w trybie ścisłym (tekst z kodu). Starsze testy sprawdzają warstwę D strażnika
+    # na tekście modelu, więc uruchamiamy je w trybie nieścisłym; tryb ścisły ma własne testy.
+    monkeypatch.setenv("FOODOPS_STRICT", "0")

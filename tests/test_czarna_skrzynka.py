@@ -207,7 +207,7 @@ def test_uszkodzona_baza_daje_sie_przywrocic(db):
 
 def test_rotacja_zostawia_20_wersji(db):
     for i in range(25):
-        assert zgloszenie(f"z{i}").saved
+        assert zgloszenie(f"z{i}", qty=i + 1).saved  # różna treść: identyczne zgłoszenia są powtórką
     backups = backup.list_backups()
     assert len(backups) == backup.KEEP == 20
     assert all(backup.verify(p) for p in backups)

@@ -83,6 +83,13 @@ def _plan(args):
     return 0
 
 
+def _content_key(*parts) -> str:
+    """Klucz z treści zapisu: to samo polecenie wpisane drugi raz niczego nie dubluje (8.7)."""
+    import hashlib
+    raw = "|".join(str(getattr(p, "value", p)).strip().lower() for p in parts)
+    return "cli-" + hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
 def _dispatch(args):
     command = args.command
     if command == "reset":
@@ -93,14 +100,16 @@ def _dispatch(args):
     elif command == "stan":
         return _inventory(args)
     elif command == "awaria":
-        return _record(api.record_event(EventKind.ZONE_FAILURE, args.strefa, args.operator, args.klucz or uuid4().hex))
+        key = args.klucz or _content_key("awaria", args.strefa)
+        return _record(api.record_event(EventKind.ZONE_FAILURE, args.strefa, args.operator, key))
     elif command == "zgloszenie":
         try:
             target = {"product_group": ProductGroup(args.produkt)}
         except ValueError:
             target = {"product_id": args.produkt}
-        return _record(api.record_request(args.odbiorca, args.ilosc, args.jednostka, args.termin,
-                                          args.klucz or uuid4().hex, **target))
+        key = args.klucz or _content_key("zgloszenie", args.odbiorca, args.ilosc, args.jednostka, args.produkt,
+                                         args.termin)
+        return _record(api.record_request(args.odbiorca, args.ilosc, args.jednostka, args.termin, key, **target))
     elif command == "plan":
         return _plan(args)
     elif command == "wersje":
