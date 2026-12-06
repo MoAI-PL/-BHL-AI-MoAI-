@@ -127,9 +127,30 @@ function renderIncident() {
 
 // ------------------------------------------------------------ widok: Sytuacja
 
+function shiftTitle() {
+  const d = new Date(S.now);
+  const day = d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+  return `<div class="page-h"><h2>${esc(day[0].toUpperCase() + day.slice(1))} <span>${esc(S.now_hm)}</span></h2>
+    <span class="t">dyżur, magazyn Północ</span></div>`;
+}
+
+function logger(z) {
+  const last = z.series[z.series.length - 1];
+  const bad = z.failed || z.too_warm;
+  return `<div class="logger-wrap"><div class="logger" role="img" aria-label="Rejestrator ${esc(z.id)}: ${n(last.v)} °C o ${esc(last.t)}">
+    <div class="lg-top"><span>${esc(z.id)}</span><span>${esc(z.type)}</span><i class="lg-led ${bad ? "" : "ok"}"></i></div>
+    <div class="lcd ${bad ? "" : "ok"}">
+      <div class="lcd-row"><span class="lcd-num"><span class="lcd-ghost" aria-hidden="true">${n(last.v).replace(/[0-9]/g, "8")}</span><span class="lcd-v">${n(last.v)}</span></span><span class="lcd-u">°C</span></div>
+      <div class="lcd-meta"><span>${esc(last.t)} ${last.manual ? "ręczny" : "czujnik"}</span><span>max ${n(z.max)}°</span></div>
+    </div>
+    <div class="lg-foot"><span>${bad ? `awaria od ${esc(z.since || last.t)}` : "w normie"}</span><span>${z.held ? `${z.held} wstrzym.` : `${z.lots} partii`}</span></div>
+  </div></div>`;
+}
+
 function renderSytuacja() {
   const fz = failedZone();
   return `<div class="stack">
+    ${shiftTitle()}
     <div>
       <h2 class="sec-title">Co się stało</h2>
       <div class="actions">
@@ -143,8 +164,8 @@ function renderSytuacja() {
     <div class="grid g-main">
       <div class="stack">${impact()}${shortagesCard()}</div>
       <div class="stack">
-        ${fz && fz.series.length > 1 ? `<section class="card"><div class="card-h"><h3>Temperatura ${esc(fz.id)}</h3><span class="t3">${esc(fz.type)}</span>
-          <span class="right"><a class="btn btn-ghost" href="#magazyn">Rejestrator</a></span></div>${recorder(fz, false)}</section>` : ""}
+        ${fz && fz.series.length > 1 ? `<section class="card"><div class="card-h"><h3>Rejestrator ${esc(fz.id)}</h3>
+          <span class="right"><a class="btn btn-ghost" href="#magazyn">Historia</a></span></div>${logger(fz)}${recorder(fz, false, true)}</section>` : ""}
         ${zonesList()}${vehiclesList()}
       </div>
     </div>
@@ -254,7 +275,7 @@ function vehiclesList() {
 
 // ------------------------------------------------------------ moment: rejestrator temperatury
 
-function recorder(z, big) {
+function recorder(z, big, compact = false) {
   const pts = z.series;
   if (pts.length < 2) return `<div class="empty">Brak pomiarów dla tej strefy</div>`;
   const vals = pts.map((p) => p.v);
@@ -267,22 +288,22 @@ function recorder(z, big) {
   const y = (v) => H - ((v - lo) / (hi - lo)) * H;
   const pY = (v) => (y(v) / H) * 100;
   const bad = z.failed || z.too_warm;
-  const col = bad ? "#C9432D" : "#335749";
+  const col = bad ? "#E5533D" : "#8CC7A0";
   const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(2)}`).join(" ");
   const area = `0,${H} ${line} ${W},${H}`;
   const last = pts[pts.length - 1];
   const dots = pts.map((p, i) => p.manual
-    ? `<i style="position:absolute;left:calc(40px + (100% - 40px) * ${i / (pts.length - 1)});top:${pY(p.v)}%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid ${col};background:#fff"></i>` : "").join("");
+    ? `<i style="position:absolute;left:calc(40px + (100% - 40px) * ${i / (pts.length - 1)});top:${pY(p.v)}%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid ${col};background:#19191B"></i>` : "").join("");
   const xi = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
   return `<div class="rec">
-    <div class="rec-head"><span class="rec-v ${bad ? "red" : ""}">${n(last.v)} °C</span>
+    ${compact ? "" : `<div class="rec-head"><span class="rec-v ${bad ? "red" : ""}">${n(last.v)} °C</span>
       ${tm(`${last.t} · ${last.manual ? "pomiar ręczny" : "czujnik"}`)}
-      <span class="t3" style="margin-left:auto">norma ${n(z.min)} do ${n(z.max)} °C</span></div>
-    <div class="rec-plot ${big ? "big" : ""}">
+      <span class="t3" style="margin-left:auto">norma ${n(z.min)} do ${n(z.max)} °C</span></div>`}
+    <div class="rec-plot ${big ? "big" : ""}" ${compact ? 'style="height:120px"' : ""}>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Temperatura ${esc(z.id)} od ${esc(pts[0].t)} do ${esc(last.t)}">
         <defs><linearGradient id="fill-${esc(z.id)}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".16"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-        ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(23,23,23,.06)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("")}
-        ${z.max != null ? `<line x1="0" x2="${W}" y1="${y(z.max)}" y2="${y(z.max)}" stroke="#C9432D" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ""}
+        ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(237,237,237,.06)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("")}
+        ${z.max != null ? `<line x1="0" x2="${W}" y1="${y(z.max)}" y2="${y(z.max)}" stroke="#E5533D" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ""}
         <polygon points="${area}" fill="url(#fill-${esc(z.id)})"/>
         <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       </svg>
