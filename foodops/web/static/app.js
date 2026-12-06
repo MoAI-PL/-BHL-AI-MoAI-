@@ -20,7 +20,18 @@ const tm = (s) => `<span class="t">${esc(s)}</span>`;   // znak rozpoznawczy: go
 let S = null;                 // ostatni stan z serwera
 let view = "sytuacja";
 let recZone = null;           // strefa pokazana w rejestratorze (widok Magazyn)
-const picked = new Set();     // odhaczone pozycje kompletacji (tylko w tej karcie przeglądarki)
+const picked = new Set();     // odhaczone pozycje kompletacji, zapamiętane w tej przeglądarce dla danej wersji planu
+let pickedFor = null;
+const pickStore = () => `foodops.odhaczone.${S.draft.draft_id}`;
+function loadPicked() {
+  if (pickedFor === S.draft.draft_id) return;
+  pickedFor = S.draft.draft_id;
+  picked.clear();
+  try { JSON.parse(localStorage.getItem(pickStore()) || "[]").forEach((k) => picked.add(k)); } catch { /* brak pamięci przeglądarki */ }
+}
+function savePicked() {
+  try { localStorage.setItem(pickStore(), JSON.stringify([...picked])); } catch { /* brak pamięci przeglądarki */ }
+}
 
 async function api(path, body) {
   const opt = body === undefined ? {} : {
@@ -71,6 +82,7 @@ function route() {
 }
 
 function render() {
+  if (S) loadPicked();
   $$("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.view === view));
   $("#page-title").textContent = VIEWS[view].title;
   renderChrome();
@@ -90,12 +102,16 @@ function renderChrome() {
   $("#fresh").className = "fresh" + (old ? " old" : "");
   $("#fresh").innerHTML = `Dane z WMS ${tm(S.data_as_of)}, ${S.data_age_min} min temu`;
   $("#tb-action").innerHTML = unsaved() && view !== "sytuacja" && view !== "kompletacja"
-    ? `<button class="btn btn-primary" type="button" data-save>${ic("check")}Zatwierdź plan v${nextV()}</button>`
-    : (unsaved() ? "" : S.saved_version ? `<span class="status t2"><i class="dot ok"></i>Plan v${S.saved_version} obowiązuje od ${esc(S.saved_at)}</span>` : "");
+    ? `<button class="btn btn-primary" type="button" data-save>${ic("check")}Zatwierdź wersję ${nextV()}</button>`
+    : (unsaved() ? "" : S.saved_version ? `<span class="status t2"><i class="dot ok"></i>Wersja ${S.saved_version} planu obowiązuje od ${esc(S.saved_at)}</span>` : "");
 
   const alarms = S.alarms.filter((a) => a.level === "alarm").length;
   const count = (id, val, cls = "") => { const b = $(id); b.textContent = val || ""; b.className = "count " + cls; };
   count("#b-sytuacja", S.alarms.length, alarms ? "red" : "");
+  $("#b-sytuacja").title = S.alarms.length ? `${S.alarms.length} ${plural(S.alarms.length, "aktywne zdarzenie", "aktywne zdarzenia", "aktywnych zdarzeń")}` : "";
+  $("#b-kursy").title = "kursy w planie";
+  $("#b-kompletacja").title = "pozycje do odhaczenia";
+  $("#b-magazyn").title = "partie wstrzymane";
   count("#b-kursy", d.counts.trips);
   count("#b-kompletacja", d.picks.length - d.picks.filter((p) => picked.has(pickKey(p))).length);
   count("#b-magazyn", d.holds.length, d.holds.length ? "red" : "");
@@ -152,7 +168,7 @@ function flowLine() {
   const steps = [
     ["Zdarzenie zgłoszone", S.alarms.length || S.saved_version ? "done" : "next"],
     ["Skutki przeliczone", "done"],
-    [open ? `Zatwierdź plan v${nextV()}` : blocked ? "Plan zablokowany" : `Plan v${S.saved_version} zatwierdzony`, open ? "now" : blocked ? "bad" : "done"],
+    [open ? `Zatwierdź wersję ${nextV()}` : blocked ? "Plan zablokowany" : `Wersja ${S.saved_version} zatwierdzona`, open ? "now" : blocked ? "bad" : "done"],
     ["Wydanie towaru", open || blocked ? "next" : "now"],
   ];
   return `<ol class="flow-line" aria-label="Kolejność na dyżurze">${steps.map(([t, st], i) =>
@@ -171,17 +187,17 @@ function hero() {
     const worse = c.items.filter((i) => i.kind === "worse").length;
     const fresh = c.items.filter((i) => i.kind === "new").length;
     const why = !S.saved_version ? "To pierwszy plan po wczytaniu danych"
-      : [worse && `${worse} ${plural(worse, "odbiorca dostanie", "odbiorców dostanie", "odbiorców dostanie")} mniej niż w v${S.saved_version}`,
+      : [worse && `${worse} ${plural(worse, "odbiorca dostanie", "odbiorców dostanie", "odbiorców dostanie")} mniej niż w wersji ${S.saved_version}`,
         fresh && `${fresh} ${plural(fresh, "nowe zgłoszenie", "nowe zgłoszenia", "nowych zgłoszeń")}`,
         c.new_holds && `${c.new_holds} ${plural(c.new_holds, "nowa partia wstrzymana", "nowe partie wstrzymane", "nowych partii wstrzymanych")}`]
         .filter(Boolean).join(", ") || "Zmieniły się dane z magazynu";
-    title = `Plan v${nextV()} czeka na zatwierdzenie`;
-    lead = `${why}. Przed zatwierdzeniem sprawdź braki w dostawach poniżej. Zatwierdzenie nie zmienia stanów magazynowych`;
-    btns = `<button class="btn btn-primary btn-lg" type="button" data-save>${ic("check")}Zatwierdź plan v${nextV()}</button>
+    title = `Wersja ${nextV()} planu czeka na zatwierdzenie`;
+    lead = `${why}. Każde zgłoszone zdarzenie tworzy nową wersję planu. Przed zatwierdzeniem sprawdź braki w dostawach poniżej`;
+    btns = `<button class="btn btn-primary btn-lg" type="button" data-save>${ic("check")}Zatwierdź wersję ${nextV()}</button>
       <a class="btn btn-ghost btn-lg" href="#kursy">Zobacz kursy</a>`;
   } else {
-    title = `Plan v${S.saved_version} obowiązuje`;
-    lead = `Zatwierdzony o ${S.saved_at}. Każde nowe zdarzenie przelicza plan automatycznie`;
+    title = `Wersja ${S.saved_version} planu obowiązuje`;
+    lead = `Zatwierdzona o ${S.saved_at}. Każde nowe zdarzenie przelicza plan i tworzy kolejną wersję do zatwierdzenia`;
     btns = `<a class="btn btn-primary btn-lg" href="#kompletacja">${ic("list")}Lista do wydania</a>
       <a class="btn btn-ghost btn-lg" href="#kursy">Zobacz kursy</a>`;
   }
@@ -189,7 +205,7 @@ function hero() {
   const delta = (k, worseIfUp) => {
     if (!sc || sc[k] == null || sc[k] === d.counts[k]) return "";
     const diff = d.counts[k] - sc[k], bad = worseIfUp ? diff > 0 : diff < 0;
-    return `<em class="${bad ? "bad" : "good"}">${diff > 0 ? "+" : "−"}${Math.abs(diff)} wzgl. v${S.saved_version}</em>`;
+    return `<em class="${bad ? "bad" : "good"}">${diff > 0 ? "+" : "−"}${Math.abs(diff)} wzgl. wersji ${S.saved_version}</em>`;
   };
   const fig = (v, label, cls = "", k = null, worse = false, small = "") =>
     `<div class="fig ${cls}"><b>${v}${small ? `<small>${small}</small>` : ""}</b><span>${label}</span>${k ? delta(k, worse) : ""}</div>`;
@@ -207,7 +223,6 @@ function hero() {
       </div>
     </div>
     ${show ? `<div class="hero-side">${logger(show)}
-      <div class="hero-chart">${recorder(show, false, true)}</div>
       <a class="link-more" href="#magazyn">Historia temperatur ${ic("arrow")}</a></div>` : ""}
   </section>`;
 }
@@ -217,7 +232,7 @@ function renderSytuacja() {
     ${hero()}
     <div class="grid g-main">
       <div class="stack">${losses()}</div>
-      <div class="stack">${eventsList()}${zonesList()}${vehiclesList()}</div>
+      <div class="stack">${eventsList()}</div>
     </div>
   </div>`;
 }
@@ -239,19 +254,25 @@ function losses() {
     <td><span class="who">${esc(nm(i.who))}</span>${prio(i.priority)}<span class="sub">${esc(i.what)}</span></td>
     <td>${i.kind === "new" ? "" : `<span class="strike">${esc(i.before)}</span><br>`}${esc(i.after)}${i.short_after ? `<span class="sub red-t">brakuje ${esc(i.short_after)}</span>` : ""}</td>
     <td class="r">${status(...KIND[i.kind])}</td></tr>`).join("");
-  const shRows = d.shortages.map((s) => `<tr>
+  // najpilniejsza: najwyższy priorytet, potem najbliższy termin
+  const urgent = [...d.shortages].sort((x, y) => (x.priority || 9) - (y.priority || 9) || String(x.due).localeCompare(String(y.due)))[0];
+  const groups = new Map();
+  for (const s of d.shortages) { if (!groups.has(s.reason)) groups.set(s.reason, []); groups.get(s.reason).push(s); }
+  const shRows = [...groups].sort((x, y) => y[1].length - x[1].length).map(([why, list]) =>
+    `<tr class="pick-zone"><td colspan="3">${esc(why[0].toUpperCase() + why.slice(1))}<span>${list.length} ${plural(list.length, "pozycja", "pozycje", "pozycji")} · ${esc(String(list[0].reason_text).replace(/\.$/, ""))}</span></td></tr>` +
+    list.map((s) => `<tr class="${s === urgent ? "urgent" : ""}">
     <td><span class="who">${esc(nm(s.who))}</span>${prio(s.priority)}<span class="sub">${esc(s.what)}</span></td>
-    <td><span class="qty">${esc(s.qty)}</span><span class="sub" title="${esc(s.reason_text)}">${esc(s.reason)}</span></td>
-    <td class="r t2">do ${esc(s.due)}</td></tr>`).join("");
-  const unRows = d.unconfirmed.map((u) => `<tr>
+    <td><span class="qty">${esc(s.qty)}</span></td>
+    <td class="r ${s === urgent ? "" : "t2"}">${s === urgent ? `<span class="urgent-t">najpilniejsze</span><br>` : ""}do ${esc(s.due)}</td></tr>`).join("")).join("");
+  const unRows = (d.unconfirmed.length ? `<tr class="pick-zone"><td colspan="3">Do potwierdzenia<span>${d.unconfirmed.length} ${plural(d.unconfirmed.length, "zgłoszenie", "zgłoszenia", "zgłoszeń")} · brakuje danych</span></td></tr>` : "") + d.unconfirmed.map((u) => `<tr>
     <td><span class="who">${esc(nm(u.who) || u.subject)}</span><span class="sub">${esc(u.subject)}</span></td>
     <td>${status("amber", "do potwierdzenia")}<span class="sub">do uzupełnienia: ${esc(u.missing)}</span></td><td class="r t3">—</td></tr>`).join("");
   const total = d.shortages.length + d.unconfirmed.length;
-  return `${changes.length ? `<section class="card"><div class="card-h"><h3>Zmiany po zatwierdzeniu</h3><span class="t3">w porównaniu z planem v${c.from}</span></div>
+  return `${changes.length ? `<section class="card"><div class="card-h"><h3>Zmiany po zatwierdzeniu</h3><span class="t3">w porównaniu z wersją ${c.from}</span></div>
       <table class="tbl"><thead><tr><th>Odbiorca</th><th>Dostanie</th><th class="r">Zmiana</th></tr></thead><tbody>${chRows}</tbody></table>
       <details class="engine"><summary>Szczegóły z silnika planu (${c.engine.length})</summary>
         <ul>${c.engine.map((e) => `<li><span class="mono">${esc(e.what)}</span>: ${esc(e.before || "—")} → ${esc(e.after || "—")}, ${esc(e.reason)}</li>`).join("")}</ul></details></section>` : ""}
-    <section class="card"><div class="card-h"><h3>Braki w dostawach</h3><span class="t3">${total ? `${total} ${plural(total, "pozycja", "pozycje", "pozycji")}, od najwyższego priorytetu` : ""}</span></div>
+    <section class="card"><div class="card-h"><h3>Braki w dostawach</h3><span class="t3">${total ? `${total} ${plural(total, "pozycja", "pozycje", "pozycji")}, według przyczyny` : ""}</span></div>
       ${total ? `<table class="tbl"><thead><tr><th>Odbiorca</th><th>Brakuje</th><th class="r">Termin</th></tr></thead><tbody>${shRows}${unRows}</tbody></table>`
         : `<div class="empty">Wszystkie zgłoszenia pokryte w całości</div>`}</section>`;
 }
@@ -260,20 +281,6 @@ function zoneState(z) {
   if (z.failed) return status("red", `awaria od ${z.since}`);
   if (z.too_warm) return status("red", "za ciepło");
   return status("ok", "działa");
-}
-
-function zonesList() {
-  return `<section class="card"><div class="card-h"><h3>Strefy</h3><a class="right link-more" href="#magazyn">Magazyn ${ic("arrow")}</a></div><ul class="row-list">
-    ${S.zones.map((z) => `<li><i class="dot ${z.failed || z.too_warm ? "red" : "ok"}"></i><div class="grow"><b>${esc(z.id)}</b><span class="sub">${z.failed ? `awaria od ${esc(z.since)}` : esc(z.type)}</span></div>
-      <span class="num ${z.failed || z.too_warm ? "red-t" : ""}">${z.cooled && z.temp != null ? `${n(z.temp)} °C` : "—"}</span></li>`).join("")}
-  </ul></section>`;
-}
-
-function vehiclesList() {
-  return `<section class="card"><div class="card-h"><h3>Pojazdy</h3></div><ul class="row-list">
-    ${S.vehicles.map((v) => `<li><i class="dot ${v.off ? "amber" : "ok"}"></i><div class="grow"><b>${esc(v.id)}</b><span class="sub">${v.refrigerated ? "z chłodnią" : "bez chłodzenia"}, ${n(v.capacity_kg)} kg</span></div>
-      <span class="t2">${v.off ? "niedostępny" : `${esc(v.from)}–${esc(v.to)}`}</span></li>`).join("")}
-  </ul></section>`;
 }
 
 // ------------------------------------------------------------ moment: rejestrator temperatury
@@ -351,13 +358,27 @@ function renderKursy() {
   const off = S.vehicles.filter((v) => v.off).map((v) => v.id);
   const head = pageHead(`${d.trips.length} ${plural(d.trips.length, "kurs", "kursy", "kursów")} do realizacji`,
     `Pierwszy wyjazd o ${esc(first.depart)}: pojazd ${esc(first.vehicle)}, odbiorca ${esc(nm(first.recipient))}.${off.length ? ` ${off.length > 1 ? "Pojazdy" : "Pojazd"} ${esc(off.join(", "))} ${off.length > 1 ? "są niedostępne, kursy zaplanowano bez nich" : "jest niedostępny, kursy zaplanowano bez niego"}.` : ""}`);
+  const vehs = S.vehicles.map((v) => {
+    const trips = d.trips.filter((t) => t.vehicle === v.id).length;
+    return `<tr><td><span class="who">${esc(v.id)}</span><span class="sub">${v.refrigerated ? "z chłodnią" : "bez chłodzenia"}</span></td>
+      <td>${v.off ? status("amber", "niedostępny") : status("ok", `${trips} ${plural(trips, "kurs", "kursy", "kursów")}`)}</td>
+      <td class="r">${n(v.capacity_kg)} kg</td><td class="r">${n(v.fuel_l)} l <span class="t3">(rezerwa ${n(v.fuel_reserve_l)} l)</span></td><td>${tm(`${v.from}–${v.to}`)}</td></tr>`;
+  }).join("");
+  const routes = S.routes.map((r) => `<tr><td><span class="who">${esc(nm(r.to_name))}</span><span class="sub mono">${esc(r.id)}</span></td>
+    <td>${r.closed ? status("amber", "zamknięta") : status("ok", "przejezdna")}</td><td class="r">${n(r.km)} km</td><td class="r">${n(r.min)} min</td></tr>`).join("");
   return `<div class="stack">${head}
     <section class="card"><div class="card-h"><h3>Harmonogram</h3><span class="t3">trasy z lokalnego wykazu dróg</span>
-      <span class="right">${unsaved() ? status("amber", `projekt v${nextV()}`) : status("ok", `plan v${S.saved_version}`)}</span></div>
+      <span class="right">${unsaved() ? status("amber", `wersja ${nextV()}, do zatwierdzenia`) : status("ok", `wersja ${S.saved_version}, zatwierdzona`)}</span></div>
       <div class="timeline"><div class="tl-scale">${ticks.filter((t) => Math.abs(t.p - nowP0) > 7 && t.p < 99).map((t) => `<span style="left:${t.p}%">${t.l}</span>`).join("")}${nowP >= 0 && nowP < 100 ? `<b class="tl-now-l" style="left:${nowP}%">teraz ${esc(S.now_hm)}</b>` : ""}</div>${lanes}</div>
     </section>
     <section class="card"><div class="card-h"><h3>Kursy i ładunek</h3><span class="t3">rozwiń kurs, aby zobaczyć ładunek</span></div>
       <div class="trip-list">${d.trips.map((t, i) => tripRow(t, i)).join("")}</div></section>
+    <div class="grid g-main" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+      <section class="card"><div class="card-h"><h3>Pojazdy</h3><span class="t3">${S.vehicles.filter((v) => !v.off).length} z ${S.vehicles.length} dostępne</span></div>
+        <table class="tbl"><thead><tr><th>Pojazd</th><th>Stan</th><th class="r">Ładowność</th><th class="r">Paliwo</th><th>Dostępny</th></tr></thead><tbody>${vehs}</tbody></table></section>
+      <section class="card"><div class="card-h"><h3>Trasy</h3><span class="t3">${S.routes.filter((r) => r.closed).length ? `${S.routes.filter((r) => r.closed).length} zamknięte` : "wszystkie przejezdne"}</span></div>
+        <table class="tbl"><thead><tr><th>Odbiorca</th><th>Stan</th><th class="r">Dystans</th><th class="r">Czas</th></tr></thead><tbody>${routes}</tbody></table></section>
+    </div>
   </div>`;
 }
 
@@ -413,15 +434,17 @@ function renderKompletacja() {
   const zonesN = groupPicks().size;
   const head = pageHead(`${d.picks.length} ${plural(d.picks.length, "pozycja", "pozycje", "pozycji")} do wydania`,
     `${zonesN} ${plural(zonesN, "strefa", "strefy", "stref")}, ${d.trips.length} ${plural(d.trips.length, "kurs", "kursy", "kursów")}. Lista jest ułożona według stref, aby skrócić drogę kompletacji.` +
-    (unsaved() ? ` <span class="warn-t">To projekt planu v${nextV()}. Zatwierdź go przed wydaniem towaru.</span>` : ""),
-    unsaved() ? `<button class="btn btn-primary btn-lg" type="button" data-save>${ic("check")}Zatwierdź plan v${nextV()}</button>`
+    (unsaved() ? ` <span class="warn-t">To wersja ${nextV()} planu, jeszcze niezatwierdzona. Zatwierdź ją przed wydaniem towaru.</span>` : ""),
+    unsaved() ? `<button class="btn btn-primary btn-lg" type="button" data-save>${ic("check")}Zatwierdź wersję ${nextV()}</button>`
       : d.picks.length ? `<button class="btn btn-primary btn-lg" type="button" data-print>${ic("print")}Drukuj listę</button>` : "");
   return `<div class="stack">${head}<section class="card">
-    <div class="card-h"><h3>Lista kompletacyjna</h3><span class="t3">${unsaved() ? `projekt v${nextV()}, niezatwierdzony` : `plan v${S.saved_version}, zatwierdzony`}</span>
+    <div class="card-h"><h3>Lista kompletacyjna</h3><span class="t3">${unsaved() ? `wersja ${nextV()}, niezatwierdzona` : `wersja ${S.saved_version}, zatwierdzona`}</span>
       <span class="right"><span class="progress">odhaczone ${done} z ${d.picks.length}<span class="bar"><i style="width:${pct}%"></i></span></span>
+      ${done ? `<button class="btn btn-ghost" type="button" data-unpick>Wyczyść</button>` : ""}
       ${unsaved() ? `<button class="btn btn-secondary" type="button" data-print>${ic("print")}Drukuj projekt</button>` : ""}</span></div>
     ${d.picks.length ? `<table class="tbl"><thead><tr><th></th><th>Miejsce</th><th>Produkt</th><th class="r">Ilość</th><th>Partia</th><th>Kurs i odbiorca</th></tr></thead><tbody>${rows}</tbody></table>`
       : `<div class="empty">Nic do wydania w tym planie</div>`}
+    ${d.picks.length ? `<div class="foot-note">${ic("check")}Odhaczenia zostają po odświeżeniu strony, w tej przeglądarce i dla tej wersji planu. Na hali używaj wydruku z podpisami</div>` : ""}
     ${d.holds.length ? `<div class="foot-note"><i class="dot red"></i>${d.holds.length} ${plural(d.holds.length, "partia jest wstrzymana", "partie są wstrzymane", "partii jest wstrzymanych")} i nie trafia na listę. Wydanie wyłącznie po decyzji kierownika zmiany</div>` : ""}
   </section></div>`;
 }
@@ -434,7 +457,7 @@ function buildPrint() {
     rows += list.map((p) => `<tr><td><span class="sq"></span></td><td>${++no}</td><td class="m">${esc(p.location)}</td>
       <td>${esc(p.product)}</td><td class="r">${esc(p.qty)}</td><td class="m">${esc(p.lot)}</td><td>${esc(p.trip)}, ${esc(nm(p.to))}</td></tr>`).join("");
   }
-  const ver = unsaved() ? `projekt v${nextV()} (niezatwierdzony)` : `plan v${S.saved_version}`;
+  const ver = unsaved() ? `wersja ${nextV()} (niezatwierdzona)` : `wersja ${S.saved_version}`;
   $("#print-doc").innerHTML = `
     <div class="pd-head"><svg viewBox="0 0 24 24"><use href="#logo"/></svg>
       <div><div class="brand">FoodOps · Magazyn Północ (dane demo)</div><h1>Lista kompletacyjna</h1></div>
@@ -467,19 +490,11 @@ function renderMagazyn() {
     <td>${status("red", h.reason)}</td><td class="nowrap">${h.source ? `<span class="src" title="${esc(h.source)}">${ic("doc")}${esc(String(h.source).replace(/ v[\d.]+/, ""))}</span>` : ""}</td></tr>`).join("");
   const excl = d.exclusions.map((e) => `<tr><td>${esc(e.product)}<span class="sub mono">${esc(e.lot)}</span></td>
     <td>${status("amber", e.reason || e.code)}</td><td class="goods">${esc(e.reason_text)}</td></tr>`).join("");
-  const vehs = S.vehicles.map((v) => {
-    const trips = d.trips.filter((t) => t.vehicle === v.id).length;
-    return `<tr><td><span class="who">${esc(v.id)}</span><span class="sub">${v.refrigerated ? "z chłodnią" : "bez chłodzenia"}</span></td>
-      <td>${v.off ? status("amber", "niedostępny") : status("ok", `${trips} ${plural(trips, "kurs", "kursy", "kursów")}`)}</td>
-      <td class="r">${n(v.capacity_kg)} kg</td><td class="r">${n(v.fuel_l)} l <span class="t3">(rezerwa ${n(v.fuel_reserve_l)} l)</span></td><td>${tm(`${v.from}–${v.to}`)}</td></tr>`;
-  }).join("");
-  const routes = S.routes.map((r) => `<tr><td><span class="who">${esc(nm(r.to_name))}</span><span class="sub mono">${esc(r.id)}</span></td>
-    <td>${r.closed ? status("amber", "zamknięta") : status("ok", "przejezdna")}</td><td class="r">${n(r.km)} km</td><td class="r">${n(r.min)} min</td></tr>`).join("");
   const fz = failedZone();
   const head = fz
     ? pageHead(`${fz.id} ${fz.failed ? `nie chłodzi od ${fz.since}` : "jest za ciepła"}`,
       `${d.holds.length} ${plural(d.holds.length, "partia czeka", "partie czekają", "partii czeka")} na ocenę. O dopuszczeniu do wydania decyduje kierownik zmiany zgodnie z procedurą, nie system.`)
-    : pageHead("Wszystkie strefy w normie", `${S.zones.length} ${plural(S.zones.length, "strefa", "strefy", "stref")}, ${S.vehicles.length} ${plural(S.vehicles.length, "pojazd", "pojazdy", "pojazdów")}. Nic nie jest wstrzymane.`);
+    : pageHead("Wszystkie strefy w normie", `${S.zones.length} ${plural(S.zones.length, "strefa", "strefy", "stref")}. Nic nie jest wstrzymane.`);
   return `<div class="stack">${head}
     <section class="card"><div class="card-h"><h3>Partie wstrzymane</h3><span class="t3">do decyzji kierownika zmiany</span></div>
       ${holds ? `<table class="tbl"><thead><tr><th>Partia</th><th>Miejsce</th><th class="r">Ilość</th><th>Ostatni pomiar</th><th>Powód</th><th>Procedura</th></tr></thead><tbody>${holds}</tbody></table>`
@@ -491,12 +506,6 @@ function renderMagazyn() {
       <table class="tbl"><thead><tr><th>Strefa</th><th>Stan</th><th class="r">Temperatura</th><th class="r">Norma</th><th>Ostatni pomiar</th><th class="r">Partie</th><th class="r">Wstrzymane</th></tr></thead><tbody>${zones}</tbody></table></section>
     ${excl ? `<section class="card"><div class="card-h"><h3>Wyłączone z wydań</h3></div>
       <table class="tbl"><thead><tr><th>Partia</th><th>Powód</th><th>Szczegóły</th></tr></thead><tbody>${excl}</tbody></table></section>` : ""}
-    <div class="grid g-main" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
-      <section class="card"><div class="card-h"><h3>Pojazdy</h3></div>
-        <table class="tbl"><thead><tr><th>Pojazd</th><th>Stan</th><th class="r">Ładowność</th><th class="r">Paliwo</th><th>Dostępny</th></tr></thead><tbody>${vehs}</tbody></table></section>
-      <section class="card"><div class="card-h"><h3>Trasy</h3><span class="t3">lokalny wykaz dróg</span></div>
-        <table class="tbl"><thead><tr><th>Odbiorca</th><th>Stan</th><th class="r">Dystans</th><th class="r">Czas</th></tr></thead><tbody>${routes}</tbody></table></section>
-    </div>
   </div>`;
 }
 
@@ -505,7 +514,8 @@ function renderMagazyn() {
 function bindView() {
   $$("[data-flow]").forEach((b) => (b.onclick = () => openFlow(b.dataset.flow)));
   $$("[data-save]").forEach((b) => (b.onclick = savePlan));
-  const toggle = (k) => { picked.has(k) ? picked.delete(k) : picked.add(k); render(); };
+  const toggle = (k) => { picked.has(k) ? picked.delete(k) : picked.add(k); savePicked(); render(); };
+  $$("[data-unpick]").forEach((b) => (b.onclick = () => { picked.clear(); savePicked(); render(); }));
   $$("[data-row]").forEach((r) => (r.onclick = () => toggle(r.dataset.row)));
   $$("[data-pick]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); toggle(b.dataset.pick); }));
   $$("[data-zone]").forEach((b) => (b.onclick = () => { recZone = b.dataset.zone; render(); }));
@@ -847,7 +857,7 @@ $$("#chips button").forEach((c) => (c.onclick = () => ask(c.dataset.q)));
 $("#reset").onclick = async () => {
   if (!confirm("Wczytać dane demo od nowa? Zapisane zdarzenia, zgłoszenia i wersje planu z tej bazy znikną.")) return;
   try { toast((await api("/api/reset", {})).message); } catch (e) { toast(e.message, true); }
-  picked.clear();
+  picked.clear(); savePicked(); pickedFor = null;
   $$("#chat .msg-me, #chat .turn").forEach((x) => x.remove());
   $("#dr-intro").hidden = false;
   await refresh();

@@ -74,7 +74,7 @@ def save_draft(draft_id: str) -> dict[str, Any]:
         return {"ok": False, "message": "Plan nie został zapisany: " + "; ".join(v.message for v in result.violations)}
     _drafts.pop(draft_id, None)
     return {"ok": True, "version": result.version,
-            "message": f"Zapisano plan v{result.version}. Raport: reports/plan_v{result.version}.md"}
+            "message": f"Zatwierdzono wersję {result.version} planu. Raport: reports/plan_v{result.version}.md"}
 
 
 def record(body: dict) -> dict[str, Any]:

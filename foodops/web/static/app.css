@@ -591,3 +591,14 @@ tr.pick { cursor: pointer; }
   .hero h2, .page-head h2 { font-size: 48px; line-height: 52px; }
   .fig b { font-size: 52px; line-height: 56px; }
 }
+
+/* braki: najpilniejsza pozycja */
+tr.urgent td { background: rgba(200, 65, 44, .08); }
+tr.urgent td:first-child { box-shadow: inset 2px 0 0 var(--red); }
+.urgent-t { color: var(--red-700); font-size: 12px; font-weight: 500; }
+.foot-note .ic { color: var(--text-3); width: 16px; height: 16px; }
+/* oś kroków w jednej linii: krótsze łączniki */
+.flow-line { flex-wrap: nowrap; white-space: nowrap; }
+.flow-line li + li::before { width: 16px; margin: 0 10px; }
+tr.urgent td:first-child { padding-left: 12px; }
+tr.urgent td:last-child { padding-right: 12px; }
